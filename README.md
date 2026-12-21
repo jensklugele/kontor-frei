@@ -47,6 +47,8 @@ Kundendaten. Kontor startet leer, oder mit erfundenen Beispieldaten zum Ausprobi
 
 <p align="center"><img src="bilder/kontor-aktuell.jpg" alt="Kontor 3.2 Startseite, dunkle Ansicht" width="100%"></p>
 
+<p align="center"><img src="bilder/kontor-musik.jpg" alt="Kontor mit Medienfenster und Musik von YouTube" width="100%"><br><sub>Entspannte Musik von YouTube schauen und hören, direkt beim Rechnung schreiben. Die Beträge sind verschwommen.</sub></p>
+
 <p align="center"><img src="bilder/kontor-startseite.jpg" alt="Startseite" width="90%"></p>
 
 <table>
