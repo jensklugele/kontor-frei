@@ -18,7 +18,7 @@ Kostenlos · Open Source (Apache-2.0) · Windows, macOS, Linux · Daten bleiben 
 
 Ich bin Hausmeister in Leipzig, kein Programmierer. Rechnungen habe ich früher abends am Schreibtisch
 geschrieben, wenn ich eigentlich Feierabend hätte. Zettel lagen wochenlang im Auto. Also habe ich mir
-mit KI-Unterstützung mein eigenes Rechnungsprogramm gebaut, genau so, wie ich es im Alltag brauche.
+mit KI-Unterstützung mein eigenes Rechnungsprogramm entwickelt, genau so, wie ich es im Alltag brauche.
 
 Heute schreibe ich jede Rechnung meines Betriebs mit Kontor. Über 70 echte Rechnungen sind schon
 festgeschrieben und verschickt. Das Schönste: Ich sage im Auto, was ich gemacht habe, und wenn ich zu
@@ -143,4 +143,4 @@ Schritt für Schritt in [`docs/ANLEITUNG-SERVER-EINBINDEN.md`](docs/ANLEITUNG-SE
 Apache-2.0, siehe [LICENSE](LICENSE) und [NOTICE](NOTICE).
 Kontor wird nicht verkauft. Es darf genutzt und weiterentwickelt werden, solange die Herkunft erkennbar bleibt.
 
-<p align="center"><sub>JK Soft · Jens Kutzscher · Leipzig · mit Liebe zum Handwerk gebaut</sub></p>
+<p align="center"><sub>JK Soft · Jens Kutzscher · Leipzig · mit Liebe zum Handwerk entwickelt</sub></p>
