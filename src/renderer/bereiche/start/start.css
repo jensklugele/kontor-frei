@@ -1,0 +1,278 @@
+/* Startseite – Kacheln */
+.kacheln { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 1rem; margin-bottom: 1.2rem; }
+.kachel { background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--radius); padding: 1rem 1.1rem; box-shadow: var(--schatten); }
+.kachel p { margin: 0; }
+.kachel-t { color: var(--text-leise); font-size: .86rem; }
+.kachel .kachel-w { font-size: 1.6rem; font-weight: 600; letter-spacing: -.01em; margin: .2rem 0 .15rem; font-variant-numeric: tabular-nums;
+  transition: color var(--dauer) var(--kurve); }
+.beispielhinweis { background: var(--lila-hauch); color: var(--text); border-radius: 10px; padding: .55rem .8rem; margin: -.4rem 0 1rem; }
+@media (max-width: 520px) { .kacheln { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; } .kachel { padding: .8rem .85rem; } .kachel .klein { font-size: .8rem; } .kachel .kachel-w { font-size: 1.25rem; } }
+.schnellzugriff { margin: 0 0 1rem; flex-wrap: wrap; }
+/* Kalender */
+.kal-kopf { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.kal-nav { display: flex; gap: .3rem; }
+.kal-koerper { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 1.2rem; align-items: start; margin-top: .6rem; }
+@media (max-width: 1000px) { .kal-koerper { grid-template-columns: 1fr; } }
+.kal-gitter { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.kal-wt { font-size: .7rem; font-weight: 700; letter-spacing: .06em; color: var(--text-leise); text-align: center; padding: .2rem 0; }
+.kal-tag { min-height: 64px; padding: .35rem .45rem; border-radius: 10px; border: 1px solid var(--linie); background: var(--grund); display: flex; flex-direction: column; gap: .1rem; overflow: hidden; }
+.kal-tag.aus { opacity: .38; } .kal-tag.we { background: var(--lila-hauch); }
+.kal-tag.besonders .kal-name { color: var(--lila-tief); }
+.kal-tag.frei { background: var(--rot-hauch); border-color: color-mix(in srgb, var(--rot) 30%, transparent); } .kal-tag.frei .kal-n, .kal-tag.frei .kal-name { color: var(--rot); }
+.kal-tag.heute { background: linear-gradient(150deg, var(--lila), var(--lila-tief)); border-color: transparent; } .kal-tag.heute * { color: #fff !important; }
+.kal-n { font-weight: 650; font-size: .95rem; } .kal-name { font-size: .68rem; line-height: 1.15; } .kal-wx { margin-top: auto; font-size: .72rem; color: var(--text-leise); white-space: nowrap; }
+.kal-rechts { display: flex; flex-direction: column; gap: .9rem; }
+.kal-uhr { display: flex; flex-direction: column; } .kal-uhr b { font-size: 2.6rem; font-weight: 300; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.1; } .kal-uhr span { color: var(--text-leise); }
+.kal-liste, .kal-wetter { display: flex; flex-direction: column; gap: .25rem; font-size: .88rem; } .kal-liste em { color: var(--rot); font-style: normal; }
+
+.kachel.klickbar { display: flex; flex-direction: column; align-items: flex-start; gap: 0; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+.kachel.klickbar span { display: block; }
+.kachel.klickbar .kachel-w { font-size: 1.6rem; font-weight: 600; margin: .2rem 0 .15rem; font-variant-numeric: tabular-nums; }
+.kachel.klickbar:hover { transform: translateY(-2px); border-color: var(--lila, #8e5cf0); }
+.kachel.klickbar:focus-visible { outline: 2px solid var(--lila, #8e5cf0); outline-offset: 2px; }
+.kachel.klickbar:active { transform: scale(.98); }
+/* Leuchtende Umrandung je Zustand: Grün bezahlt, Gelb offen, Rot überfällig, Lila in Arbeit.
+   Der Schein atmet ruhig, damit die Kachel lebt, ohne zu blinken. */
+.kachel.leuchtet { position: relative; border-width: 1px; border-style: solid; }
+.kachel.leuchtet.gruen { border-color: rgba(34,197,94,.75); box-shadow: 0 0 0 1px rgba(34,197,94,.25), 0 0 22px -4px rgba(34,197,94,.55), var(--schatten); animation: kachelGruen 4.5s ease-in-out infinite; }
+.kachel.leuchtet.gelb  { border-color: rgba(250,204,21,.8);  box-shadow: 0 0 0 1px rgba(250,204,21,.25), 0 0 22px -4px rgba(250,204,21,.5), var(--schatten); animation: kachelGelb 4.5s ease-in-out infinite; }
+.kachel.leuchtet.rot   { border-color: rgba(244,63,94,.8);   box-shadow: 0 0 0 1px rgba(244,63,94,.25), 0 0 24px -4px rgba(244,63,94,.6), var(--schatten); animation: kachelRot 3.6s ease-in-out infinite; }
+.kachel.leuchtet.lila  { border-color: rgba(139,92,246,.75); box-shadow: 0 0 0 1px rgba(139,92,246,.25), 0 0 22px -4px rgba(139,92,246,.55), var(--schatten); animation: kachelLila 4.5s ease-in-out infinite; }
+.kachel.leuchtet.gruen .kachel-w { color: #22c55e; }
+.kachel.leuchtet.gelb .kachel-w { color: #eab308; }
+.kachel.leuchtet.rot .kachel-w { color: #fb7185; }
+.kachel.leuchtet.lila .kachel-w { color: var(--lila, #8e5cf0); }
+.kachel.leuchtet:hover { transform: translateY(-2px); }
+.kachel.leuchtet.gruen:hover { border-color: #22c55e; box-shadow: 0 0 0 1px rgba(34,197,94,.5), 0 0 34px -2px rgba(34,197,94,.9), var(--schatten); }
+.kachel.leuchtet.gelb:hover  { border-color: #facc15; box-shadow: 0 0 0 1px rgba(250,204,21,.5), 0 0 34px -2px rgba(250,204,21,.85), var(--schatten); }
+.kachel.leuchtet.rot:hover   { border-color: #f43f5e; box-shadow: 0 0 0 1px rgba(244,63,94,.5), 0 0 36px -2px rgba(244,63,94,1), var(--schatten); }
+.kachel.leuchtet.lila:hover  { border-color: #8b5cf6; box-shadow: 0 0 0 1px rgba(139,92,246,.5), 0 0 34px -2px rgba(139,92,246,.9), var(--schatten); }
+@keyframes kachelGruen { 50% { box-shadow: 0 0 0 1px rgba(34,197,94,.45), 0 0 30px -2px rgba(34,197,94,.8), var(--schatten); } }
+@keyframes kachelGelb  { 50% { box-shadow: 0 0 0 1px rgba(250,204,21,.45), 0 0 30px -2px rgba(250,204,21,.75), var(--schatten); } }
+@keyframes kachelRot   { 50% { box-shadow: 0 0 0 1px rgba(244,63,94,.5), 0 0 32px -2px rgba(244,63,94,.9), var(--schatten); } }
+@keyframes kachelLila  { 50% { box-shadow: 0 0 0 1px rgba(139,92,246,.45), 0 0 30px -2px rgba(139,92,246,.8), var(--schatten); } }
+@media (prefers-reduced-motion: reduce) { .kachel.leuchtet { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .kachel.klickbar { transition: none; } .kachel.klickbar:hover { transform: none; } }
+
+/* Cockpit wie 2.2.4 */
+.st-kopf h1 { margin: .1rem 0 .1rem; }
+/* Die Knopfreihe bleibt eine Reihe – auch im schmalen Fenster (Mac). Rechner steht immer neben Medien. */
+.st-leiste { display: flex; flex-wrap: nowrap; align-items: center; gap: .35rem; margin: .35rem 0 .15rem; min-width: 0; }
+.st-leiste .medknopf { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Rechts in der Reihe stehen die beiden Systemknöpfe: sperren und beenden – bündig mit der Kante des Banners darunter. */
+.st-system { margin-left: auto; display: inline-flex; align-items: center; gap: .35rem; flex: none; padding-left: .6rem; }
+.st-leiste .st-system .medknopf { flex: none; padding: .42rem .6rem; line-height: 0; font-size: 1rem; }
+.st-leiste .st-system .medknopf svg { vertical-align: -4px; margin: 0; }
+/* Medien und Rechner tragen ein Symbol, damit man sie in der Reihe sofort findet. */
+.medknopf.mit-symbol { display: inline-flex; align-items: center; gap: .38rem; }
+.medknopf.mit-symbol svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.medknopf.mit-symbol svg .voll { fill: currentColor; stroke: none; }
+.medknopf.mit-symbol svg .punkte { stroke-width: 2.2; }
+.medknopf.mit-symbol .sym-medien rect { stroke: #e3342f; }
+.medknopf.mit-symbol .sym-medien .voll { fill: #e3342f; }
+.medknopf.mit-symbol.an .sym-medien rect, .medknopf.mit-symbol:hover .sym-medien rect { stroke: #ff5a52; }
+.medknopf.mit-symbol.an .sym-medien .voll, .medknopf.mit-symbol:hover .sym-medien .voll { fill: #ff5a52; }
+.medknopf.mit-symbol .sym-rechner { stroke: var(--lila, #8e5cf0); }
+.medknopf.mit-symbol.an .sym-rechner, .medknopf.mit-symbol.an .sym-medien rect { stroke: currentColor; }
+.medknopf.mit-symbol.an .sym-medien .voll { fill: currentColor; }
+@media (max-width: 1340px) { .st-leiste .medknopf { padding: .34rem .6rem; font-size: .84rem; } }
+@media (max-width: 1150px) { .st-leiste .medknopf { padding: .3rem .5rem; font-size: .8rem; letter-spacing: -.01em; } }
+
+.st-kopf p { margin: 0; }
+.medknopf { margin-left: .6rem; display: inline-flex; align-items: center; gap: .35rem; padding: .2rem .7rem; border-radius: 99px; border: 1px solid rgba(124,58,237,.35);
+  background: var(--lila-hauch); color: var(--lila-tief); font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer; transition: transform .18s ease, border-color .18s ease; }
+.medknopf:hover { transform: translateY(-1px); border-color: var(--lila); }
+.medknopf:focus-visible { outline: 2px solid var(--lila); outline-offset: 2px; }
+.medneu { min-width: 1.2rem; height: 1.2rem; border-radius: 99px; background: var(--lila); color: #fff; font-size: .7rem; display: inline-grid; place-items: center; padding: 0 .3rem; }
+.medneu[hidden] { display: none; }
+.st-reihe { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 1rem; margin-bottom: 1rem; }
+.st-reihe .karte { margin: 0; }
+.st-uhr { display: flex; align-items: center; gap: 1rem; }
+.st-uhr .uhr { width: 112px; height: 112px; flex: none; }
+.uhr .zb { fill: var(--flaeche); stroke: var(--linie); stroke-width: 1.2; }
+.uhr .st { stroke: var(--text-leise); stroke-width: .5; opacity: .6; } .uhr .sg { stroke: var(--text); stroke-width: 1.4; stroke-linecap: round; }
+.uhr .zz text { font-size: 6.4px; text-anchor: middle; fill: var(--text-leise); font-variant-numeric: tabular-nums; }
+.uhr .zh { stroke: var(--text); stroke-width: 3.2; stroke-linecap: round; } .uhr .zm { stroke: var(--text); stroke-width: 2; stroke-linecap: round; }
+.uhr .zs { stroke: var(--lila); stroke-width: .9; } .uhr .zsd, .uhr .zk { fill: var(--lila); } .uhr .zm2 { fill: #fff; }
+.uhrt { display: flex; flex-direction: column; gap: .15rem; }
+.uhr-dig { font-size: 1.7rem; font-weight: 600; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.st-az { display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; }
+.az-lauf { font-size: 1.7rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.st-az.laeuft .az-lauf { color: var(--lila); }
+.st-az.laeuft .az-knopf { position: relative; }
+.st-az.laeuft .az-lauf::before { content: ""; display: inline-block; width: .55rem; height: .55rem; border-radius: 50%; background: var(--lila); margin-right: .5rem; vertical-align: middle; animation: azPuls 1.6s ease-out infinite; }
+@keyframes azPuls { 0% { box-shadow: 0 0 0 0 rgba(124,58,237,.5); } 70% { box-shadow: 0 0 0 8px rgba(124,58,237,0); } 100% { box-shadow: 0 0 0 0 rgba(124,58,237,0); } }
+.az-sum { font-size: .82rem; }
+.erledigen { margin: .3rem 0 0; padding-left: 1.1rem; display: grid; gap: .35rem; }
+button.link { background: none; border: 0; padding: 0; font: inherit; color: var(--lila-tief); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+button.link:focus-visible { outline: 2px solid var(--lila); outline-offset: 2px; border-radius: 3px; }
+.liste tr.postzeile > td { background: rgba(208,138,30,.08); }
+
+/* Meilensteine & Zeitkonto */
+.dialog.weit { width: min(100%, 860px); }
+.ms-stat { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .7rem; margin: .8rem 0 1rem; }
+.ms-stat > div { display: flex; flex-direction: column; gap: .15rem; padding: .7rem .8rem; border-radius: 12px; background: var(--lila-hauch); }
+.ms-stat b { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.ms-tab td { vertical-align: middle; }
+.ms-tab tr.ok b { color: var(--lila-tief); }
+.ms-balken { width: 120px; height: 6px; border-radius: 9px; background: var(--linie); overflow: hidden; display: inline-block; vertical-align: middle; margin-right: .4rem; }
+.ms-balken i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #5b21b6, #a78bfa); transition: width .6s cubic-bezier(.2,.8,.2,1); }
+.erreicht { color: var(--lila-tief); font-weight: 600; }
+.ms-alt { margin: .6rem 0 1rem; } .ms-alt summary { cursor: pointer; font-weight: 600; }
+.ms-altgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: .5rem; margin: .5rem 0; }
+.siegel { width: 40px; height: 40px; border-radius: 50%; display: inline-grid; place-items: center; font-size: .78rem; font-weight: 800; color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.5), inset 0 -2px 4px rgba(0,0,0,.25), 0 2px 6px rgba(0,0,0,.18); filter: grayscale(.85) opacity(.55); }
+.siegel.ok { filter: none; }
+.s-bronze { background: radial-gradient(circle at 35% 30%, #f1c9a0, #b06a32 60%, #7a4219); }
+.s-silber { background: radial-gradient(circle at 35% 30%, #fbfbfd, #a9aeb8 60%, #6b717c); }
+.s-gold { background: radial-gradient(circle at 35% 30%, #fff1b0, #d4a017 60%, #8a6408); }
+.s-platin { background: radial-gradient(circle at 35% 30%, #f3f0ff, #a78bfa 60%, #5b21b6); }
+.s-diamant { background: radial-gradient(circle at 35% 30%, #e0fbff, #67c6e3 55%, #2c6f9c); }
+.medfeier .dialog { text-align: center; } .medfeier .siegel { width: 84px; height: 84px; font-size: 1.6rem; margin: 0 auto .6rem; animation: siegelRein .7s cubic-bezier(.2,.9,.25,1.3) both; }
+.medfeier .knoepfe { justify-content: center; }
+@keyframes siegelRein { from { transform: scale(.3) rotate(-40deg); opacity: 0; } to { transform: none; opacity: 1; } }
+tr.summe td { font-weight: 600; border-bottom: 2px solid var(--linie); }
+@media (prefers-reduced-motion: reduce) { .st-az.laeuft .az-lauf::before, .medfeier .siegel { animation: none; } }
+html.d-ruhig .st-az.laeuft .az-lauf::before, html.d-ruhig .medfeier .siegel { animation: none; }
+
+/* Termine aus Google/iCloud im Kalender */
+.kal-ter { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.kal-ter span { font-size: .66rem; line-height: 1.2; padding: 1px 4px; border-radius: 5px; background: rgba(124,58,237,.12); color: var(--lila-tief); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kal-ter em { font-size: .62rem; font-style: normal; color: var(--text-leise); }
+.kal-tag.heute .kal-ter span { background: rgba(255,255,255,.22); }
+.kal-termine .z { font-variant-numeric: tabular-nums; color: var(--lila-tief); font-weight: 600; }
+.kal-verbinden summary { cursor: pointer; font-size: .86rem; font-weight: 600; color: var(--lila-tief); }
+.kal-verbinden[open] { display: flex; flex-direction: column; gap: .4rem; }
+.kal-verbinden ol { margin: .2rem 0; padding-left: 1.1rem; }
+.kal-q { white-space: nowrap; margin-right: .3rem; }
+.kal-q .knopf { min-height: 24px; padding: 0 .4rem; font-size: .7rem; }
+
+/* Monatsblick – rechte Spalte, sobald das Fenster breit genug ist; sonst unter dem Rest */
+.ansicht:has(.st-gitter) { max-width: 1180px; }
+.st-gitter { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; align-items: start; }
+/* Steht fest an seinem Platz: klebt genau dort, wo er anfängt (Abstand = Innenabstand oben), passt immer in die Fensterhöhe */
+@media (min-width: 1480px) {
+  .st-gitter { grid-template-columns: minmax(0, 1fr) 360px; }
+  /* Rechte Seitenleiste wie die linke: dunkel, volle Höhe, steht fest. Der Inhalt (und die Kopfzeile) rückt nach links. */
+  .st-gitter { grid-template-columns: minmax(0, 1fr); }
+  .st-mb-platz { display: contents; }
+  .rahmen:has(.st-monatsblick) main { margin-right: 380px; }
+  .rahmen:has(.st-monatsblick) .fensterleiste { padding-right: 1.2rem; }
+  .st-monatsblick { position: fixed; top: 0; right: 0; bottom: 0; width: 380px; max-height: none; margin: 0; z-index: 4; overflow: hidden;
+    border: 0; border-left: 1px solid rgba(255,255,255,.07); border-radius: 0; box-shadow: none; padding: 54px 1.3rem 1.2rem;
+    background: var(--leiste); color: var(--leiste-text);
+    --text: var(--leiste-text); --text-leise: var(--leiste-leise); --flaeche: rgba(255,255,255,.05); --linie: rgba(255,255,255,.09);
+    --segment-grund: rgba(255,255,255,.08); --lila-hauch: rgba(167,139,250,.16); --lila-tief: #c4b5fd; }
+  .st-monatsblick .mb-fa { background: rgba(245,158,11,.10); border-color: rgba(245,158,11,.30); }
+  .st-monatsblick .mb-trend.gut, .st-monatsblick .mb-zahlt.gut { color: #6ee7b7; } .st-monatsblick .mb-trend.schlecht, .st-monatsblick .mb-zahlt.schlecht { color: #fca5a5; } .st-monatsblick .mb-zahlt.mittel { color: #fcd34d; }
+}
+.st-haupt { min-width: 0; }
+.st-monatsblick { margin: 0; display: flex; flex-direction: column; gap: .95rem;
+  background: linear-gradient(170deg, color-mix(in srgb, var(--lila) 7%, var(--flaeche)), var(--flaeche) 45%); }
+.mb-kopf { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+.mb-kopf h2 { margin: 0; }
+.mb-nav { display: flex; align-items: center; gap: .3rem; font-variant-numeric: tabular-nums; }
+.mb-nav b { min-width: 7.5rem; text-align: center; font-weight: 600; font-size: .92rem; }
+.mb-pfeil { width: 1.9rem; height: 1.9rem; border-radius: 50%; border: 1px solid var(--linie); background: var(--flaeche); color: var(--text); font: inherit; font-size: 1.1rem; line-height: 1; cursor: pointer; transition: border-color .18s ease, transform .18s ease; }
+.mb-pfeil:hover:not(:disabled) { border-color: var(--lila); transform: translateY(-1px); }
+.mb-pfeil:disabled { opacity: .35; cursor: default; }
+.mb-pfeil:focus-visible, .mb-saeule:focus-visible, .mb-umschalter button:focus-visible { outline: 2px solid var(--lila); outline-offset: 2px; }
+.mb-umsatz, .mb-kunden { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: .9rem; align-items: center; }
+.mb-ring { width: 120px; height: 120px; filter: drop-shadow(0 4px 10px rgba(0,0,0,.08)); }
+.mb-bogen { transition: stroke-dasharray .7s var(--kurve, ease); }
+.mb-ring-w { font-size: 17px; font-weight: 650; fill: var(--text); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.mb-ring-u { font-size: 9.5px; fill: var(--text-leise); }
+.mb-legende p { margin: .15rem 0; display: flex; align-items: center; gap: .4rem; font-size: .86rem; }
+.mb-legende p b { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 600; }
+.mb-legende .mb-gross { font-size: .95rem; font-weight: 600; margin-bottom: .35rem; }
+.mb-punkt { display: inline-block; width: .62rem; height: .62rem; border-radius: 50%; flex: none; vertical-align: middle; }
+.mb-punkt.gruen { background: linear-gradient(135deg, #34d399, #059669); } .mb-punkt.gelb { background: linear-gradient(135deg, #fde047, #f59e0b); } .mb-punkt.rot { background: linear-gradient(135deg, #fb7185, #dc2626); }
+.mb-trend { margin-left: auto; font-size: .76rem; font-weight: 650; padding: .1rem .45rem; border-radius: 99px; font-variant-numeric: tabular-nums; }
+.mb-trend.gut { color: #047857; background: rgba(16,185,129,.14); } .mb-trend.schlecht { color: #b91c1c; background: rgba(239,68,68,.13); }
+.mb-fa { padding: .8rem .9rem; border-radius: 12px; background: color-mix(in srgb, #f59e0b 9%, var(--flaeche)); border: 1px solid color-mix(in srgb, #f59e0b 28%, transparent); }
+.mb-fa-zeile { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; font-size: .88rem; }
+.mb-fa-zeile b { font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.mb-fa-balken { display: block; width: 100%; height: 10px; margin: .5rem 0 .45rem; }
+.mb-fa-grund { fill: color-mix(in srgb, #f59e0b 16%, var(--linie)); }
+.mb-defs { position: absolute; }
+.mb-f1 { background: linear-gradient(135deg, #a78bfa, #6d28d9); } .mb-f2 { background: linear-gradient(135deg, #34d399, #059669); } .mb-f3 { background: linear-gradient(135deg, #fde047, #f59e0b); } .mb-f4 { background: linear-gradient(135deg, #fdba74, #ea580c); } .mb-f5 { background: linear-gradient(135deg, #7dd3fc, #0284c7); }
+.mb-fa p { margin: 0; line-height: 1.35; }
+.mb-block h3 { margin: 0 0 .5rem; font-size: .9rem; font-weight: 650; }
+.mb-block > p { margin: .35rem 0 0; }
+.mb-saeulen { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; align-items: end; }
+.mb-saeule { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 3px 0 2px; border: 0; background: none; color: var(--text-leise); font: inherit; font-size: .68rem; cursor: pointer; border-radius: 6px; }
+.mb-saeule svg { width: 100%; height: 76px; flex: none; display: block; transition: transform .18s ease; transform-origin: bottom; }
+.mb-saeule:hover svg { transform: scaleY(1.04); }
+.mb-saeule.gewaehlt { color: var(--lila-tief); font-weight: 700; background: var(--lila-hauch); }
+.mb-kliste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .3rem; font-size: .84rem; }
+.mb-kliste li { display: flex; align-items: center; gap: .4rem; min-width: 0; }
+.mb-kname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mb-kliste b { font-variant-numeric: tabular-nums; font-weight: 600; }
+.mb-zahlt { font-style: normal; font-size: .72rem; font-weight: 650; min-width: 2.6rem; text-align: center; padding: .05rem .35rem; border-radius: 99px; background: var(--linie); color: var(--text-leise); font-variant-numeric: tabular-nums; }
+.mb-zahlt.gut { background: rgba(16,185,129,.15); color: #047857; } .mb-zahlt.mittel { background: rgba(245,158,11,.18); color: #b45309; } .mb-zahlt.schlecht { background: rgba(239,68,68,.14); color: #b91c1c; }
+.mb-fuss { display: flex; align-items: center; justify-content: space-between; gap: .6rem; flex-wrap: wrap; border-top: 1px solid var(--linie); padding-top: .7rem; }
+.mb-umschalter { display: inline-flex; padding: 2px; border-radius: 99px; background: var(--segment-grund, var(--linie)); }
+.mb-umschalter button { border: 0; background: none; font: inherit; font-size: .78rem; font-weight: 600; padding: .2rem .75rem; border-radius: 99px; color: var(--text-leise); cursor: pointer; }
+.mb-umschalter button[aria-pressed="true"] { background: var(--flaeche); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .mb-trend.gut, :root:not([data-theme="light"]) .mb-zahlt.gut { color: #6ee7b7; }
+  :root:not([data-theme="light"]) .mb-trend.schlecht, :root:not([data-theme="light"]) .mb-zahlt.schlecht { color: #fca5a5; }
+  :root:not([data-theme="light"]) .mb-zahlt.mittel { color: #fcd34d; }
+}
+@media (prefers-reduced-motion: reduce) { .mb-bogen, .mb-saeule svg { transition: none; } }
+.mb-block > p .mb-punkt { margin: 0 .25rem 0 .55rem; } .mb-block > p .mb-punkt:first-child { margin-left: 0; }
+
+/* Langer Knopf „Neue Rechnung“ oben in der lila Reihe */
+.medknopf.neu-lang { padding: .2rem 1.6rem; border-color: transparent; color: #fff; background: linear-gradient(135deg, #9b6bff, var(--lila) 45%, var(--lila-tief)); box-shadow: 0 2px 8px rgba(124,58,237,.35); }
+.medknopf.neu-lang:hover { border-color: transparent; box-shadow: 0 4px 14px rgba(124,58,237,.45); }
+
+/* Platz für Medien und Rechner: das Finanzamt-Feld blendet sanft aus, das Fenster nimmt genau diesen Platz ein */
+.mb-slot { position: relative; transition: min-height .45s cubic-bezier(.2,.9,.25,1); }
+.mb-slot .mb-fa { transition: opacity .35s ease, transform .35s ease; }
+.mb-slot.belegt .mb-fa { opacity: 0; transform: scale(.97); visibility: hidden; position: absolute; inset: 0 0 auto 0; }
+.st-monatsblick.mit-fenster .mb-kunden { grid-template-columns: minmax(0, 1fr); }
+.st-monatsblick.mit-fenster .mb-kunden .mb-ring, .st-monatsblick.mit-fenster .mb-block > p, .st-monatsblick.mit-fenster .mb-fuss .klein { display: none; }
+@media (prefers-reduced-motion: reduce) { .mb-slot, .mb-slot .mb-fa { transition: none; } }
+
+/* Werkbank: Schnellzugriff als ruhige Werkzeugleiste – links die Arbeit, rechts das Sichern */
+/* Ein durchgehender Banner: links die Arbeit, rechts das Sichern – ein Hintergrund für alles. */
+.werkbank { display: flex; flex-wrap: nowrap; align-items: stretch; gap: 4px; margin: .2rem 0 1.2rem; padding: 4px;
+  border-radius: 16px; background: var(--flaeche); border: 1px solid var(--linie); box-shadow: var(--schatten); }
+@media (max-width: 1340px) { .wb-knopf { padding: .45rem .7rem; font-size: .88rem; gap: .4rem; } }
+@media (max-width: 1180px) { .wb-knopf span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .wb-knopf { padding: .45rem .7rem; } .wb-knopf .sp-marke { position: static; clip-path: none; width: auto; height: 1.2rem; } }
+.wb-gruppe { display: flex; gap: 4px; padding: 0; border: 0; background: none; box-shadow: none; }
+.wb-sichern { margin-left: auto; }
+.wb-knopf { display: inline-flex; align-items: center; gap: .5rem; min-height: 42px; padding: .45rem .95rem; border: 0; border-radius: 12px; background: transparent; color: var(--text);
+  font: inherit; font-size: .92rem; font-weight: 550; cursor: pointer; white-space: nowrap; transition: background .18s ease, transform .18s ease, box-shadow .18s ease, color .18s ease; }
+.wb-knopf svg { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--lila); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.wb-knopf:hover { background: var(--lila-hauch); }
+.wb-knopf:active { transform: scale(.97); }
+.wb-knopf:focus-visible { outline: 2px solid var(--lila); outline-offset: 2px; }
+.wb-knopf.wb-jetzt { color: #fff; background: linear-gradient(135deg, #a78bfa 0%, #7c3aed 50%, #5b21b6 100%); box-shadow: 0 6px 18px -8px rgba(124,58,237,.9), inset 0 1px 0 rgba(255,255,255,.25); position: relative; overflow: hidden; }
+.wb-knopf.wb-jetzt svg { stroke: #fff; }
+.wb-knopf.wb-jetzt::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.28) 50%, transparent 70%); transform: translateX(-120%); animation: wbGlanz 5s ease-in-out infinite; pointer-events: none; }
+.wb-knopf.wb-jetzt:hover { background: linear-gradient(135deg, #b69dfc 0%, #8b5cf6 50%, #6d28d9 100%); box-shadow: 0 8px 24px -8px rgba(124,58,237,1), inset 0 1px 0 rgba(255,255,255,.3); }
+/* „Sichern & aus“ oben neben dem Schloss: ruhig im Ruhezustand, glüht beim Darüberfahren langsam hoch,
+   und beim Klick knallt das Rot. Gleiche Größe und Form wie das Schloss daneben. */
+#st-aus { color: #fb7185; border-color: rgba(244,63,94,.3); background: rgba(244,63,94,.07);
+  box-shadow: 0 0 0 1px rgba(244,63,94,.12);
+  transition: background 1s cubic-bezier(.4,0,.2,1), box-shadow 1s cubic-bezier(.4,0,.2,1), border-color .8s ease, color .7s ease, transform .18s ease; }
+#st-aus svg { width: 18px; height: 18px; fill: none; stroke: #fb7185; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; vertical-align: -4px; margin: 0; transition: stroke .7s ease; }
+#st-aus:hover { background: linear-gradient(135deg, #fb7185 0%, #e11d48 55%, #9f1239 100%); color: #fff; border-color: #f43f5e;
+  box-shadow: 0 0 0 1px rgba(244,63,94,.5), 0 10px 30px -10px rgba(225,29,48,.95); }
+#st-aus:hover svg { stroke: #fff; }
+#st-aus:active { transition-duration: .07s; transform: scale(.96);
+  background: linear-gradient(135deg, #ffa3b3 0%, #ff2d55 45%, #c81e3f 100%);
+  box-shadow: 0 0 0 3px rgba(244,63,94,.38), 0 12px 40px -6px rgba(255,45,85,1), inset 0 1px 0 rgba(255,255,255,.45); }
+@media (prefers-reduced-motion: reduce) { #st-aus { transition-duration: .15s; } }
+@keyframes wbGlanz { 0%, 70% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+@media (max-width: 1240px) { .wb-knopf { padding: .45rem .7rem; font-size: .86rem; } }
+@media (prefers-reduced-motion: reduce) { .wb-knopf { transition: none; } .wb-knopf.wb-jetzt::after { animation: none; } }
+.ansicht:has(.st-gitter) { transform: none !important; }   /* sonst sitzt der feste Monatsblick beim Einblenden kurz woanders */
+/* Die Seiten-Einblendung (Bewegung + Unschärfe) nur auf den Hauptteil – sonst wäre der feste Monatsblick an die Animation gebunden und hüpft */
+.ansicht.ein > .st-gitter { animation: none; }
+.ansicht.ein .st-haupt { animation: kSeiteRein .5s cubic-bezier(.2,.9,.25,1) both; }
+.st-monatsblick { box-sizing: border-box; }
+@media (min-width: 1480px) { .st-monatsblick { background: var(--leiste); animation: mbRein .5s ease both; } }
+@keyframes mbRein { from { opacity: 0; } to { opacity: 1; } }

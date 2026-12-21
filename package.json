@@ -1,0 +1,81 @@
+{
+  "name": "kontor",
+  "productName": "Kontor",
+  "version": "3.2.30",
+  "private": true,
+  "description": "Kontor – Rechnungsprogramm für Handwerk und Dienstleister (GoBD, E-Rechnung). JK Soft · Jens Kutzscher, Leipzig.",
+  "author": {
+    "name": "JK Soft · Jens Kutzscher"
+  },
+  "license": "Apache-2.0",
+  "main": "src/main/main.js",
+  "scripts": {
+    "build:oberflaeche": "vite build",
+    "start": "vite build && electron .",
+    "test": "node --test \"tests/*.test.mjs\"",
+    "paket:win": "vite build && electron-builder --win dir",
+    "paket:linux": "vite build && electron-builder --linux dir",
+    "paket:mac": "vite build && electron-builder --mac dir",
+    "installer:win": "node tools/installer-bauen.cjs win",
+    "installer:linux": "node tools/installer-bauen.cjs linux",
+    "installer:mac": "node tools/installer-bauen.cjs mac"
+  },
+  "build": {
+    "appId": "de.jksoft.kontor.entwicklung",
+    "productName": "Kontor Entwicklung",
+    "copyright": "© 2026 Jens Kutzscher · JK Soft",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/main/**/*",
+      "src/preload/**/*",
+      "src/shared/**/*",
+      "dist/renderer/**/*",
+      "db/migrations/**/*",
+      "package.json",
+      "LICENSE",
+      "NOTICE"
+    ],
+    "asar": true,
+    "extraResources": [
+      {
+        "from": "LICENSE",
+        "to": "LICENSE.txt"
+      },
+      {
+        "from": "NOTICE",
+        "to": "NOTICE.txt"
+      }
+    ],
+    "win": {
+      "signAndEditExecutable": false
+    },
+    "mac": {
+      "category": "public.app-category.business",
+      "identity": null
+    },
+    "linux": {
+      "category": "Office"
+    },
+    "electronLanguages": [
+      "de",
+      "en-US"
+    ],
+    "asarUnpack": [
+      "node_modules/@electric-sql/pglite/**"
+    ]
+  },
+  "devDependencies": {
+    "@electric-sql/pglite-socket": "^0.3.4",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "vite": "^8.4.4"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "nodemailer": "^6.10.1",
+    "pg": "^8.23.1"
+  }
+}

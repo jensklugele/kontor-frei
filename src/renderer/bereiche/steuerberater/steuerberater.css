@@ -1,0 +1,8 @@
+.stb-kopf { display: flex; align-items: center; justify-content: space-between; }
+.stb-reiter { display: inline-flex; gap: .25rem; padding: .25rem; margin: .4rem 0 .8rem; border-radius: 999px; background: var(--segment-grund); }
+.stb-reiter button { border: 0; background: transparent; color: var(--text); font: inherit; padding: .4rem 1rem; border-radius: 999px; cursor: pointer; }
+.stb-reiter button.an { background: var(--flaeche); box-shadow: var(--schatten); font-weight: 600; }
+.stb-reiter button:focus-visible { outline: 2px solid var(--lila); outline-offset: 2px; }
+.stb-summen { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .6rem; margin: .6rem 0 1rem; }
+.stb-summen div { padding: .6rem .8rem; border: 1px solid var(--linie); border-radius: 10px; background: var(--grund); display: flex; flex-direction: column; gap: .2rem; }
+.stb-summen span { font-size: .78rem; color: var(--text-leise); } .stb-summen b { font-size: 1.05rem; }

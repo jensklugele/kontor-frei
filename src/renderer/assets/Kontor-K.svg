@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="512" height="512">
+<defs>
+<linearGradient id="lila" gradientUnits="userSpaceOnUse" x1="16" y1="10" x2="48" y2="52"><stop offset="0" stop-color="#c9b0ff"/><stop offset=".35" stop-color="#8b5cf6"/><stop offset="1" stop-color="#4c1d95"/></linearGradient>
+<linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="26" y1="22" x2="51" y2="44"><stop offset="0" stop-color="#ffe9a8"/><stop offset="1" stop-color="#e0a521"/></linearGradient>
+</defs>
+<g fill="none" stroke="url(#lila)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M19 12v40"/><path d="M45 12.5 19 34"/></g>
+<path d="M26 27 36 44l15-22" fill="none" stroke="url(#gold)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

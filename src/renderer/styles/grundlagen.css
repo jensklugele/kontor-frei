@@ -1,0 +1,19 @@
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { font: 15px/1.5 var(--schrift); color: var(--text); background: var(--grund); -webkit-font-smoothing: antialiased; }
+h1 { font: 600 2.1rem/1.15 var(--titel); margin: 0 0 1.25rem; letter-spacing: .2px; }
+p { margin: 0 0 .6rem; }
+.klein { font-size: .88rem; color: var(--text-leise); }
+:focus-visible { outline: 3px solid var(--lila); outline-offset: 2px; border-radius: 6px; }
+/* Alles in Kontor ist markier- und kopierbar. */
+body { user-select: text; }
+/* EINE Regel für alle Eingabefelder (Ursache der früheren schwarzen Felder: widersprüchliche Einzelregeln). */
+input, select, textarea {
+  font: inherit; color: var(--feld-text); background: var(--feld-grund);
+  border: 1px solid var(--feld-rand); border-radius: 8px; padding: .5rem .65rem;
+}
+button { font: inherit; cursor: pointer; }
+.sprung { position: absolute; left: -999px; top: 8px; z-index: 10; background: var(--flaeche); color: var(--text); padding: .5rem .8rem; border-radius: 8px; }
+.sprung:focus { left: 8px; }
+/* Nur für Vorlese-Programme sichtbar */
+.unsichtbar { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

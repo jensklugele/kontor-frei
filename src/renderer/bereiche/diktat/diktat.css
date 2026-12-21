@@ -1,0 +1,4 @@
+.diktat-tipp { display: flex; align-items: center; gap: .8rem; padding: .7rem .9rem; margin-bottom: .8rem; border-radius: 12px; background: var(--lila-hauch); }
+.diktat-tipp p { margin: 0; } .diktat-tipp .kugel { width: 30px; height: 30px; }
+kbd { display: inline-block; padding: .05rem .45rem; border: 1px solid var(--linie); border-bottom-width: 2px; border-radius: 6px; background: var(--flaeche); font: inherit; font-size: .85em; }
+.diktat-fehlt { color: var(--rot); }

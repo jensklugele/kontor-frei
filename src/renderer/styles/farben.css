@@ -1,0 +1,45 @@
+/* Kontor – Farben und Maße an EINER Stelle. Hell und dunkel getrennt; Felder nehmen Hintergrund und Schrift immer gemeinsam von hier. */
+@font-face { font-family: 'Kontor Titel'; font-weight: 600; font-display: swap;
+  src: url('../assets/fonts/cormorant-garamond-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Kontor Titel'; font-weight: 600; font-display: swap; unicode-range: U+0100-024F;
+  src: url('../assets/fonts/cormorant-garamond-latin-ext-600-normal.woff2') format('woff2'); }
+:root {
+  color-scheme: light;
+  --lila: #7c3aed; --lila-tief: #5b21b6; --lila-hauch: #ede5fd;
+  --grund: #faf7f2;          /* cremiges Weiß */
+  --flaeche: #ffffff;
+  --leiste: #141218;          /* Schwarz der Seitenleiste */
+  --leiste-text: #ece8f4; --leiste-leise: #a59fb3;
+  --text: #1d1d1f; --text-leise: #6e6e73;
+  --linie: #e6e0d6;
+  --feld-grund: #ffffff; --feld-text: #1d1b20; --feld-rand: #d6cfc3;
+  --rot: #b4232c; --rot-hauch: #fbe7e8;          /* überfällig */
+  --segment-grund: #efeae2; --zeile-hover: #f6f2ec;
+  --schatten: 0 1px 2px rgba(20,18,24,.06), 0 8px 24px rgba(20,18,24,.08);
+  --schatten-hoch: 0 2px 4px rgba(20,18,24,.08), 0 14px 32px rgba(20,18,24,.14);
+  --radius: 12px; --leistenbreite: 248px;
+  --schrift: -apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --titel: 'Kontor Titel', Georgia, serif;
+  --dauer: 220ms; --kurve: cubic-bezier(.2,.8,.2,1);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    /* Apple-Dunkel: tiefes Schwarz, Flächen leicht abgesetzt, Schrift gebrochenes Weiß (#f5f5f7) und Grau #a1a1a6 – Kontrast ≥ 7:1 */
+    --grund: #0b0a0d; --flaeche: #1c1b1f;
+    --leiste: #000000; --leiste-text: #f5f5f7; --leiste-leise: #a1a1a6;
+    --text: #f5f5f7; --text-leise: #a1a1a6;
+    --linie: #2e2c33; --lila-hauch: #2a1f40;
+    --feld-grund: #232227; --feld-text: #f5f5f7; --feld-rand: #3a3840;
+    --rot: #ff8a8a; --rot-hauch: #4a1f26;
+    --segment-grund: #26252a; --zeile-hover: #232129;
+    --lila-tief: #c4b5fd;
+    --schatten: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+    --schatten-hoch: 0 2px 4px rgba(0,0,0,.45), 0 14px 32px rgba(0,0,0,.5);
+  }
+}
+@media (prefers-reduced-motion: reduce) { :root { --dauer: 0ms; } }
+
+/* Netto/Brutto im Rechnungseditor klar unterscheidbar: Netto in Lila, Brutto in warmem Bernstein */
+:root { --netto: #6d28d9; --netto-hauch: #f3edff; --netto-rand: #c9b6f7; --brutto: #9a5b00; --brutto-hauch: #fff5e6; --brutto-rand: #f1cf98; }
+@media (prefers-color-scheme: dark) { :root { --netto: #c4b5fd; --netto-hauch: #2a2140; --netto-rand: #5b4791; --brutto: #ffc56b; --brutto-hauch: #33261a; --brutto-rand: #7a5a2c; } }

@@ -1,0 +1,11 @@
+.aw-kacheln { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+.aw-kachel { display: flex; flex-direction: column; gap: .3rem; margin: 0; }
+.aw-kachel span { color: var(--text-leise); font-size: .85rem; }
+.aw-kachel b { font-size: 1.45rem; font-weight: 650; letter-spacing: -.01em; }
+.balken { display: grid; grid-template-columns: minmax(8rem, 16rem) 1fr 7.5rem; align-items: center; gap: .8rem; padding: .28rem 0; }
+.balken-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.balken-spur { height: .7rem; border-radius: 999px; background: var(--segment-grund); overflow: hidden; }
+.balken-b { display: block; height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, var(--lila-tief), var(--lila)); transition: width .5s var(--kurve); }
+.balken-n { text-align: right; font-variant-numeric: tabular-nums; }
+.feld.schmal { max-width: 10rem; }
+@media (max-width: 640px) { .balken { grid-template-columns: 1fr 6.5rem; } .balken-spur { grid-column: 1 / -1; grid-row: 2; } }

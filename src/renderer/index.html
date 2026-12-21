@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https:; media-src 'self' https: blob:; frame-src https://www.youtube-nocookie.com; font-src 'self'; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Kontor</title>
+<link rel="stylesheet" href="./styles/farben.css">
+<link rel="stylesheet" href="./styles/grundlagen.css">
+<link rel="stylesheet" href="./styles/rahmen.css">
+<link rel="stylesheet" href="./styles/effekte.css">
+<link rel="stylesheet" href="./styles/medien.css">
+</head>
+<body>
+<div id="splash" role="status" aria-live="polite" aria-label="Kontor wird gestartet">
+  <div class="sp-box">
+    <div class="sp-orb-rahmen" aria-hidden="true"><div class="sp-orb"></div><img class="sp-k" src="./assets/Kontor-K.svg" alt=""></div>
+    <p class="sp-name">Kontor</p>
+    <p class="sp-sub">Rechnungsprogramm</p>
+    <p class="sp-slogan" aria-hidden="true"></p>
+    <div class="sp-bahn" aria-hidden="true"><div class="sp-bar"></div></div>
+    <ul class="sp-schritte">
+      <li class="akt">Programm wird gestartet</li>
+      <li>Verbindung zur Datenbank aufbauen</li>
+      <li>Kunden, Rechnungen und Protokoll laden</li>
+      <li>Oberfläche vorbereiten</li>
+    </ul>
+    <div class="sp-db" aria-hidden="true"><span>Programm</span><span class="pk"><i></i><i></i><i></i><i></i></span><span class="sp-ziel">Datenbank</span></div>
+  </div>
+  <p class="sp-ver" id="sp-ver">JK Soft · Jens Kutzscher</p>
+</div>
+<div id="ladebalken" role="progressbar" aria-label="Daten werden geladen" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+<div id="lebenszeichen" aria-hidden="true"></div>
+<a class="sprung" href="#inhalt">Zum Inhalt springen</a>
+<div class="rahmen">
+  <aside class="seitenleiste" aria-label="Seitenleiste">
+    <a href="#start" class="marke" title="Zum Hauptmenü (Startseite)" aria-label="Kontor – zum Hauptmenü">
+      <img class="logo" src="./assets/Kontor-K.svg" alt="">
+      <div><b>Kontor</b><small>Rechnungsprogramm</small></div>
+    </a>
+    <a href="#sicherung" class="netz" id="netz" data-st="verbinde" title="Datenbankverbindung – Details unter Sicherung"><span class="orb" aria-hidden="true"></span><span class="nt" aria-live="polite"><b>Verbinde …</b><small></small></span><span class="puls" aria-hidden="true"></span></a>
+    <nav aria-label="Hauptmenü"><ul id="menue"></ul></nav>
+    <div class="fuss">
+      <button type="button" id="jensi" class="jensi" aria-label="Kontor Demo öffnen (F1)" title="Kontor Demo öffnen (F1)"><span class="kugel" aria-hidden="true"></span><span>Kontor Demo</span></button>
+      <p class="version" id="version">Version …</p>
+      <p class="jksoft">JK Soft · Jens Kutzscher</p>
+    </div>
+  </aside>
+  <main id="inhalt" tabindex="-1"><header class="fensterleiste" id="fensterleiste"><nav class="brotkrumen" id="brotkrumen" aria-label="Brotkrumen" hidden></nav></header><div id="ansicht" class="ansicht"></div></main>
+</div>
+<div id="ansage" class="ansage" role="status" aria-live="polite"></div>
+<!-- Rechnungskern (unverändert aus Kontor 2.2.4) und Bibliotheken -->
+<script src="./vendor/jspdf.umd.min.js"></script>
+<script src="./vendor/pdf-lib.min.js"></script>
+<script src="./vendor/jszip.min.js"></script>
+<script src="./rechenkern/qrcode.js"></script>
+<script src="./rechenkern/hms-kern.js"></script>
+<script src="./rechenkern/hms-datev.js"></script>
+<script src="./rechenkern/schriften.js"></script>
+<script src="./rechenkern/icc-srgb.js"></script>
+<script type="module" src="./kern/app.js"></script>
+</body>
+</html>

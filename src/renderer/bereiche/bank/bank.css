@@ -1,0 +1,5 @@
+.bank-pruefung { margin-top: .6rem; padding: .8rem 1rem; border-left: 4px solid var(--lila); border-radius: 10px; background: var(--lila-hauch); line-height: 1.6; }
+.bank-pruefung.schlecht { border-left-color: var(--rot); background: var(--rot-hauch); }
+.bank-rot { color: var(--rot); }
+.bank-hilfe { margin-top: .6rem; } .bank-hilfe ol { margin: .5rem 0 0 1.2rem; line-height: 1.6; }
+label.knopf { cursor: pointer; }

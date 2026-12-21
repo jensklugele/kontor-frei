@@ -1,0 +1,166 @@
+// Kontor – Oberfläche: Menü, Wechsel zwischen den Bereichen, Versionsanzeige.
+import BEREICHE from '../bereiche/liste.js';
+import { jensiAnbringen } from '../bereiche/jensi/index.js';
+import { erststartWennNoetig } from './erststart.js';
+import { zugangPruefen } from './zugang.js';
+import '../styles/elemente.css';
+import { startbildschirm, datenbankEffekte } from './effekte.js';
+import { kopfzeileAnbringen } from './kopfzeile.js';
+import { navigationAnbringen } from './navigation.js';
+
+const $ = s => document.querySelector(s);
+const SVG = d => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${d}"/></svg>`;
+let INFO = { version: '?', plattform: '?', electron: '?' };
+
+function menueAufbauen() {
+  $('#menue').innerHTML = BEREICHE.map(b =>
+    `<li><a href="#${b.id}" data-id="${b.id}">${SVG(b.symbol)}<span>${b.titel}</span></a></li>`).join('');
+  gleiterAnbringen();
+}
+
+/* Menü: ein weicher Lichtstreifen gleitet mit der Maus von Eintrag zu Eintrag (wie macOS) */
+function gleiterAnbringen() {
+  const ul = $('#menue'); if (!ul || ul.querySelector('.menue-gleiter')) return;
+  const g = document.createElement('li'); g.className = 'menue-gleiter'; g.setAttribute('aria-hidden', 'true'); ul.prepend(g);
+  const hin = a => { if (!a) return; g.style.transform = `translateY(${a.offsetTop}px)`; g.style.height = a.offsetHeight + 'px'; g.classList.add('an'); };
+  ul.addEventListener('mouseover', ev => hin(ev.target.closest('a')));
+  ul.addEventListener('focusin', ev => hin(ev.target.closest('a')));
+  ul.addEventListener('mouseleave', () => g.classList.remove('an'));
+  ul.addEventListener('focusout', () => { if (!ul.matches(':hover')) g.classList.remove('an'); });
+}
+
+/* Brotkrumen: Startseite › Bereich › (z. B. Rechnungsnummer). Alt+Pos1 führt immer zur Startseite. */
+const HAUS = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-6h4v6"/></svg>';
+function krumen(b, extra) {
+  const n = $('#brotkrumen'); if (!n) return;
+  if (b.id === 'start') { n.hidden = true; n.innerHTML = ''; return; }
+  const e = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  n.hidden = false;
+  n.innerHTML = `<a href="#start" class="heim" title="Zur Startseite (Alt + Pos1)">${HAUS}<span>Start</span></a><span class="trenner" aria-hidden="true">›</span>`
+    + (extra ? `<a href="#${b.id}" data-krume-bereich>${e(b.titel)}</a><span class="trenner" aria-hidden="true">›</span><span aria-current="page">${e(extra)}</span>` : `<span aria-current="page">${e(b.titel)}</span>`);
+  const a = n.querySelector('[data-krume-bereich]'); if (a) a.onclick = ev => { if (location.hash === '#' + b.id) { ev.preventDefault(); window.dispatchEvent(new HashChangeEvent('hashchange')); } };
+}
+window.addEventListener('kontor:krume', ev => { const id = (location.hash || '#start').slice(1); const b = BEREICHE.find(x => x.id === id) || BEREICHE[0]; krumen(b, ev.detail || ''); });
+
+function zeigen() {
+  const id = (location.hash || '#start').slice(1);
+  const b = BEREICHE.find(x => x.id === id) || BEREICHE[0];
+  document.querySelectorAll('#menue a').forEach(a => {
+    if (a.dataset.id === b.id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
+  krumen(b);
+  const el = $('#ansicht');
+  el.classList.remove('ein');
+  Promise.resolve(b.zeigen(el, INFO)).catch(e => { el.innerHTML = '<p class="warnung">Fehler: ' + String(e.message).replace(/</g, '&lt;') + '</p>'; });
+  document.title = b.titel + ' – Kontor';
+  requestAnimationFrame(() => el.classList.add('ein'));
+}
+
+/* Verbindungsanzeige mit Lebenszeichen (alle 60 Sekunden) */
+async function netz() {
+  const a = $('#netz'); if (!a) return;
+  let s = {}; try { s = await window.kontor.daten.status(); } catch (e) {}
+  let p = { ok: false }; try { p = await window.kontor.daten.ping(); } catch (e) {}
+  const st = p.offline ? 'fehler' : !p.ok ? 'fehler' : s.nurLesen ? 'lesen' : 'ok';
+  lokalNetz(s);
+  a.dataset.st = st;
+  const srv = s.art === 'server';
+  a.querySelector('b').textContent = !p.ok ? (srv ? 'Supabase nicht erreichbar' : 'Keine Verbindung') : srv ? 'Supabase verbunden' : 'Lokal';
+  a.querySelector('small').textContent = p.offline ? 'Datenbank · Frankfurt · kein Internet' : !p.ok ? (p.meldung || s.meldung || '') : (srv ? 'Datenbank · Frankfurt' : 'Datenbank auf diesem PC') + (s.nurLesen ? ' · nur lesen' : '');
+  a.title = srv ? 'Supabase (Frankfurt) – Rechnungen, Kunden, Protokoll' : 'Datenbank auf diesem PC';
+  if (p.ok) { a.classList.remove('pulst'); void a.offsetWidth; a.classList.add('pulst'); }
+}
+
+/* Dritte Anzeige: Lokal (Spiegel auf der Festplatte) – offline, Abgleich, Stand */
+const PC_SYMBOL = '<svg class="pc" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/><circle cx="17" cy="12.5" r="1.2"/></svg>';
+let LOKAL_VORHER = '';
+function lokalNetz(s) {
+  const l = s && s.lokal; let a = $('#netz-lokal');
+  if (!l || l.zustand === 'aus') { if (a) a.remove(); return; }
+  if (!a) {
+    a = document.createElement('a'); a.href = '#sicherung'; a.id = 'netz-lokal'; a.className = 'netz lokal';
+    a.innerHTML = '<span class="orb" aria-hidden="true"></span><span class="nt" aria-live="polite"><b></b><small></small></span>' + PC_SYMBOL + '<span class="sync-ring" aria-hidden="true"></span>';
+    ($('#netz-srv') || $('#netz')).after(a);
+  }
+  const z = l.zustand, n = l.ausstehend || 0;
+  const zeit = l.stand ? new Date(l.stand).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+  a.dataset.st = z === 'bereit' ? 'ok' : z === 'sync' ? 'verbinde' : z === 'offline' ? 'offline' : 'fehler';
+  a.classList.toggle('sync', z === 'sync');
+  a.querySelector('b').textContent = z === 'offline' ? 'Offline · Lokal' : z === 'sync' ? 'Synchronisiert …' : z === 'bereit' ? 'Lokal bereit' : 'Lokal: Problem';
+  a.querySelector('small').textContent = z === 'offline' ? (n ? n + ' Änderung' + (n === 1 ? '' : 'en') + ' warten aufs Netz' : 'Nur Entwürfe · Festschreiben mit Netz')
+    : z === 'sync' ? (l.meldung || 'Daten werden zusammengeführt') : z === 'bereit' ? 'Festplatte · Stand ' + zeit : (l.meldung || '');
+  a.title = z === 'offline' ? 'Kein Internet: Kontor arbeitet mit der lokalen Kopie. Rechnungsnummern vergibt nur der Server – Festschreiben geht erst wieder mit Netz.'
+    : 'Lokale Kopie für unterwegs ohne Internet' + (zeit ? ' · Stand ' + zeit : '');
+  document.documentElement.classList.toggle('ist-offline', z === 'offline');
+  if (LOKAL_VORHER === 'offline' && z !== 'offline') ansage('Wieder online – Offline-Änderungen werden übertragen');
+  if (LOKAL_VORHER && LOKAL_VORHER !== 'offline' && z === 'offline') ansage('Kein Internet – Kontor arbeitet jetzt lokal weiter');
+  LOKAL_VORHER = z;
+  if (z === 'sync') setTimeout(netz, 3000);   // während des Abgleichs öfter nachsehen
+}
+
+/* Zweite Anzeige: Kontor-Server (Sicherung, Mailversand) – nur wenn eingerichtet, Prüfung alle 20 Sekunden */
+let SRV_FEHL = 0;
+async function serverNetz() {
+  if (!window.kontor.server || !window.kontor.server.ping) return;
+  let p; try { p = await window.kontor.server.ping(); } catch (e) { return; }
+  let a = $('#netz-srv');
+  if (!p.eingerichtet) { if (a) a.remove(); return; }
+  if (!a) {
+    a = document.createElement('a'); a.href = '#sicherung'; a.id = 'netz-srv'; a.className = 'netz srv';
+    a.innerHTML = '<span class="orb" aria-hidden="true"></span><span class="nt" aria-live="polite"><b>Verbinde …</b><small>IONOS</small></span>';
+    a.dataset.st = 'verbinde'; $('#netz').after(a);
+  }
+  if (p.ok) SRV_FEHL = 0; else SRV_FEHL++;
+  if (!p.ok && SRV_FEHL < 2 && a.dataset.st) return;   // ein einzelner Aussetzer zählt noch nicht
+  a.dataset.st = p.ok ? 'ok' : 'fehler'; a.title = 'IONOS-Server ' + (p.host || '') + ' – Sicherung, Mailversand, Updates';
+  a.querySelector('b').textContent = p.ok ? 'IONOS verbunden' : 'IONOS nicht erreichbar';
+  a.querySelector('small').textContent = 'Kontor-Server · Mail & Sicherung' + (p.ok ? ' · ' + p.ms + ' ms' : '');
+  if (p.ok) { a.classList.remove('ping'); void a.offsetWidth; a.classList.add('ping'); setTimeout(() => a.classList.remove('ping'), 1100); }
+}
+
+let ansageZeit;
+function ansage(text) {
+  const a = $('#ansage'); a.textContent = text; a.classList.add('sichtbar');
+  clearTimeout(ansageZeit); ansageZeit = setTimeout(() => a.classList.remove('sichtbar'), 4000);
+}
+
+async function start() {
+  const sp = startbildschirm();
+  try { if (window.kontor) INFO = await window.kontor.info(); } catch (e) { /* Anzeige bleibt bei „?“ */ }
+  const spv = $('#sp-ver'); if (spv) spv.textContent = 'Version ' + INFO.version + ' · JK Soft · Jens Kutzscher';
+  sp.schritt(1);
+  let ds = {}; try { ds = await window.kontor.daten.status(); } catch (e) { ds = { bereit: false }; }
+  const spz = document.querySelector('#splash .sp-ziel'); if (spz) spz.textContent = ds.art === 'server' ? 'Server' : 'Datenbank';
+  if (ds.bereit) { sp.schritt(2); try { const f = (await window.kontor.daten.abfrage('select doc from rechnung.firma where id = 1'))[0]; if (f && f.doc && f.doc.name) sp.firma(f.doc.name); } catch (e) { /* ohne Firma */ } } else sp.schritt(1, true);
+  sp.schritt(3);
+  datenbankEffekte();
+  document.documentElement.classList.add('os-' + (INFO.plattform === 'darwin' ? 'mac' : INFO.plattform === 'win32' ? 'win' : 'linux'));
+  $('#version').textContent = 'Version ' + INFO.version + (INFO.entwicklung ? ' · Entwicklung' : '');
+  menueAufbauen();
+  kopfzeileAnbringen();
+  navigationAnbringen();
+  import('./medien.js').then(m => m.medienAnbringen()).catch(() => {});
+  import('./spickzettel.js').then(m => m.spickzettelAnbringen()).catch(() => {});
+  import('./privat.js').then(m => m.privatsphaereStarten()).catch(() => {});
+  jensiAnbringen($('#jensi'), ansage);
+  netz(); setInterval(netz, 20000);
+  serverNetz(); setInterval(serverNetz, 20000); window.addEventListener('kontor:server-geaendert', serverNetz);
+  if (window.kontor && window.kontor.vorSchliessen) window.kontor.vorSchliessen(() => import('../bereiche/sicherung/allessichern.js').then(m => m.allesSichern({ aus: true })).catch(() => window.kontor.beenden()));
+  await sp.fertig();
+  await zugangPruefen();
+  await import('./sperre-ui.js').then(m => m.sperreStart()).catch(() => {});
+  await erststartWennNoetig();
+  await import('./staerken.js').then(async m => { await m.introWennNeu(); await m.staerkenWennNeu(INFO.version); }).catch(() => {});
+  import('./uebernahme.js').then(m => m.uebernahmeNachfragen()).catch(() => {});
+  import('./updatesuche.js').then(m => setTimeout(m.updateSuchen, 5000)).catch(() => {});
+  import('../bereiche/start/cockpit.js').then(m => m.arbeitszeitAutomatisch()).catch(() => {});
+  import('../bereiche/sicherung/index.js').then(m => setTimeout(m.autoSicherung, 4000)).catch(() => {});
+  const mahnZahl = () => import('../bereiche/mahnungen/index.js').then(async m => m.abzeichen(await m.anzahlUeberfaellig())).catch(() => {});
+  mahnZahl();
+  import('../bereiche/sicherung/jahresabschluss.js').then(m => { setTimeout(m.abschlussPruefen, 6000); setInterval(m.abschlussPruefen, 6 * 3600e3); }).catch(() => {}); window.addEventListener('hashchange', () => setTimeout(mahnZahl, 800));
+  window.addEventListener('hashchange', zeigen);
+  /* Logo oben links = zurück ins Hauptmenü (auch wenn man schon dort ist: neu zeigen) */
+  const marke = document.querySelector('.marke'); if (marke) marke.addEventListener('click', ev => { if ((location.hash || '#start') === '#start') { ev.preventDefault(); window.dispatchEvent(new HashChangeEvent('hashchange')); } });
+  zeigen();
+}
+start();

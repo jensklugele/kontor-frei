@@ -1,0 +1,247 @@
+/* Medien-Kachel: schwebender Rahmen mit wandernder Lila-Linie, Lichtschein aus dem Bild (Ambilight) und weichem Schatten */
+.medien { position: fixed; z-index: 25; color: var(--text); transition: left .45s cubic-bezier(.2,.9,.25,1), width .45s cubic-bezier(.2,.9,.25,1), top .45s cubic-bezier(.2,.9,.25,1), bottom .45s cubic-bezier(.2,.9,.25,1), opacity .3s, transform .45s cubic-bezier(.2,.9,.25,1); }
+.medien.weg { opacity: 0; pointer-events: none; transform: translateY(-12px) scale(.97); right: 1.4rem; top: 54px; width: 340px; }
+.medien.mini { right: 1.4rem; top: 54px; width: 340px; }
+.medien.mini .md-kopf { cursor: grab; } .medien.mini.zieht .md-kopf { cursor: grabbing; } .medien.zieht { transition: none; }
+.medien.zu .md-buehne { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.medien.rechts { bottom: auto; }
+.md-rahmen { position: relative; isolation: isolate; border-radius: 20px; padding: .8rem; background: var(--flaeche);
+  border: 1px solid var(--lila, #7c3aed);
+  box-shadow: 0 0 0 1px var(--lila, #7c3aed), 0 0 18px -6px rgba(167,139,250,.5), 0 34px 70px -28px rgba(0,0,0,.6), 0 14px 30px -18px rgba(76,29,149,.55); }
+.md-ambi { position: absolute; inset: -10px; z-index: -1; border-radius: 28px; overflow: hidden; opacity: 0; transition: opacity 1s ease; pointer-events: none; }
+.md-ambi img { width: 100%; height: 100%; object-fit: cover; filter: blur(46px) saturate(1.7) brightness(.9); transform: scale(1.15); }
+.medien.spielt .md-ambi { opacity: .45; }
+.md-kopf { display: flex; align-items: center; gap: .5rem; min-width: 0; padding: 0 .2rem .55rem; font-size: .92rem; }
+.md-kopf b { font-family: var(--titel); font-size: 1.15rem; font-weight: 600; letter-spacing: .01em; }
+.md-titel { flex: 1; min-width: 0; color: var(--text-leise); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .85rem; }
+.md-punkt { width: 8px; height: 8px; border-radius: 50%; background: #a78bfa; box-shadow: 0 0 8px #a78bfa; flex: none; }
+.medien.spielt .md-punkt { background: #3ecf8e; box-shadow: 0 0 10px #3ecf8e; animation: kBlinken 2.4s ease-in-out infinite; }
+.md-k { border: 0; background: transparent; color: var(--text-leise); width: 28px; height: 28px; border-radius: 8px; cursor: pointer; font: inherit; flex: none; transition: background .15s, color .15s, transform .25s; }
+.md-k:hover { background: var(--lila-hauch); color: var(--text); }
+.medien.zu [data-a="klein"] { transform: rotate(180deg); }
+.md-buehne { position: relative; border-radius: 14px; overflow: hidden; background: #000; aspect-ratio: 16 / 9; box-shadow: 0 0 0 1px rgba(255,255,255,.06), 0 18px 40px -20px rgba(0,0,0,.8); animation: kSeiteRein .5s cubic-bezier(.2,.9,.25,1) both; }
+.md-buehne iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.md-buehne:has(.md-audio) { aspect-ratio: auto; background: var(--flaeche); padding: .7rem; }
+.md-audio { display: flex; gap: .8rem; align-items: center; }
+.md-audio img { width: 84px; height: 84px; border-radius: 12px; object-fit: cover; flex: none; box-shadow: 0 12px 24px -12px rgba(0,0,0,.7); }
+.md-audio div { min-width: 0; flex: 1; display: grid; gap: .2rem; } .md-audio b { font-size: .92rem; line-height: 1.25; } .md-audio small { color: var(--text-leise); }
+.md-audio audio { width: 100%; height: 34px; margin-top: .3rem; }
+.md-suche { margin-top: .7rem; }
+.medien.zu .md-suche { display: none; } .medien.zu .md-kopf { padding-bottom: 0; }
+.medien.mini.spielt .md-suche { display: none; }
+.medien.mini:not(.spielt) .md-liste { max-height: 40vh; }
+.md-reiter { margin-bottom: .55rem; }
+.md-form { display: flex; gap: .35rem; margin-bottom: .55rem; align-items: center; }
+.md-form input { flex: 1; min-width: 0; height: 30px; padding: 0 .65rem; font-size: .85rem; border-radius: 999px; }
+.md-form .knopf { height: 30px; padding: 0 .8rem; font-size: .82rem; border-radius: 999px; }
+.md-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .6rem; max-height: calc(100vh - 470px); min-height: 60px; overflow-y: auto; overscroll-behavior: contain; padding: 2px; }
+.md-hinweis, .md-pname, .md-zurueck { grid-column: 1 / -1; margin: 0; }
+.md-pname { font-weight: 600; }
+.md-karte { display: grid; gap: .35rem; text-align: left; border: 1px solid transparent; background: transparent; color: inherit; font: inherit; padding: .3rem; border-radius: 12px; cursor: pointer; transition: transform .14s cubic-bezier(.3,1.4,.5,1), border-color .1s, box-shadow .14s; }
+.md-karte:hover { border-color: var(--lila); box-shadow: 0 0 0 1px var(--lila), 0 10px 24px -14px rgba(124,58,237,.6); transform: translateY(-2px); }
+.md-karte.quer { grid-template-columns: 52px 1fr; align-items: center; flex: 1; }
+.md-bild { position: relative; display: block; border-radius: 9px; overflow: hidden; aspect-ratio: 16 / 9; background: var(--segment-grund); }
+.md-bild.klein { aspect-ratio: 1; }
+.md-bild img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.md-bild i { position: absolute; right: 5px; bottom: 5px; font-style: normal; font-size: .7rem; padding: 1px 5px; border-radius: 5px; background: rgba(0,0,0,.72); color: #fff; }
+.md-txt { display: grid; gap: .1rem; min-width: 0; }
+.md-txt b { font-size: .82rem; font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.md-txt small { font-size: .74rem; color: var(--text-leise); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.md-zeile { grid-column: 1 / -1; display: flex; align-items: center; gap: .3rem; }
+.md-stern { border: 0; background: transparent; color: var(--text-leise); font-size: 1.1rem; cursor: pointer; width: 32px; height: 32px; border-radius: 8px; }
+.md-stern.an { color: #f5b301; } .md-stern:hover { background: var(--lila-hauch); }
+.md-folge { grid-column: 1 / -1; display: grid; gap: .1rem; text-align: left; border: 1px solid var(--linie); background: transparent; color: inherit; font: inherit; padding: .5rem .65rem; border-radius: 10px; cursor: pointer; transition: border-color .1s, transform .14s; }
+.md-folge:hover { border-color: var(--lila); transform: translateX(2px); } .md-folge b { font-size: .84rem; font-weight: 600; } .md-folge small { color: var(--text-leise); font-size: .74rem; }
+.md-k:focus-visible, .md-karte:focus-visible, .md-folge:focus-visible, .md-stern:focus-visible { outline: 2px solid var(--lila); outline-offset: 2px; }
+html.d-ruhig .medien.spielt .md-punkt { animation: none; }
+@media (prefers-reduced-motion: reduce) { .medien.spielt .md-punkt, .md-buehne { animation: none; } .medien { transition: none; } }
+@media print { .medien { display: none; } }
+
+/* Taschenrechner unter der Medien-Kachel – gleiche lila Linie, Tasten wie beim Mac-Rechner */
+.rechner { margin-top: 1rem; border-radius: 20px; padding: .8rem; background: var(--flaeche); border: 1px solid var(--lila, #7c3aed);
+  box-shadow: 0 0 0 1px var(--lila, #7c3aed), 0 0 18px -6px rgba(167,139,250,.5), 0 30px 60px -28px rgba(0,0,0,.6); }
+.medien.mini:not(.auf-start) .rechner, .medien.weg .rechner { display: none; }
+.re-kopf { display: flex; align-items: center; gap: .5rem; padding: 0 .2rem; } .re-kopf b { flex: 1; font-family: var(--titel); font-size: 1.15rem; font-weight: 600; }
+.rechner.zu .re-innen { display: none; } .rechner.zu [data-r="zu"] { transform: rotate(180deg); }
+.re-anzeige { margin: .6rem 0 .5rem; padding: .5rem .7rem; border-radius: 12px; background: var(--feld-grund); border: 1px solid var(--feld-rand); text-align: right; }
+.re-verlauf { min-height: 1.1em; font-size: .78rem; color: var(--text-leise); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.re-eingabe { width: 100%; border: 0; background: transparent; color: var(--text); text-align: right; font: 300 1.9rem/1.15 var(--schrift); font-variant-numeric: tabular-nums; outline: none; padding: 0; }
+.rechner.fehler .re-verlauf { color: var(--rot); }
+.re-extra { display: flex; gap: .4rem; margin-bottom: .5rem; }
+.re-extra button { flex: 1; border: 1px solid var(--linie); background: transparent; color: var(--text-leise); border-radius: 999px; padding: .3rem .4rem; font: inherit; font-size: .8rem; cursor: pointer; transition: border-color .1s, color .1s; }
+.re-extra button:hover { border-color: var(--lila); color: var(--text); }
+.re-tasten { display: grid; grid-template-columns: repeat(4, 1fr); gap: .45rem; }
+.re-t { height: 44px; border-radius: 999px; border: 0; font: 500 1.08rem var(--schrift); cursor: pointer; color: var(--text); background: var(--segment-grund);
+  transition: transform .12s cubic-bezier(.3,1.4,.5,1), filter .12s, box-shadow .14s; }
+.re-t:hover { box-shadow: 0 0 0 1px var(--lila); }
+.re-t.druck, .re-t:active { transform: scale(.93); filter: brightness(1.25); }
+.re-t.fn { background: color-mix(in srgb, var(--segment-grund) 60%, #8e8e93 40%); }
+.re-t.op { background: var(--lila, #7c3aed); color: #fff; }
+.re-t.gleich { background: linear-gradient(180deg, #8b5cf6, #6d28d9); color: #fff; box-shadow: 0 6px 16px -8px rgba(124,58,237,.8); }
+.re-t:focus-visible, .re-extra button:focus-visible { outline: 2px solid var(--lila); outline-offset: 2px; }
+.medien.rechts .md-liste { max-height: calc(100vh - 760px); min-height: 120px; }
+.re-blase { display: flex; align-items: center; gap: .4rem; margin: .6rem 0 .1rem; padding: .3rem .35rem .3rem .7rem; border-radius: 16px 16px 16px 4px; background: var(--lila-hauch); border: 1px solid color-mix(in srgb, var(--lila) 40%, transparent); }
+.re-mik { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--lila); stroke-width: 1.8; stroke-linejoin: round; }
+.re-satz { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--text); font: inherit; font-size: .88rem; outline: none; }
+.re-los { border: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--lila); color: #fff; cursor: pointer; font-size: .9rem; flex: none; transition: transform .12s; }
+.re-los:active { transform: scale(.9); }
+.re-blase:focus-within { box-shadow: 0 0 0 2px var(--lila); }
+.re-tipp { margin: .3rem .2rem 0; font-size: .75rem; color: var(--text-leise); }
+.re-tipp kbd { font: inherit; font-size: .72rem; padding: 0 .3rem; border-radius: 4px; border: 1px solid var(--linie); }
+.re-uebernommen { box-shadow: 0 0 0 2px var(--lila), 0 0 16px rgba(167,139,250,.7) !important; transition: box-shadow .3s; }
+
+/* Läuft ein Video: nur das Bild mit lila Rahmen. Kopf und Suche erscheinen erst, wenn die Maus darüber ist. */
+.medien.spielt .md-rahmen { background: transparent; border-color: transparent; box-shadow: none; padding: 0; }
+.medien.spielt .md-buehne { border: 1px solid var(--lila); box-shadow: 0 0 0 1px var(--lila), 0 0 18px -6px rgba(167,139,250,.55), 0 34px 70px -28px rgba(0,0,0,.65), 0 14px 30px -18px rgba(76,29,149,.55); }
+.medien.spielt .md-kopf { position: absolute; z-index: 3; left: 1px; right: 1px; top: 1px; padding: .5rem .7rem 1.4rem; border-radius: 14px 14px 0 0; color: #fff;
+  background: linear-gradient(180deg, rgba(0,0,0,.7), rgba(0,0,0,0)); opacity: 0; transform: translateY(-4px); transition: opacity .25s ease, transform .25s ease; pointer-events: none; }
+.medien.spielt .md-kopf .md-titel, .medien.spielt .md-kopf .md-k { color: rgba(255,255,255,.85); }
+.medien.spielt .md-suche { position: absolute; z-index: 4; left: 0; right: 0; top: calc(100% + .5rem); margin: 0; padding: .7rem; border-radius: 16px; background: var(--flaeche);
+  border: 1px solid var(--lila); box-shadow: 0 0 0 1px var(--lila), 0 24px 50px -20px rgba(0,0,0,.6); opacity: 0; transform: translateY(-6px); pointer-events: none; transition: opacity .25s ease, transform .25s ease; }
+.medien.spielt .md-rahmen:hover .md-kopf, .medien.spielt .md-rahmen:focus-within .md-kopf { opacity: 1; transform: none; pointer-events: auto; }
+.medien.spielt .md-rahmen:hover .md-suche, .medien.spielt .md-rahmen:focus-within .md-suche { opacity: 1; transform: none; pointer-events: auto; }
+.medien.spielt.zu .md-kopf { position: static; opacity: 1; transform: none; pointer-events: auto; color: inherit; background: var(--flaeche); border: 1px solid var(--lila); border-radius: 14px; padding: .5rem .7rem; }
+.medien.spielt.zu .md-kopf .md-titel, .medien.spielt.zu .md-kopf .md-k { color: var(--text-leise); }
+.medien.spielt .md-start { display: none; }
+.md-vkarte { position: relative; }
+.md-vkarte .md-karte { width: 100%; }
+.md-stern.klein { position: absolute; top: 8px; left: 8px; width: 26px; height: 26px; font-size: .85rem; border-radius: 50%; background: rgba(0,0,0,.55); color: rgba(255,255,255,.75); opacity: 0; transition: opacity .15s; }
+.md-vkarte:hover .md-stern.klein, .md-stern.klein:focus-visible, .md-stern.klein.an { opacity: 1; }
+.md-stern.klein.an { color: #f5b301; }
+.md-merk.an { color: #f5b301 !important; }
+.md-ueber { margin-bottom: -.2rem; }
+
+/* Beide Fenster schweben frei und bleiben, wo man sie hinschiebt */
+.medien.schwebt { right: auto; bottom: auto; }
+.rechner.schwebend { position: fixed; z-index: 24; margin: 0; transition: opacity .3s; }
+.medien.schwebt .md-kopf, .re-kopf { cursor: grab; touch-action: none; user-select: none; }
+.medien.zieht .md-kopf, .rechner.zieht .re-kopf { cursor: grabbing; }
+.rechner.zieht, .medien.zieht { transition: none; }
+.md-laut { display: flex; align-items: center; }
+.md-vol { width: 84px; accent-color: var(--lila); cursor: pointer; }
+@media print { .rechner { display: none; } }
+
+/* Deutlicher Schließen-Knopf, auch wenn das Video läuft */
+.medien[hidden], .rechner[hidden] { display: none !important; }
+.fenster-zu { position: absolute; z-index: 6; top: -10px; right: -10px; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--lila); background: var(--flaeche); color: var(--text);
+  font-size: .8rem; line-height: 1; cursor: pointer; box-shadow: 0 0 0 1px var(--lila), 0 6px 14px -6px rgba(0,0,0,.6); transition: transform .14s cubic-bezier(.3,1.4,.5,1), background .14s, color .14s; }
+.fenster-zu:hover { background: var(--lila); color: #fff; transform: scale(1.1); }
+.fenster-zu:focus-visible { outline: 2px solid var(--lila); outline-offset: 2px; }
+.rechner.schwebend { position: fixed; }
+.medknopf.an { background: var(--lila); color: #fff; border-color: var(--lila); }
+
+/* Angedockt im Monatsblick (Startseite, breites Fenster): fester Platz, nichts klappt auf, kein Verschieben */
+.medien.angedockt, .rechner.angedockt { box-sizing: border-box; position: fixed; z-index: 24; right: auto; bottom: auto; animation: dockRein .5s cubic-bezier(.2,.9,.25,1) both; }
+.medien.angedockt .md-kopf, .rechner.angedockt .re-kopf { cursor: default; }
+.medien.angedockt [data-a="klein"], .rechner.angedockt [data-r="zu"] { display: none; }
+.medien.angedockt.zu .md-buehne { position: relative; width: auto; height: auto; opacity: 1; pointer-events: auto; }
+.medien.angedockt.zu .md-suche { display: block; }
+.medien.angedockt .md-liste { max-height: 132px; min-height: 0; scrollbar-width: none; }
+.medien.angedockt .md-liste::-webkit-scrollbar { display: none; }
+.medien.angedockt.spielt .md-suche { display: none !important; }
+.medien.angedockt .md-ambi { display: none; }
+.medien.im-hintergrund, .rechner.im-hintergrund { opacity: 0 !important; pointer-events: none !important; visibility: hidden; animation: none; }
+.medien.dock-weg, .rechner.dock-weg { opacity: 0; transform: scale(.96); transition: opacity .26s ease, transform .26s ease; }
+@keyframes dockRein { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
+/* Rechner im Querformat */
+.rechner.angedockt { padding: .65rem .75rem; }
+.rechner.angedockt .re-innen { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-areas: "blase blase" "anz tasten" "extra tasten"; column-gap: .6rem; align-items: start; }
+.rechner.angedockt .re-blase { grid-area: blase; } .rechner.angedockt .re-tipp { display: none; }
+.rechner.angedockt .re-anzeige { grid-area: anz; margin: .5rem 0 .4rem; } .rechner.angedockt .re-eingabe { font-size: 1.35rem; }
+.rechner.angedockt .re-extra { grid-area: extra; flex-direction: column; gap: .3rem; margin: 0; } .rechner.angedockt .re-extra button { padding: .2rem .3rem; font-size: .74rem; }
+.rechner.angedockt .re-tasten { grid-area: tasten; gap: .28rem; margin-top: .5rem; } .rechner.angedockt .re-t { height: 28px; font-size: .86rem; }
+/* Ankommen: einmal eine lila Lichtrunde um den Rahmen, danach bleibt das Licht an */
+@property --dock-w { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+.medien.angedockt .md-rahmen, .rechner.angedockt { box-shadow: 0 0 0 1px var(--lila, #7c3aed), 0 0 22px -4px rgba(167,139,250,.65), 0 20px 40px -24px rgba(0,0,0,.6); }
+.medien.dock-kreis .md-rahmen::after, .rechner.dock-kreis::after { content: ""; position: absolute; inset: -2px; border-radius: 22px; padding: 2px; pointer-events: none; z-index: 7;
+  background: conic-gradient(from var(--dock-w), transparent 0 70%, #c4b5fd 80%, #7c3aed 90%, transparent 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: dockKreis 1.2s cubic-bezier(.4,0,.2,1) both; }
+@keyframes dockKreis { from { --dock-w: 0deg; opacity: 1; } 85% { opacity: 1; } to { --dock-w: 360deg; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .medien.angedockt, .rechner.angedockt { animation: none; } .medien.dock-kreis .md-rahmen::after, .rechner.dock-kreis::after { animation: none; display: none; } }
+/* Angedockt sitzen Medien und Rechner in der dunklen rechten Leiste – dort auch dunkel */
+.medien.angedockt, .rechner.angedockt { --text: var(--leiste-text); --text-leise: var(--leiste-leise); --flaeche: #1d1a24; --linie: rgba(255,255,255,.1);
+  --segment-grund: rgba(255,255,255,.1); --feld-grund: rgba(255,255,255,.06); --feld-rand: rgba(255,255,255,.12); --lila-hauch: rgba(167,139,250,.16); color: var(--leiste-text); }
+.rechner.angedockt { background: #1d1a24; }
+
+/* Spickzettel – gleiche Leiste wie Rechner und Medien; Einträge wie kleine Notizzettel, erledigte durchgestrichen */
+.rechner.spick { display: flex; flex-direction: column; gap: .55rem; max-height: min(78vh, 720px); }
+.sp-kopf .sp-zahl { flex: 1; font-size: .82rem; color: var(--text-leise); }
+.sp-kopf b { flex: 0 0 auto; }
+.sp-neu { display: flex; flex-direction: column; gap: .4rem; }
+.sp-neu textarea { width: 100%; box-sizing: border-box; resize: vertical; min-height: 2.6rem; padding: .45rem .6rem; border-radius: 12px; border: 1px solid var(--feld-rand); background: var(--feld-grund); color: var(--text); font: inherit; font-size: .9rem; }
+.sp-neu .knopf { align-self: flex-end; }
+.sp-liste { display: flex; flex-direction: column; gap: .45rem; overflow-y: auto; min-height: 0; padding-right: .15rem; }
+.sp-eintrag { padding: .5rem .65rem; border-radius: 12px; background: var(--feld-grund); border: 1px solid var(--feld-rand); border-left: 3px solid var(--lila, #7c3aed); }
+.sp-zeit { font-size: .74rem; color: var(--text-leise); }
+.sp-nr { color: var(--lila, #7c3aed); font-weight: 600; }
+.sp-wer { font-size: .82rem; font-weight: 600; margin-top: .15rem; }
+.sp-text { font-size: .9rem; margin-top: .15rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sp-mat { font-size: .8rem; margin-top: .2rem; color: var(--text-leise); }
+.sp-knoepfe { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin-top: .4rem; }
+.sp-knoepfe .sp-weg { margin-left: auto; font-size: .78rem; color: var(--text-leise); }
+.sp-eintrag.erledigt { opacity: .6; border-left-color: var(--feld-rand); }
+.sp-eintrag.erledigt .sp-text, .sp-eintrag.erledigt .sp-wer { text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.sp-erl-knopf { align-self: flex-start; font-size: .8rem; }
+#st-spick[data-zahl]:not([data-zahl=""])::after { content: attr(data-zahl); display: inline-block; margin-left: .35rem; min-width: 1.15rem; padding: 0 .3rem; border-radius: 999px; background: var(--lila, #7c3aed); color: #fff; font-size: .72rem; line-height: 1.15rem; text-align: center; }
+@media print { .rechner.spick { display: none; } }
+/* Spickzettel fest unter „Beste Kunden“ in der rechten Spalte der Startseite */
+.rechner.spick.unten-dock { position: fixed; z-index: 24; margin: 0; box-sizing: border-box; padding: .65rem .75rem; animation: dockRein .5s cubic-bezier(.2,.9,.25,1) both; }
+.rechner.spick.unten-dock .sp-kopf { cursor: default; }
+.rechner.spick.dock-weg { opacity: 0; transform: scale(.96); transition: opacity .26s ease, transform .26s ease; }
+.st-monatsblick.mit-spick .mb-kunden { grid-template-columns: minmax(0, 1fr); }
+.st-monatsblick.mit-spick .mb-kunden .mb-ring, .st-monatsblick.mit-spick .mb-fuss .klein { display: none; }
+
+/* Arbeitsnotizen groß in der Mitte: wächst aus dem Knopf heraus (Kontor 3.2.7) */
+.sp-hinter { position: fixed; inset: 0; background: #07040ccc; backdrop-filter: blur(4px); z-index: 69; opacity: 0; transition: opacity .25s ease; }
+.sp-hinter.da { opacity: 1; }
+.rechner.spick.sp-gross {
+  position: fixed !important; left: 50% !important; top: 50% !important; right: auto !important; bottom: auto !important;
+  width: min(880px, 92vw) !important; max-width: none !important; height: auto !important; max-height: 84vh !important;
+  transform: translate(-50%, -50%); margin: 0 !important;
+  z-index: 70; box-shadow: 0 40px 90px -30px #000, 0 0 0 1px var(--rahmen-leise, #ffffff1a);
+}
+.rechner.spick.sp-gross .sp-liste { max-height: calc(84vh - 260px) !important; overflow: auto; }
+.rechner.spick.sp-gross .sp-liste { max-height: calc(84vh - 230px); }
+.rechner.spick.sp-gross .sp-eingabe { min-height: 4.2rem; font-size: 1.02rem; }
+.rechner.spick.sp-gross .sp-eintrag { padding: .85rem 1rem; }
+.rechner.spick.sp-gross .sp-text { font-size: 1.02rem; }
+@keyframes spWachsen {
+  from { opacity: 0; transform: translate(calc(-50% + var(--vx, 0px)), calc(-50% + var(--vy, 0px))) scale(.14); }
+  60%  { opacity: 1; }
+  to   { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+@keyframes spSchrumpfen {
+  from { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  to   { opacity: 0; transform: translate(calc(-50% + var(--vx, 0px)), calc(-50% + var(--vy, 0px))) scale(.14); }
+}
+.rechner.spick.sp-gross.waechst { animation: spWachsen .42s cubic-bezier(.2, .9, .25, 1) both; }
+.rechner.spick.sp-gross.schrumpft { animation: spSchrumpfen .25s ease-in both; }
+
+/* Zahl der offenen Notizen am Knopf */
+.sp-marke {
+  display: inline-grid; place-items: center; min-width: 1.35rem; height: 1.35rem; margin-left: .45rem; padding: 0 .35rem;
+  border-radius: 999px; background: linear-gradient(180deg, #8b5cf6, #6d28d9); color: #fff;
+  font-size: .76rem; font-weight: 700; line-height: 1; box-shadow: 0 2px 8px -2px #7c3aedaa;
+}
+.wb-knopf .sp-marke { position: absolute; top: .35rem; right: .45rem; margin: 0; }
+.wb-knopf { position: relative; }
+@media (prefers-reduced-motion: reduce) {
+  .rechner.spick.sp-gross.waechst, .rechner.spick.sp-gross.schrumpft { animation: none; }
+}
+
+/* Datumskreis je Notiz */
+.sp-eintrag { position: relative; }
+.sp-tag {
+  position: absolute; left: .55rem; top: .55rem; display: grid; place-items: center; width: 2.6rem; height: 2.6rem;
+  border-radius: 50%; background: radial-gradient(120% 120% at 30% 20%, #3b1d6e, #1b1130);
+  border: 1px solid #6d28d9aa; color: #ddd4f5; line-height: 1;
+}
+.sp-tag b { font-size: 1rem; font-weight: 700; }
+.sp-tag i { font-style: normal; font-size: .62rem; letter-spacing: .06em; text-transform: uppercase; color: #a78bfa; }
+.sp-eintrag .sp-zeit, .sp-eintrag .sp-text, .sp-eintrag .sp-knoepfe, .sp-eintrag .sp-meta { margin-left: 3.4rem; }
+.sp-eintrag.erledigt .sp-tag { opacity: .45; }
+.rechner.spick.sp-gross .sp-tag { width: 3rem; height: 3rem; }
+.rechner.spick.sp-gross .sp-eintrag .sp-zeit,
+.rechner.spick.sp-gross .sp-eintrag .sp-text,
+.rechner.spick.sp-gross .sp-eintrag .sp-knoepfe { margin-left: 3.9rem; }
+.rechner.spick.sp-gross .sp-zeit { font-size: .9rem; color: #c4b5fd; }

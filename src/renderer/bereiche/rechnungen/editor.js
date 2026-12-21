@@ -1,0 +1,346 @@
+// Rechnung bearbeiten (Entwurf), festschreiben, stornieren, bezahlt, kopieren – Abläufe wie Kontor 2.2.4.
+import { esc, EUR, meldung, fehlertext, db, frage } from '../../kern/oberflaeche.js';
+import { rechnungsdatei, vorschauZeichnen } from '../../kern/pdf.js';
+import { EINHEITEN, heute, nrFuer, stornoNr, zaehlerNach, entwurfsId, istEntwurfsId, naechsteFeste, ustFuer, kat, positionAusProdukt, pruefen, zeitraumOrdnen, nummerGueltig, alsEntwurf, stornoAus, kopieAlsEntwurf } from './schreiben.js';
+import { dateiname } from './kern.js';
+import { nachrechnen } from './saetze.js';
+import { anwenden, nachAenderung, vorschauHtml } from '../../kern/format.js';
+
+/* Rechtsklick-Menü/Tastatur → Formatierung des markierten Texts in der aktiven Position */
+let FORMAT = null;
+if (window.kontor && window.kontor.beiFormat) window.kontor.beiFormat((art, wert) => { if (FORMAT) FORMAT(art, wert); });
+const fmtZeigen = (tr, P) => { const v = tr.querySelector('[data-fv]'); if (!v) return; const an = Array.isArray(P.fmt) && P.fmt.length > 0; v.hidden = !an; v.innerHTML = an ? vorschauHtml(P.text || '', P.fmt) : ''; };
+import { anlagen, hatNachtrag, hatPreisanpassung } from './anlagen.js';
+import { ARTEN, neueId, ausZeile as produktAusZeile } from '../produkte/kern.js';
+import { saetzeAnbringen } from './saetze-ui.js';
+import { scanKugelAnbringen } from './scan-ui.js';
+import { schriftleisteAnbringen } from '../../kern/schriftleiste.js';
+
+/* Cent-Rundung wie im Rechenkern (ohne Gleitkomma-Rest, symmetrisch) */
+const r2 = v => { const x = Number(v) || 0; const s = x < 0 ? -1 : 1; return s * Math.round(Number((Math.abs(x) * 100).toPrecision(15))) / 100; };
+const zahl = v => { const s = String(v ?? '').trim().replace(/\s/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'); const n = Number(s); return Number.isFinite(n) ? n : 0; };
+const komma = n => (Number(n) || 0).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/* Kontext: { firma, kunden: Map, produkte: [], vorhanden: Set(nr) } */
+export async function kontextLaden() {
+  const [firma, kunden, produkte, nrs] = await Promise.all([
+    db.abfrage('select doc from rechnung.firma where id = 1').then(r => (r[0] || {}).doc || {}),
+    db.abfrage('select kdnr, doc from rechnung.kunden').then(r => new Map(r.map(z => [String(z.kdnr), { ...z.doc, kdnr: z.kdnr }]))),
+    db.abfrage('select id, doc from rechnung.bausteine').then(r => r.map(z => ({ ...z.doc, id: z.id })).sort((a, b) => String(a.text).localeCompare(String(b.text), 'de'))),
+    db.abfrage('select nr from rechnung.rechnungen').then(r => new Set(r.map(z => z.nr)))
+  ]);
+  return { firma, kunden, produkte, vorhanden: nrs };
+}
+
+async function firmaAendern(k, patch) {
+  const neu = { ...k.firma, ...patch };
+  await db.abfrage("select rechnung.speichern('firma', '1', $1::jsonb)", [JSON.stringify(neu)]);
+  k.firma = neu;
+}
+
+/* Entwurf speichern (wie persistDraft) – liefert true/false */
+export async function entwurfSpeichern(E, k, { leise = false } = {}) {
+  const probs = pruefen(E, false);
+  if (probs.length && !leise) { meldung('Bitte prüfen: ' + probs.join(', '), true); return false; }
+  if (!nummerGueltig(E.nr)) { meldung('Rechnungsnummer darf nur Buchstaben, Ziffern, Punkt, - und _ enthalten.', true); return false; }
+  const nr = String(E.nr).trim();
+  const umbenannt = E._orig && E._orig !== nr;
+  if ((E._neu || umbenannt) && k.vorhanden.has(nr)) { meldung('Die Nummer ' + nr + ' gibt es schon.', true); return false; }
+  const doc = alsEntwurf(E);
+  try {
+    await db.abfrage("select rechnung.speichern('rechnungen', $1, $2::jsonb)", [nr, JSON.stringify(doc)]);
+    if (umbenannt) await db.abfrage("select rechnung.loeschen('rechnungen', $1)", [E._orig]);
+    if (E._neu && E.art !== 'storno' && !istEntwurfsId(nr)) { const nn = zaehlerNach(k.firma, nr, doc.jahr); if (nn) await firmaAendern(k, { naechsteNr: nn }); }
+    /* wie bisher: E-Mail beim Kunden ergänzen, wenn dort noch keine steht */
+    const kd = E.kdnr && k.kunden.get(String(E.kdnr));
+    if (E.email && kd && !kd.email) { await db.abfrage("select rechnung.speichern('kunden', $1, $2::jsonb)", [String(E.kdnr), JSON.stringify({ ...kd, email: E.email })]); kd.email = E.email; }
+    if (umbenannt) k.vorhanden.delete(E._orig);
+    /* Spickzettel: Eintrag merkt sich den Entwurf; beim Umbenennen wandert die Verknüpfung mit */
+    if ((E._spick && E._spick.length) || umbenannt) import('../../kern/spickzettel-daten.js').then(async sz => { if (umbenannt) await sz.nummerGeaendert(E._orig, nr); if (E._spick && E._spick.length) await sz.mitEntwurfVerbinden(E._spick, nr); }).catch(() => {});
+    k.vorhanden.add(nr); E.nr = nr; E._neu = false; E._orig = nr; E.jahr = doc.jahr;
+    return true;
+  } catch (e) { meldung(fehlertext(e), true); return false; }
+}
+
+/* Festschreiben (wie festschreiben() in 2.2.4): XML + Prüfsummen, alles in einem Datenbank-Vorgang */
+export async function festschreiben(E, k, { rueckfrage = true } = {}) {
+  /* Rechnungsnummern vergibt nur der Server: ohne Internet kein Festschreiben, damit nie eine Nummer doppelt entsteht */
+  try { const st = await window.kontor.daten.status(); if (st && st.offline) { meldung('Offline – Festschreiben geht erst wieder mit Internet. Dein Entwurf ist lokal gespeichert und wird beim nächsten Netz übertragen.', true); return false; } } catch (e) { /* weiter wie bisher */ }
+  const probs = pruefen(E, true);
+  if (probs.length) { meldung('Festschreiben nicht möglich: ' + probs.join(', '), true); return false; }
+  const spickVorher = { ids: [...(E._spick || [])], alteNr: String(E._orig || E.nr || '') };
+  /* Die echte Rechnungsnummer wird erst jetzt vergeben: die nächste freie nach der höchsten festgeschriebenen */
+  let ziel = null, vor = null;
+  if (E.art !== 'storno') { try { vor = await voraussichtlicheNr(E, k); ziel = vor.nr; } catch (e) { meldung('Rechnungsnummer konnte nicht ermittelt werden: ' + fehlertext(e), true); return false; } }
+  if (rueckfrage && !await frage('Rechnung festschreiben?', `Die Rechnung erhält jetzt die Nummer ${ziel || E.nr} und wird festgeschrieben. Danach ist sie unveränderbar – Korrekturen sind nur noch per Storno möglich.`, { ja: 'Festschreiben' })) return false;
+  if (ziel && ziel !== (E._orig || E.nr)) {
+    const belegt = vor.zeilen.find(z => z.nr === ziel && z.status === 'entwurf');
+    if (belegt) { /* ein anderer Entwurf trug diese Nummer noch – er bekommt einen vorläufigen Namen */
+      try { const d = (await db.abfrage('select doc from rechnung.rechnungen where nr = $1', [ziel]))[0].doc; const neu = entwurfsId();
+        await db.abfrage("select rechnung.speichern('rechnungen', $1, $2::jsonb)", [neu, JSON.stringify({ ...d, nr: neu })]); await db.abfrage("select rechnung.loeschen('rechnungen', $1)", [ziel]);
+        k.vorhanden.delete(ziel); k.vorhanden.add(neu); } catch (e) { meldung('Nummer ' + ziel + ' ist durch einen anderen Entwurf belegt: ' + fehlertext(e), true); return false; } }
+    E.nr = ziel;
+  }
+  if (!await entwurfSpeichern(E, k, { leise: true })) return false;
+  if (ziel) { const nn = zaehlerNach(k.firma, ziel, vor.jahr); if (nn) await firmaAendern(k, { naechsteNr: nn }).catch(() => {}); }
+  try {
+    const z = (await db.abfrage('select doc from rechnung.rechnungen where nr = $1', [E.nr]))[0];
+    const inv = { ...z.doc };
+    const kunde = k.kunden.get(String(inv.kdnr));
+    const am = new Date().toISOString();
+    const xml = window.HMS.xrechnung(inv, k.firma, kunde);
+    const xmlHash = await window.HMS.sha256(xml); const hash = await window.HMS.sha256(window.HMS.canon(inv));
+    const doc = { ...inv, rundung: 2, festgeschrieben: { am, hash, xmlHash } };   /* rundung 2 = korrigierte Cent-Rundung (wie im XML dieser Rechnung) */
+    const g = inv.art === 'storno' ? -1 : 1;
+    await db.abfrage('select rechnung.festschreiben($1, $2::jsonb, $3, $4::jsonb, $5::jsonb)',
+      [inv.nr, JSON.stringify(doc), xml, JSON.stringify(k.firma), JSON.stringify({ brutto: g * window.HMS.calc(inv).brutto, kdnr: inv.kdnr || '', art: inv.art || '' })]);
+    import('../../kern/spickzettel-daten.js').then(sz => sz.beimFestschreiben({ ...spickVorher, nr: inv.nr })).catch(() => {});   // Spickzettel: Eintrag durchstreichen
+    if (rueckfrage) meldung('Rechnung ' + inv.nr + ' ist festgeschrieben.');
+    import('../sicherung/index.js').then(m => m.ablageNachFestschreiben(inv.nr)).catch(() => {});   // PDF + DATEV in den Jahresordner (wie 2.2.4)
+    return true;
+  } catch (e) { meldung('Festschreiben fehlgeschlagen: ' + fehlertext(e), true); return false; }
+}
+
+/* Stornieren (wie stornieren() in 2.2.4): Stornorechnung anlegen, festschreiben, Original auf „storniert“ */
+export async function stornieren(orig, k, grund) {
+  if (!orig || !['offen', 'versendet', 'bezahlt', 'archiv'].includes(orig.status) || orig.art === 'storno') return null;
+  const iso = heute(); const j = Number(iso.slice(0, 4));
+  const nr = stornoNr(k.firma, k.vorhanden, j);
+  const st = { ...stornoAus(orig, { nr, grund, iso }), _neu: true };
+  if (!await entwurfSpeichern(st, k, { leise: true })) return null;
+  const ns = zaehlerNach(k.firma, nr, j, 'naechsteStorno'); if (ns) await firmaAendern(k, { naechsteStorno: ns });
+  if (!await festschreiben(st, k, { rueckfrage: false })) return null;
+  try {
+    await db.abfrage('select rechnung.status($1, $2, $3::jsonb, $4, $5::jsonb)', [orig.nr, 'storniert', JSON.stringify({ storniertDurch: nr, storniertAm: new Date().toISOString() }), 'storniert', JSON.stringify({ durch: nr, grund })]);
+  } catch (e) { meldung('Stornorechnung ' + nr + ' ist festgeschrieben, aber der Status der Rechnung ' + orig.nr + ' konnte nicht gesetzt werden: ' + fehlertext(e), true); return null; }
+  meldung('Rechnung ' + orig.nr + ' storniert – Stornorechnung ' + nr + ' erstellt.');
+  return nr;
+}
+
+export function neueNummerKopie() { return entwurfsId(); }
+/* Voraussichtliche Nummer beim Festschreiben (ohne den eigenen Entwurf) */
+export async function voraussichtlicheNr(E, k) {
+  const jahr = Number(String(E.datum || heute()).slice(0, 4)) || Number(E.jahr) || Number(heute().slice(0, 4));
+  const zeilen = await db.abfrage('select nr, status from rechnung.rechnungen where jahr = $1', [jahr]);
+  const eigen = E._orig || E.nr;
+  return { jahr, zeilen, nr: naechsteFeste(k.firma, zeilen.filter(z => z.nr !== eigen), jahr, E.datum) };
+}
+export { kopieAlsEntwurf };
+
+/* ---------- Oberfläche: Entwurf bearbeiten ---------- */
+export function editorZeigen(el, E, k, { zurueck, oeffnen }) {
+  /* Entwürfe von unterwegs können einen vertauschten Zeitraum haben – gleich beim Öffnen richtigstellen */
+  const getauscht = E.status === 'entwurf' && zeitraumOrdnen(E);
+  if (E.art !== 'storno') E.ustSatz = ustFuer(k.firma, E.bis || E.von || E.datum);
+  const ST = E.art === 'storno';
+  const kundenListe = [...k.kunden.values()].sort((a, b) => String(a.name).localeCompare(String(b.name), 'de'));
+  el.innerHTML = `<a href="#rechnungen" class="zurueck" id="e-zur">← zurück zu Rechnungen</a>
+    <h1>${E._neu ? 'Neue Rechnung' : ST ? 'Stornorechnung ' + esc(E.nr) : 'Rechnung' + (istEntwurfsId(E.nr) ? '' : ' ' + esc(E.nr))} <span class="pille entwurf">Entwurf</span></h1>
+    <p class="blass">Entwurf – frei bearbeitbar. Erst mit „Festschreiben“ wird die Rechnung endgültig (GoBD).</p>
+    <form id="e-form" novalidate>
+    <div class="karte"><div class="felder">
+      ${ST ? `<label class="feld"><span>Rechnungsnummer</span><input id="e-nr" value="${esc(E.nr)}" autocomplete="off"></label>` : `<div class="feld"><span>Rechnungsnummer</span><div class="nr-vorlaeufig" id="e-nr-v" role="status" aria-live="polite"><span class="nr-v-wert"><span class="nr-v-punkt" aria-hidden="true"></span><span id="e-nr-vt">wird ermittelt …</span></span><small>Endgültig erst beim Festschreiben</small></div><input id="e-nr" type="hidden" value="${esc(E.nr)}"></div>`}
+      <label class="feld"><span>Rechnungsdatum</span><input id="e-datum" type="date" value="${esc(E.datum)}"></label>
+      <label class="feld"><span>Art</span><select id="e-art" ${ST ? 'disabled' : ''}>${ST ? '<option>Stornorechnung</option>' : `<option value="einzelrechnung" ${E.art !== 'jahresrechnung' ? 'selected' : ''}>Einzelrechnung</option><option value="jahresrechnung" ${E.art === 'jahresrechnung' ? 'selected' : ''}>Jahresrechnung</option>`}</select></label>
+    </div></div>
+    <div class="karte"><h2 class="unter">Empfänger</h2><div class="felder">
+      <label class="feld breit"><span>Kunde wählen (übernimmt Anschrift und E-Mail)</span><input id="e-kunde" list="e-kl" autocomplete="off" placeholder="Name, Kd-Nr. oder Objekt" value="${E.kdnr ? esc(E.kdnr + ' – ' + ((k.kunden.get(String(E.kdnr)) || {}).name || '')) : ''}">
+        <datalist id="e-kl">${kundenListe.map(x => `<option value="${esc(x.kdnr + ' – ' + x.name)}">${esc((x.objekte || []).join(', '))}</option>`).join('')}</datalist></label>
+      <div class="zwei">
+        <label class="feld"><span>Anschrift (eine Zeile je Feld, letzte Zeile PLZ Ort)</span><textarea id="e-emp" rows="5">${esc((E.empfaenger || []).join('\n'))}</textarea></label>
+        <div class="feld"><label class="feld"><span>E-Mail für den Versand</span><input id="e-mail" type="email" value="${esc(E.email || '')}"></label>
+          <label class="feld"><span>Kd-Nr.</span><input id="e-kdnr" value="${esc(E.kdnr || '')}"></label></div>
+      </div>
+    </div></div>
+    <div class="karte"><h2 class="unter">Leistung</h2><div class="felder">
+      <label class="feld"><span>Objekt</span><input id="e-obj" value="${esc(E.objekt || '')}"></label>
+      <label class="feld"><span>Objektanschrift</span><input id="e-oadr" value="${esc(E.objektadresse || '')}"></label>
+      <label class="feld"><span>Leistung von</span><input id="e-von" type="date" value="${esc(E.von || '')}"></label>
+      <label class="feld"><span>bis</span><input id="e-bis" type="date" value="${esc(E.bis || '')}" min="${esc(E.von || '')}"></label>
+      <label class="feld breit"><span>Betreff / Überschrift</span><input id="e-bet" value="${esc(E.betreff || '')}" title="Text markieren, dann oben formatieren (Strg+B/I/U)"><div class="fmt-vorschau" data-fv-feld="betreff" ${Array.isArray(E.betreffFmt) && E.betreffFmt.length ? '' : 'hidden'}>${vorschauHtml(E.betreff || '', E.betreffFmt)}</div></label>
+      <label class="feld breit"><span>Einleitungstext (nach der Anrede)</span><textarea id="e-einl" rows="2" title="Text markieren, dann oben formatieren (Strg+B/I/U)">${esc(E.einleitung || '')}</textarea><div class="fmt-vorschau" data-fv-feld="einleitung" ${Array.isArray(E.einleitungFmt) && E.einleitungFmt.length ? '' : 'hidden'}>${vorschauHtml(E.einleitung || '', E.einleitungFmt)}</div></label>
+    </div></div>
+    <div class="karte"><h2 class="unter">Positionen</h2>
+      <div class="tabellenrahmen"><table class="liste positionen"><colgroup><col class="sp-nr"><col><col class="sp-menge"><col class="sp-einheit"><col class="sp-preis"><col class="sp-preis"><col class="sp-gesamt"><col class="sp-mat"><col class="sp-weg"></colgroup>
+        <thead><tr><th scope="col">#</th><th scope="col">Beschreibung</th><th scope="col" class="zahl">Menge</th><th scope="col">Einheit</th><th scope="col" class="zahl sp-netto" title="Einzelpreis netto in Euro"><span class="preismarke netto">Netto €</span></th><th scope="col" class="zahl sp-brutto" title="Einzelpreis brutto in Euro – Eingabe rechnet den Nettopreis aus"><span class="preismarke brutto">Brutto €</span></th><th scope="col" class="zahl sp-netto"><span class="preismarke netto" title="Gesamtpreis netto">Gesamt</span></th><th scope="col" title="Material – zählt nicht zu den Arbeitskosten nach § 35a EStG">Mat.</th><th scope="col"><span class="unsichtbar">Entfernen</span></th></tr></thead>
+        <tbody id="e-pos"></tbody></table></div>
+      <datalist id="e-einh">${EINHEITEN.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
+      <div class="filterzeile">
+        <label class="feld breit"><span>Produkt hinzufügen</span><select id="e-prod"><option value="">– Produkt wählen –</option>${k.produkte.map(b => `<option value="${esc(b.id)}">${esc(b.text)} (${b.ep ? EUR.format(b.ep) : 'Preis frei'} / ${esc(b.einheit)})</option>`).join('')}</select></label>
+        <button type="button" class="knopf" id="e-neuprod" title="Neues Produkt anlegen und gleich einfügen – ohne die Rechnung zu verlassen">+ Neues Produkt</button>
+        <button type="button" class="knopf" id="e-leer">+ Leere Position</button>
+        <button type="button" class="knopf" id="e-kom">+ Kommentar</button>
+      </div>
+      <dl class="summen" id="e-summen" aria-live="polite"></dl>
+      <label class="ankreuz"><input type="checkbox" id="e-ab" ${E.abschlag ? 'checked' : ''}> Zahlung in 12 monatlichen Abschlägen</label>
+      <p class="blass">Preise netto · Umsatzsteuer ${E.ustSatz == null ? 19 : E.ustSatz} % wird automatisch berechnet.</p>
+      <div class="felder">
+        <label class="feld breit"><span>Zusätzlicher Hinweis auf der Rechnung (optional)</span><textarea id="e-hin" rows="2" title="Text markieren, dann oben formatieren (Strg+B/I/U)">${esc(E.hinweis || '')}</textarea><div class="fmt-vorschau" data-fv-feld="hinweis" ${Array.isArray(E.hinweisFmt) && E.hinweisFmt.length ? '' : 'hidden'}>${vorschauHtml(E.hinweis || '', E.hinweisFmt)}</div></label>
+        <label class="feld breit"><span>Kleiner Hinweis (klein und grau gedruckt, optional)</span><input id="e-fn" value="${esc(E.fussnote || '')}" title="Text markieren, dann oben formatieren (Strg+B/I/U)"><div class="fmt-vorschau" data-fv-feld="fussnote" ${Array.isArray(E.fussnoteFmt) && E.fussnoteFmt.length ? '' : 'hidden'}>${vorschauHtml(E.fussnote || '', E.fussnoteFmt)}</div></label>
+      </div>
+    </div>
+    <div id="e-fehler" role="alert"></div>
+    <div class="knoepfe aktionsleiste">
+      <button type="submit" class="knopf haupt" id="e-speichern">Speichern</button>
+      <button type="button" class="knopf" id="e-fest">Festschreiben</button>
+      <button type="button" class="knopf" id="e-senden">Festschreiben &amp; senden</button>
+      ${ST ? '' : '<button type="button" class="knopf" id="e-post">Festschreiben &amp; per Post</button>'}
+      <button type="button" class="knopf" id="e-vorschau">Vorschau</button>
+      ${hatPreisanpassung(E) ? '<button type="button" class="knopf" data-anlage="Preisanpassung">Preisanpassung ansehen</button>' : ''}${hatNachtrag(E) ? '<button type="button" class="knopf" data-anlage="Vertragsnachtrag">Vertragsnachtrag ansehen</button>' : ''}
+      <button type="button" class="knopf" id="e-dup">Duplizieren</button>
+      ${E._neu ? '' : '<button type="button" class="knopf gefahr" id="e-del">Entwurf löschen</button>'}
+    </div>
+    </form>
+    <div id="e-box" class="pdfbox" hidden></div>`;
+
+  const $ = s => el.querySelector(s);
+  const satz = () => (E.ustSatz == null ? 19 : Number(E.ustSatz));
+  const lesen = () => {
+    E.nr = $('#e-nr').value.trim(); E.datum = $('#e-datum').value; if (!ST) E.art = $('#e-art').value;
+    E.empfaenger = $('#e-emp').value.split('\n').map(s => s.trim()).filter(Boolean); E.email = $('#e-mail').value.trim(); E.kdnr = $('#e-kdnr').value.trim();
+    E.objekt = $('#e-obj').value.trim(); E.objektadresse = $('#e-oadr').value.trim(); E.von = $('#e-von').value; E.bis = $('#e-bis').value;
+    E.betreff = $('#e-bet').value; E.einleitung = $('#e-einl').value; E.abschlag = $('#e-ab').checked; E.hinweis = $('#e-hin').value; E.fussnote = $('#e-fn').value;
+    if (!E.fussnote) { delete E.fussnote; delete E.fussnoteFmt; }
+    { const kdP = E.kdnr && k.kunden.get(String(E.kdnr)); const priv = E.privatWahl ? E.privatWahl === 'privat' : !!(kdP && kdP.privat); if (priv) E.privatkunde = true; else delete E.privatkunde; }  /* § 14 Abs. 4 Nr. 9 UStG */
+  };
+  const summen = () => {
+    const c = window.HMS.calc(E); const a = window.HMS.arbeitskosten(E);
+    $('#e-summen').innerHTML = `<dt>Netto</dt><dd>${EUR.format(c.netto)}</dd><dt>USt ${c.satz} %</dt><dd>${EUR.format(c.ust)}</dd><dt class="gesamt">Brutto</dt><dd class="gesamt">${EUR.format(c.brutto)}</dd>${c.abschlag != null ? `<dt>Abschlag / Monat</dt><dd>${EUR.format(c.abschlag)}</dd>` : ''}<dt>davon Arbeitskosten § 35a (brutto)</dt><dd>${EUR.format(a.brutto)}</dd>`;
+  };
+  const zeilen = () => {
+    let n = 0; nachrechnen(E, window.HMS.istMaterial);
+    $('#e-pos').innerHTML = E.positionen.map((p, i) => p.typ === 'kommentar'
+      ? `<tr data-i="${i}" class="kommentar"><td><span class="blass">Kom.</span></td><td colspan="7"><textarea data-k="text" rows="2" aria-label="Kommentar (ohne Preis)" placeholder="Kommentar – erscheint hervorgehoben auf der Rechnung, ohne Preis">${esc(p.text)}</textarea><div class="fmt-vorschau" data-fv ${Array.isArray(p.fmt) && p.fmt.length ? '' : 'hidden'}>${vorschauHtml(p.text || '', p.fmt)}</div></td><td><button type="button" class="knopf klein" data-weg aria-label="Kommentar entfernen">✕</button></td></tr>`
+      : `<tr data-i="${i}"><td>${++n}.</td><td><textarea data-k="text" rows="2" aria-label="Beschreibung Position ${n}">${esc(p.text)}</textarea><div class="fmt-vorschau" data-fv ${Array.isArray(p.fmt) && p.fmt.length ? '' : 'hidden'}>${vorschauHtml(p.text || '', p.fmt)}</div></td>
+          <td><input data-k="menge" class="rechts" inputmode="decimal" value="${esc(String(p.menge ?? ''))}" aria-label="Menge"></td>
+          <td><input data-k="einheit" list="e-einh" value="${esc(p.einheit || '')}" aria-label="Einheit"></td>
+          <td class="sp-netto"><input data-k="ep" class="rechts preis-netto" inputmode="decimal" value="${komma(p.ep)}" aria-label="Einzelpreis netto"></td>
+          <td class="sp-brutto"><input data-epb class="rechts preis-brutto" inputmode="decimal" value="${komma(r2(p.ep * (1 + satz() / 100)))}" aria-label="Einzelpreis brutto" title="Brutto eingeben – Kontor rechnet den Nettopreis aus"></td>
+          <td class="zahl sp-netto" data-gp>${EUR.format(r2((Number(p.ep) || 0) * (Number(p.menge) || 0)))}</td>
+          <td><input type="checkbox" data-mat ${window.HMS.istMaterial(p) ? 'checked' : ''} aria-label="Position ${n} ist Material (nicht § 35a)"></td>
+          <td><button type="button" class="knopf klein" data-weg aria-label="Position ${n} entfernen">✕</button></td></tr>`).join('')
+      || '<tr><td colspan="9" class="blass">Noch keine Positionen – Produkt wählen oder leere Position hinzufügen.</td></tr>';
+    $('#e-pos').querySelectorAll('tr[data-i]').forEach(tr => { if (E.positionen[+tr.dataset.i].prozent) tr.querySelectorAll('[data-k=ep],[data-epb],[data-k=menge]').forEach(x => { x.readOnly = true; x.title = 'Wird aus den Positionen berechnet (Prozent-Zuschlag/Rabatt)'; }); });
+    summen();
+  };
+  zeilen();
+  saetzeAnbringen(el, k, p => { E.positionen.push(p); zeilen(); });
+  scanKugelAnbringen(el, E);
+  /* Voraussichtliche Nummer anzeigen (ändert sich mit dem Jahr des Rechnungsdatums) */
+  const nrZeigen = async () => { const t = el.querySelector('#e-nr-vt'); if (!t) return; try { E.datum = $('#e-datum').value || E.datum; const v = await voraussichtlicheNr(E, k); t.textContent = 'voraussichtlich ' + v.nr; } catch (e) { t.textContent = 'wird beim Festschreiben vergeben'; } };
+  nrZeigen(); const dat = $('#e-datum'); if (dat) dat.addEventListener('change', nrZeigen);
+  /* Verwerfen: Entwurf weg, keine Nummer verbraucht */
+  { const vw = document.createElement('button'); vw.type = 'button'; vw.className = 'satz-kugel verwerfen-kugel'; vw.id = 'e-verwerfen';
+    vw.title = 'Entwurf verwerfen – es wird keine Rechnungsnummer verbraucht';
+    vw.innerHTML = '<span class="kugel" aria-hidden="true"></span><span class="satz-kugel-t">Verwerfen</span>'; el.append(vw);
+    vw.onclick = async () => {
+      if (!await frage('Entwurf verwerfen?', E._neu ? 'Der Entwurf wurde noch nicht gespeichert und wird verworfen.' : 'Der Entwurf wird gelöscht (das wird im Protokoll vermerkt). Es wird keine Rechnungsnummer verbraucht.', { ja: 'Verwerfen', gefahr: true })) return;
+      if (!E._neu) { try { await db.abfrage("select rechnung.loeschen('rechnungen', $1)", [E._orig || E.nr]); k.vorhanden.delete(E._orig || E.nr); } catch (e) { meldung(fehlertext(e), true); return; } }
+      vw.remove(); meldung('Entwurf verworfen.'); zurueck();
+    }; }
+  const formatieren = (ta, art, wert) => {
+    const tr = ta.closest('tr[data-i]'); if (!tr) return; const P = E.positionen[+tr.dataset.i]; const a = ta.selectionStart, z = ta.selectionEnd;
+    if (z <= a) { meldung('Bitte zuerst Text markieren.', true); return; }
+    P.text = ta.value; P.fmt = anwenden(P.text, P.fmt, a, z, art, wert); if (!P.fmt.length) delete P.fmt; fmtZeigen(tr, P); ta.focus(); ta.setSelectionRange(a, z);
+  };
+  document.querySelectorAll('.schriftleiste').forEach(x => x.remove());
+  schriftleisteAnbringen($('#e-pos'), t => t.matches && t.matches('textarea[data-k="text"]'), formatieren);
+  /* Formatierung auch für Einleitungstext und Hinweis (getrennt gespeichert: einleitungFmt, hinweisFmt) */
+  const FELDER = { 'e-bet': 'betreff', 'e-einl': 'einleitung', 'e-hin': 'hinweis', 'e-fn': 'fussnote' };
+  const feldVorschau = key => { const v = el.querySelector(`[data-fv-feld="${key}"]`); if (!v) return; const f = E[key + 'Fmt']; const an = Array.isArray(f) && f.length > 0; v.hidden = !an; v.innerHTML = an ? vorschauHtml(E[key] || '', f) : ''; };
+  const formatierenFeld = (ta, art, wert) => {
+    const key = FELDER[ta.id]; if (!key) return; const a = ta.selectionStart, z = ta.selectionEnd;
+    if (z <= a) { meldung('Bitte zuerst Text markieren.', true); return; }
+    E[key] = ta.value; const f = anwenden(E[key], E[key + 'Fmt'], a, z, art, wert); if (f.length) E[key + 'Fmt'] = f; else delete E[key + 'Fmt'];
+    feldVorschau(key); ta.focus(); ta.setSelectionRange(a, z);
+  };
+  schriftleisteAnbringen($('#e-form'), t => !!(t && t.id && FELDER[t.id]), formatierenFeld);
+  Object.keys(FELDER).forEach(id => { const ta = $('#' + id); if (!ta) return; const key = FELDER[id];
+    ta.addEventListener('input', () => { const f = E[key + 'Fmt']; if (f && f.length) { const n = nachAenderung(E[key] || '', ta.value, f); if (n.length) E[key + 'Fmt'] = n; else delete E[key + 'Fmt']; } E[key] = ta.value; feldVorschau(key); });
+    ta.addEventListener('keydown', ev => { if (!(ev.ctrlKey || ev.metaKey)) return; const art = { b: 'b', i: 'i', u: 'u' }[ev.key.toLowerCase()]; if (!art) return; ev.preventDefault(); formatierenFeld(ta, art); });
+  });
+  FORMAT = (art, wert) => { const ta = document.activeElement; if (ta && ta.matches && ta.matches('#e-pos textarea[data-k="text"]') && el.contains(ta)) formatieren(ta, art, wert); };
+  $('#e-pos').addEventListener('keydown', ev => {
+    const ta = ev.target; if (!ta.matches('textarea[data-k="text"]') || !(ev.ctrlKey || ev.metaKey)) return;
+    const art = { b: 'b', i: 'i', u: 'u' }[ev.key.toLowerCase()]; if (!art) return; ev.preventDefault(); formatieren(ta, art);
+  });
+
+  $('#e-pos').addEventListener('input', ev => {
+    const tr = ev.target.closest('tr[data-i]'); if (!tr) return; const P = E.positionen[+tr.dataset.i]; const f = ev.target;
+    if (f.dataset.k === 'text') { if (P.fmt && P.fmt.length) { P.fmt = nachAenderung(P.text || '', f.value, P.fmt); if (!P.fmt.length) delete P.fmt; } P.text = f.value; fmtZeigen(tr, P); if (P.typ !== 'kommentar') P.kategorie = kat(f.value); }
+    else if (f.dataset.k === 'menge' || f.dataset.k === 'ep') { P[f.dataset.k] = zahl(f.value); if (f.dataset.k === 'ep') tr.querySelector('[data-epb]').value = komma(r2(P.ep * (1 + satz() / 100))); }
+    else if (f.dataset.k === 'einheit') P.einheit = f.value;
+    else if (f.hasAttribute('data-epb')) { P.ep = r2(zahl(f.value) / (1 + satz() / 100)); tr.querySelector('[data-k=ep]').value = komma(P.ep); }
+    const gp = tr.querySelector('[data-gp]'); if (gp) gp.textContent = EUR.format(r2((Number(P.ep) || 0) * (Number(P.menge) || 0)));
+    nachrechnen(E, window.HMS.istMaterial).forEach(i => { const z = $('#e-pos').querySelector(`tr[data-i="${i}"]`); if (!z) return; const Q = E.positionen[i];
+      z.querySelector('[data-k=ep]').value = komma(Q.ep); z.querySelector('[data-epb]').value = komma(r2(Q.ep * (1 + satz() / 100))); z.querySelector('[data-gp]').textContent = EUR.format(Q.ep); });
+    summen();
+  });
+  $('#e-pos').addEventListener('change', ev => { if (ev.target.hasAttribute('data-mat')) { const P = E.positionen[+ev.target.closest('tr').dataset.i]; P.material = ev.target.checked; zeilen(); } });
+  $('#e-pos').addEventListener('click', ev => { if (ev.target.closest('[data-weg]')) { E.positionen.splice(+ev.target.closest('tr').dataset.i, 1); zeilen(); } });
+  $('#e-prod').onchange = e => { const b = k.produkte.find(x => x.id === e.target.value); if (b) { E.positionen.push(positionAusProdukt(b)); zeilen(); } e.target.value = ''; };
+  $('#e-neuprod').onclick = async () => {
+    const st = await db.status(); if (st.nurLesen) { meldung('Die Datenbank ist nur zum Lesen geöffnet.', true); return; }
+    const e = document.createElement('div'); e.className = 'ebene';
+    e.innerHTML = `<form class="dialog klein" role="dialog" aria-modal="true" aria-labelledby="np-h"><h2 class="unter" id="np-h">Neues Produkt</h2>
+      <div class="felder"><label class="feld breit"><span>Text</span><input id="np-text" required></label>
+        <label class="feld"><span>Einheit</span><input id="np-einheit" list="e-einh" value="Stk."></label>
+        <label class="feld"><span><span class="preismarke netto">Preis netto €</span></span><input id="np-ep" class="rechts preis-netto" inputmode="decimal" placeholder="0,00"></label>
+        <label class="feld breit"><span>Art (§ 35a)</span><select id="np-art">${ARTEN.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label></div>
+      <div id="np-f" role="alert"></div>
+      <div class="knoepfe"><button type="submit" class="knopf haupt">Anlegen und einfügen</button><button type="button" class="knopf" data-nein>Abbrechen</button></div></form>`;
+    const zu = () => e.remove(); e.querySelector('[data-nein]').onclick = zu; e.addEventListener('keydown', ev => { if (ev.key === 'Escape') zu(); });
+    e.querySelector('form').onsubmit = async ev => {
+      ev.preventDefault();
+      const { produkt, fehler } = produktAusZeile({ id: neueId(), text: e.querySelector('#np-text').value, einheit: e.querySelector('#np-einheit').value, ep: e.querySelector('#np-ep').value, art: e.querySelector('#np-art').value });
+      if (fehler.length) { e.querySelector('#np-f').innerHTML = `<ul class="fehlerliste">${fehler.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`; return; }
+      try {
+        await db.abfrage("select rechnung.speichern('bausteine', $1, $2::jsonb)", [produkt.id, JSON.stringify(produkt)]);
+        k.produkte.push(produkt); k.produkte.sort((a, b) => String(a.text).localeCompare(String(b.text), 'de'));
+        $('#e-prod').insertAdjacentHTML('beforeend', `<option value="${esc(produkt.id)}">${esc(produkt.text)} (${produkt.ep ? EUR.format(produkt.ep) : 'Preis frei'} / ${esc(produkt.einheit)})</option>`);
+        E.positionen.push(positionAusProdukt(produkt)); zeilen(); zu(); meldung('Produkt „' + produkt.text + '“ angelegt und eingefügt.');
+      } catch (x) { e.querySelector('#np-f').innerHTML = `<p class="hinweiszeile">${esc(fehlertext(x))}</p>`; }
+    };
+    document.body.append(e); e.querySelector('#np-text').focus();
+  };
+  $('#e-leer').onclick = () => { E.positionen.push({ text: '', menge: 1, einheit: 'pauschal', ep: 0 }); zeilen(); const t = [...el.querySelectorAll('#e-pos textarea')].pop(); if (t) t.focus(); };
+  $('#e-kom').onclick = () => { E.positionen.push({ typ: 'kommentar', text: '', menge: 0, ep: 0, einheit: '' }); zeilen(); const t = [...el.querySelectorAll('#e-pos textarea')].pop(); if (t) t.focus(); };
+  $('#e-ab').onchange = () => { E.abschlag = $('#e-ab').checked; summen(); };
+  $('#e-kunde').onchange = () => {
+    const kd = String($('#e-kunde').value).split(' – ')[0].trim(); const x = k.kunden.get(kd); if (!x) return;
+    E.kdnr = kd; E.empfaenger = [...(x.adresse || [])]; E.email = x.email || ''; if ((x.objekte || []).length === 1) E.objekt = x.objekte[0];
+    $('#e-kdnr').value = kd; $('#e-emp').value = E.empfaenger.join('\n'); $('#e-mail').value = E.email; $('#e-obj').value = E.objekt || '';
+  };
+  /* Leistungszeitraum: „bis“ darf nie vor „von“ liegen */
+  const zeitraumPruefen = feld => {
+    const v = $('#e-von'), b = $('#e-bis');
+    if (v.value && b.value && b.value < v.value) {
+      if (feld === '#e-von') b.value = v.value; else v.value = b.value;
+      meldung('Leistungszeitraum angepasst: „bis“ kann nicht vor „von“ liegen.');
+    }
+    b.min = v.value || '';
+  };
+  ['#e-von', '#e-bis', '#e-datum'].forEach(s => $(s).addEventListener('change', () => { if (s !== '#e-datum') zeitraumPruefen(s); lesen(); if (!ST) { E.ustSatz = ustFuer(k.firma, E.bis || E.von || E.datum); summen(); } }));
+  if (getauscht) meldung('Leistungszeitraum war vertauscht und wurde richtiggestellt – bitte prüfen und speichern.');
+
+  $('#e-zur').onclick = e => { e.preventDefault(); zurueck(); };
+  $('#e-form').onsubmit = async ev => { ev.preventDefault(); lesen(); if (await entwurfSpeichern(E, k)) { meldung('Gespeichert'); editorZeigen(el, E, k, { zurueck, oeffnen }); } };
+  $('#e-fest').onclick = async () => { lesen(); if (await festschreiben(E, k)) oeffnen(E.nr); };
+  $('#e-senden').onclick = async () => { lesen(); const { perEmail } = await import('./versand-ui.js'); if (await perEmail({ E, k })) oeffnen(E.nr); };
+  if ($('#e-post')) $('#e-post').onclick = async () => { lesen(); const { perPost } = await import('./versand-ui.js'); if (await perPost({ E, k })) oeffnen(E.nr); };
+  el.querySelectorAll('[data-anlage]').forEach(b => { b.onclick = async () => { try { lesen(); const vorjahr = async n => (await import('./versand-ui.js')).vorjahr(n); const a = (await anlagen(E, k.firma, { vorjahr })).find(x => x.name.startsWith(b.dataset.anlage)); if (a) await window.kontor.datei.pdfOeffnen(a.name, a.bytes); } catch (e) { meldung(fehlertext(e), true); } }; });
+  $('#e-vorschau').onclick = async () => {
+    lesen(); const box = $('#e-box'); box.hidden = false;
+    try { const { bytes } = await rechnungsdatei({ ...E, status: 'entwurf' }, { firma: k.firma, kunde: k.kunden.get(String(E.kdnr)) }); await vorschauZeichnen(box, bytes); box.scrollIntoView({ behavior: 'smooth' }); }
+    catch (e) { box.innerHTML = `<p class="hinweiszeile">${esc(fehlertext(e))}</p>`; }
+  };
+  $('#e-dup').onclick = () => { lesen(); const c = kopieAlsEntwurf(E, { nr: neueNummerKopie(k), firma: k.firma }); editorZeigen(el, c, k, { zurueck, oeffnen }); meldung('Kopie als neuer Entwurf – noch nicht gespeichert'); };
+  const del = $('#e-del');
+  if (del) del.onclick = async () => {
+    if (!await frage('Entwurf löschen?', `Entwurf ${E._orig || E.nr} wird gelöscht. Das wird im Protokoll vermerkt.`, { ja: 'Löschen', gefahr: true })) return;
+    try { await db.abfrage("select rechnung.loeschen('rechnungen', $1)", [E._orig || E.nr]); k.vorhanden.delete(E._orig || E.nr); meldung('Entwurf gelöscht'); zurueck(); }
+    catch (e) { meldung(fehlertext(e), true); }
+  };
+}
+
+export { dateiname };

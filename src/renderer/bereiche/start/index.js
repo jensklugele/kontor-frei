@@ -1,0 +1,97 @@
+// Startseite (Cockpit wie 2.2.4): Begrüßung, Schnellzugriff, Kacheln, Uhr, Arbeitszeit, Zu erledigen, Zahlungseingänge, Kalender, Zuletzt bearbeitet, Meilensteine.
+// Übersicht: vier Kacheln wie in 2.2.1, direkt darunter die Karte „Erwartete Zahlungseingänge“ (Modul unter bereiche/auswertung/zahlungseingaenge).
+// Datenquelle: die echte Datenbank, sobald sie Rechnungen enthält – vorher erfundene Beispieldaten.
+import './start.css';
+import { gruss } from './cockpit-kern.js';
+import { kacheln } from '../auswertung/zahlungseingaenge/rechnen.js';
+import { zahlungseingaengeAnbringen } from '../auswertung/zahlungseingaenge/karte.js';
+import { beispielQuelle } from '../../daten/beispiel.js';
+import { kontorQuelle } from '../../daten/kontor-quelle.js';
+const EUR = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' });
+let QUELLE = null;   // bleibt beim Wechsel der Bereiche erhalten
+let AKTIV = null;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+export default {
+  id: 'start',
+  titel: 'Startseite',
+  symbol: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
+  inhalt: 'Übersicht: Kacheln, erwartete Zahlungseingänge, Schnellzugriff, Kalender',
+  async zeigen(el, info) {
+    if (AKTIV) { AKTIV.forEach(f => f()); AKTIV = null; }
+    const ziel = location.hash;
+    QUELLE = QUELLE || (await kontorQuelle()) || beispielQuelle();
+    if (location.hash !== ziel) return;   // inzwischen anderer Bereich gewählt
+    const firmaName = await window.kontor.daten.abfrage("select doc->>'inhaber' as i from rechnung.firma where id = 1").then(r => String((r[0] || {}).i || '').trim().split(/\s+/)[0] || '').catch(() => '');
+    if (location.hash !== ziel && location.hash !== '') return;
+    const jetzt = new Date();
+    el.innerHTML = `<div class="st-gitter"><div class="st-haupt"><div class="st-kopf"><div><p class="blass st-datum">${esc(jetzt.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}</p>
+        <div class="st-leiste"><button type="button" class="medknopf" id="st-med" title="Meilensteine ansehen">Meilensteine<span class="medneu" id="st-medneu" hidden></span></button><button type="button" class="medknopf intro-knopf" id="st-intro" title="Das Kontor-Intro mit Ton ansehen">▶ Intro anschauen</button><button type="button" class="medknopf" id="st-kann" title="Die Stärken von Kontor">Was kann Kontor?</button><button type="button" class="medknopf mit-symbol" id="st-medien" aria-pressed="false" title="Videos und Podcasts öffnen oder schließen"><svg viewBox="0 0 24 24" aria-hidden="true" class="sym-medien"><rect x="2.5" y="4.5" width="19" height="15" rx="4.2"/><path d="M10.2 9.1v5.8l5-2.9z" class="voll"/></svg>Medien</button><button type="button" class="medknopf mit-symbol" id="st-rechner" aria-pressed="false" title="Taschenrechner öffnen oder schließen"><svg viewBox="0 0 24 24" aria-hidden="true" class="sym-rechner"><rect x="4.5" y="2.5" width="15" height="19" rx="3"/><rect x="7.5" y="5.5" width="9" height="3.5" rx="1"/><path d="M8.4 12.6h.01M12 12.6h.01M15.6 12.6h.01M8.4 16.2h.01M12 16.2h.01M15.6 16.2h.01" class="punkte"/></svg>Rechner</button><span class="st-system"><button type="button" class="medknopf nur-symbol" id="st-sperren" aria-label="Bildschirm sperren" title="Bildschirm sperren – weiter geht es nur mit deiner PIN"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4"/></svg></button><button type="button" class="medknopf nur-symbol st-aus" id="st-aus" aria-label="Sichern und Kontor beenden" title="Erst alles sichern, dann Kontor beenden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0"/></svg></button></span></div>
+        <h1>${gruss(jetzt.getHours())}${firmaName ? ', ' + esc(firmaName) : ''}</h1><p class="blass">Was möchtest du tun?</p></div></div>
+      ${QUELLE.art === 'beispiel' ? `<p class="beispielhinweis klein" role="note"><b>Beispieldaten</b> – in der verbundenen Datenbank sind noch keine Rechnungen. Abhaken und Rückgängig kannst du hier gefahrlos ausprobieren.</p>` : ''}
+      <div class="werkbank" role="group" aria-label="Schnellzugriff">
+        <div class="wb-gruppe" role="group" aria-label="Arbeiten"><button type="button" class="wb-knopf" id="st-druck" title="Alle versendeten, noch nicht gedruckten Rechnungen drucken"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z"/></svg><span>Drucken</span></button><button type="button" class="wb-knopf" id="st-mahn" title="Mahnungen"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg><span>Mahnungen</span></button><button type="button" class="wb-knopf" id="st-bank" title="Kontoauszug abgleichen"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 10h18M5 10v8M9 10v8M15 10v8M19 10v8M3 21h18M12 3l9 5H3z"/></svg><span>Kontoauszug</span></button><button type="button" class="wb-knopf" id="st-stb" title="Unterlagen für den Steuerberater"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16v13H4zM9 7V4h6v3M4 12h16"/></svg><span>Steuerberater</span></button><button type="button" class="wb-knopf" id="st-notizen" title="Arbeitsnotizen öffnen oder schließen – was noch abgerechnet werden muss"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h6M9 16h4"/></svg><span>Arbeitsnotizen</span></button></div>
+        </div>
+      <div class="kacheln" id="st-kacheln" aria-live="polite"></div>
+      <div class="st-reihe"><div class="karte st-uhr" id="st-uhr"></div><div class="karte st-az" id="st-az"></div><div class="karte st-erledigen" id="st-erledigen"><h2 class="unter">Zu erledigen</h2><p class="blass">Wird geladen …</p></div></div>
+      <div id="st-zahlungen"></div>
+      <div class="karte" id="st-kalender"></div>
+      <div class="karte" id="st-zuletzt"></div></div>
+      <div class="st-mb-platz" id="st-mb-platz"><aside class="karte st-monatsblick" id="st-monatsblick" aria-label="Monatsblick"><h2 class="unter">Monatsblick</h2><p class="blass">Wird geladen …</p></aside></div></div>`;
+    el.querySelector('#st-kann').onclick = () => import('../../kern/staerken.js').then(m => m.staerkenZeigen());
+    el.querySelector('#st-intro').onclick = () => import('../../kern/staerken.js').then(m => m.filmZeigen());
+    import('../../kern/medien.js').then(m => { const k = el.querySelector('#st-medien'); const stand = () => { k.classList.toggle('an', m.medienOffen()); k.setAttribute('aria-pressed', m.medienOffen()); }; stand(); k.onclick = async () => { if (m.medienOffen()) await m.medienSchliessen(); else m.medienOeffnen(); stand(); }; }).catch(() => {});
+    import('../../kern/rechner.js').then(m => { const k = el.querySelector('#st-rechner'); m.rechnerKnopf(); k.onclick = async () => { const r = document.getElementById('rechner'); if (r && !r.hidden) await m.rechnerSchliessen(); else m.rechnerOeffnen(); }; }).catch(() => {});
+    const sp = el.querySelector('#st-sperren');
+    if (sp) sp.onclick = () => import('../../kern/sperrbild.js').then(m => m.sperren()).catch(() => {});
+    import('../../kern/spickzettel.js').then(m => { m.spickzettelKnopf();
+      const w = el.querySelector('#st-notizen'); if (w) w.onclick = () => m.spickzettelGross();
+    }).catch(() => {});
+    el.querySelector('#st-stb').onclick = () => import('../steuerberater/index.js').then(m => m.stbDialog());
+    el.querySelector('#st-mahn').onclick = () => { location.hash = '#mahnungen'; };
+    el.querySelector('#st-bank').onclick = () => { location.hash = '#bank'; };
+    el.querySelector('#st-aus').onclick = () => import('../sicherung/allessichern.js').then(m => m.allesSichern({ aus: true }));
+    const kachelnZeichnen = async () => {
+      const k = kacheln(await QUELLE.rechnungen(), { heute: QUELLE.heute() });
+      const box = el.querySelector('#st-kacheln'); if (!box) return;
+      const ueb = k.ueberfaellig || { anzahl: 0 };
+      box.innerHTML = [
+        ['Offene Forderungen', EUR.format(k.offeneForderungen.summe),
+          `${k.offeneForderungen.anzahl} Rechnungen${ueb.anzahl ? ` · ${ueb.anzahl} überfällig` : ''}`, 'unbezahlt', 'rot'],
+        ['Entwürfe', k.entwuerfe.anzahl, 'noch nicht festgeschrieben', 'entwurf', 'gelb'],
+        ['Noch nicht verschickt', k.nichtVersendet.anzahl, 'festgeschrieben, aber nicht versendet', 'offen', 'lila'],
+        [`Bezahlt ${k.bezahlt.jahr}`, EUR.format(k.bezahlt.summe), `${k.bezahlt.anzahl} Rechnungen`, 'bezahlt', 'gruen']
+      ].map(([t, w, n, f, farbe]) => `<button type="button" class="kachel klickbar leuchtet ${farbe}" data-status="${f}" aria-label="${t}: ${w} – Liste öffnen"><span class="kachel-t">${t}</span><span class="kachel-w">${w}</span><span class="klein">${n}</span></button>`).join('');
+      box.querySelectorAll('.kachel.klickbar').forEach(b => { b.onclick = () => import('../rechnungen/index.js').then(m => m.listeZeigen({ status: b.dataset.status })); });
+    };
+    import('./kalender.js').then(async m => { let ort = ''; try { ort = ((await window.kontor.daten.abfrage('select doc from rechnung.firma where id = 1'))[0] || {}).doc?.ort || ''; } catch (e) { /* ohne Firma */ } const b = el.querySelector('#st-kalender'); if (b) m.kalenderKarte(b, { ort }); }).catch(() => {});
+    const zahlkarte = zahlungseingaengeAnbringen(el.querySelector('#st-zahlungen'), QUELLE);
+    const abmelden = QUELLE.abonnieren(kachelnZeichnen);
+    kachelnZeichnen();
+    AKTIV = [() => zahlkarte.entfernen(), abmelden];
+    import('./monatsblick.js').then(m => { const b = el.querySelector('#st-monatsblick'); if (b && AKTIV) AKTIV.push(m.monatsblickAnbringen(b, QUELLE)); }).catch(() => {});
+    const C = await import('./cockpit.js');
+    if (!el.querySelector('#st-uhr')) return;
+    AKTIV.push(C.uhrAnbringen(el.querySelector('#st-uhr')));
+    if (QUELLE.art !== 'beispiel') {
+      AKTIV.push(C.arbeitszeitAnbringen(el.querySelector('#st-az')));
+      el.querySelector('#st-med').onclick = () => C.meilensteine();
+      const R = await import('../rechnungen/index.js');
+      el.querySelector('#st-druck').onclick = () => R.sammelDruckStart();
+      try {
+        const d = await C.datenLaden(); let druck = 0; try { druck = R.sammelOffen(d).length; } catch (e) { /* ohne */ }
+        const er = el.querySelector('#st-erledigen'); if (!er) return;
+        er.innerHTML = C.erledigenHtml(d, druck);
+        er.querySelectorAll('[data-f]').forEach(b => { b.onclick = () => R.listeZeigen({ status: b.dataset.f }); });
+        const dk = er.querySelector('[data-druck]'); if (dk) dk.onclick = () => R.sammelDruckStart();
+        const zl = el.querySelector('#st-zuletzt'); zl.innerHTML = C.zuletztHtml(d);
+        zl.querySelectorAll('tr[data-nr]').forEach(tr => { const auf = () => R.rechnungOeffnen(tr.dataset.nr); tr.onclick = auf; tr.onkeydown = ev => { if (ev.key === 'Enter') auf(); }; });
+        const n = C.medaillenPruefen(d); const b = el.querySelector('#st-medneu'); if (b && n) { b.hidden = false; b.textContent = String(n); }
+      } catch (e) { const er = el.querySelector('#st-erledigen'); if (er) er.innerHTML = '<h2 class="unter">Zu erledigen</h2><p class="hinweiszeile">' + esc(String(e.message || e)) + '</p>'; }
+    } else {
+      el.querySelector('#st-az').innerHTML = '<span class="blass">Arbeitszeit</span><p class="blass">Erscheint, sobald Rechnungen in der Datenbank sind.</p>';
+      el.querySelector('#st-erledigen').innerHTML = '<h2 class="unter">Zu erledigen</h2><p class="blass">Noch nichts.</p>';
+      el.querySelector('#st-zuletzt').hidden = true; el.querySelector('#st-med').hidden = true; el.querySelector('#st-druck').hidden = true;
+    }
+  }
+};

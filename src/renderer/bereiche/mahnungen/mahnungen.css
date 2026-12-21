@@ -1,0 +1,12 @@
+/* Bereich Mahnungen */
+.mahn-kacheln { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1rem; margin-bottom: .4rem; }
+.mahn-kachel { display: flex; flex-direction: column; gap: .3rem; }
+.mahn-kachel span { color: var(--text-leise); font-size: .85rem; }
+.mahn-kachel b { font-size: 1.6rem; font-weight: 650; letter-spacing: -.01em; }
+.mahn-spaet { color: var(--rot); font-size: .85rem; }
+.mahn-recht { margin: .2rem 0; padding-left: 1.1rem; line-height: 1.55; }
+.mahn-recht li { margin-bottom: .35rem; }
+tr.klickbar { cursor: pointer; }
+tr.klickbar:hover td { background: var(--zeile-hover); }
+.menuezahl { margin-left: auto; min-width: 1.4rem; padding: 0 .4rem; border-radius: 999px; background: var(--rot); color: #fff; font-size: .72rem; font-weight: 700; line-height: 1.4rem; text-align: center; }
+.dialog.breit { width: min(760px, 94vw); max-height: 90vh; overflow: auto; }

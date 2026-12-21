@@ -1,0 +1,4 @@
+.recht-hinweis { border-left: 4px solid var(--lila); background: var(--lila-hauch); }
+.recht-fb { border-left: 4px solid var(--linie); }
+.recht-fb.recht-gut { border-left-color: #2f9e5b; } .recht-fb.recht-achtung { border-left-color: #d08a00; } .recht-fb.recht-schlecht { border-left-color: var(--rot); }
+.recht-liste { margin: .2rem 0; padding-left: 1.2rem; line-height: 1.6; } .recht-liste li { margin-bottom: .35rem; }

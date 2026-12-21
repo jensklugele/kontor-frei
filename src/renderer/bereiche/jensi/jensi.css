@@ -1,0 +1,30 @@
+/* Jensi: schwebende lila Kugel mit Sprechblase */
+.jensi-schwebe { position: fixed; z-index: 60; left: calc(var(--leistenbreite) + 1.4rem); bottom: 1.4rem; opacity: 0; transform: translateY(16px) scale(.9);
+  transition: opacity var(--dauer) var(--kurve), transform var(--dauer) var(--kurve), left .9s var(--kurve), top .9s var(--kurve), bottom .9s var(--kurve); }
+.jensi-schwebe.da { opacity: 1; transform: none; }
+.jensi-schwebe.unterwegs { left: var(--x); top: var(--y); bottom: auto; }
+.jensi-orb { width: 58px; height: 58px; border-radius: 50%; border: 0; padding: 0; background: transparent; cursor: pointer; display: grid; place-items: center; animation: jensiSchweb 4.2s ease-in-out infinite; }
+.jensi-orb .kugel { width: 52px; height: 52px; box-shadow: 0 0 24px rgba(124,58,237,.6), 0 12px 22px rgba(109,40,217,.35); }
+.jensi-orb:focus-visible { outline: 3px solid var(--lila); outline-offset: 4px; }
+@keyframes jensiSchweb { 50% { transform: translateY(-5px); } }
+.jensi-schwebe.spricht .jensi-orb .kugel { animation: jensiSpricht .42s ease-in-out infinite alternate; }
+@keyframes jensiSpricht { to { transform: scale(1.08); box-shadow: 0 0 34px rgba(167,139,250,.95); } }
+.jensi-blase { position: absolute; left: 0; bottom: calc(100% + 10px); width: min(380px, calc(100vw - var(--leistenbreite) - 3rem)); max-height: 70vh; overflow-y: auto;
+  padding: 1rem 1.1rem; border-radius: 18px; background: color-mix(in srgb, var(--flaeche) 88%, transparent); color: var(--text);
+  backdrop-filter: blur(24px) saturate(1.6); border: 1px solid var(--linie); box-shadow: var(--schatten-hoch); line-height: 1.5; }
+.jensi-schwebe.unterwegs .jensi-blase { left: 0; }
+.jensi-schwebe.unterwegs:not(.oben) .jensi-blase { bottom: auto; top: calc(100% + 10px); }
+.jensi-blase h3 { margin: 0 2rem .35rem 0; font-family: var(--titel); font-weight: 500; font-size: 1.15rem; color: var(--lila-tief); }
+.jensi-blase p { margin: .25rem 0; }
+.jensi-x { position: absolute; top: .5rem; right: .5rem; width: 32px; height: 32px; border: 0; border-radius: 50%; background: transparent; color: var(--text-leise); cursor: pointer; font-size: 1rem; }
+.jensi-x:hover, .jensi-x:focus-visible { background: var(--lila-hauch); outline: none; }
+.jensi-frage { display: flex; gap: .4rem; margin: .6rem 0; } .jensi-frage input { flex: 1; min-width: 0; }
+.jensi-themen { display: grid; gap: .3rem; margin-top: .6rem; } .jensi-themen .knopf { text-align: left; justify-content: flex-start; width: 100%; }
+.jensi-ring { position: fixed; z-index: 59; pointer-events: none; border-radius: 12px; opacity: 0; transition: all .6s var(--kurve);
+  box-shadow: 0 0 0 3px var(--lila), 0 0 0 9999px rgba(20,18,24,.25), 0 0 26px 6px rgba(167,139,250,.8); }
+.jensi-ring.an { opacity: 1; animation: jensiPuls 1.4s ease-in-out infinite; }
+@keyframes jensiPuls { 50% { box-shadow: 0 0 0 5px #a78bfa, 0 0 0 9999px rgba(20,18,24,.25), 0 0 36px 10px rgba(167,139,250,1); } }
+@media (max-width: 760px) { .jensi-schwebe { left: 1rem; } .jensi-blase { width: calc(100vw - 2rem); } }
+@media (prefers-reduced-motion: reduce) { .jensi-schwebe, .jensi-ring, .jensi-orb, .jensi-orb .kugel { transition: none; animation: none !important; } }
+@media print { .jensi-schwebe, .jensi-ring { display: none; } }
+.jensi-schwebe.unterwegs.rechts .jensi-blase { left: auto; right: 0; }

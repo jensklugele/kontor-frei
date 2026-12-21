@@ -1,0 +1,102 @@
+/* Kontor – Tresor-Sperre: Zahlenfeld, Drehwerk aus Gold, Öffnen.
+   Das Rad besteht aus vier Kränzen: außen die feine Teilung, dann der Zahnkranz, dann die Speichen, in der Mitte die Nabe
+   mit dem Griff. Jede Ziffer bewegt das Werk – außen langsam und schwer, innen schnell. */
+.tresor-ebene { position: fixed; inset: 0; z-index: 20000; display: grid; place-items: center; color: #f6efdd; -webkit-app-region: no-drag;
+  background:
+    radial-gradient(ellipse at 50% 30%, rgba(247,201,72,.10) 0%, rgba(247,201,72,0) 46%),
+    radial-gradient(ellipse at 50% 35%, #2a1b47 0%, #130d22 55%, #06040b 100%); }
+.tresor-ebene.auf { animation: tr-auf .72s var(--kurve) forwards; pointer-events: none; }
+@keyframes tr-auf { to { opacity: 0; transform: scale(1.06); filter: blur(6px); } }
+.tresor-box { display: grid; justify-items: center; gap: 1rem; width: min(340px, 92vw); text-align: center; }
+.tresor-box h1 { font-family: var(--titel); font-weight: 500; font-size: 1.6rem; margin: 0; color: #f7efdc; }
+.tresor-box p { margin: 0; color: #a99cc0; font-size: .92rem; min-height: 1.3em; }
+.tresor-box p.fehler { color: #ff8a8a; }
+
+/* ---------- Drehwerk ---------- */
+.tresor-rad { position: relative; width: 156px; height: 156px; border-radius: 50%; margin-bottom: .35rem;
+  background: radial-gradient(circle at 50% 36%, #32205a 0 26%, #1c1134 27% 58%, #0b0617 59%);
+  box-shadow: 0 0 0 2px #251542, 0 0 0 5px rgba(247,201,72,.78), 0 0 0 7px #0d0719,
+              0 18px 46px rgba(0,0,0,.66), 0 0 26px rgba(247,201,72,.10), inset 0 2px 10px rgba(255,255,255,.06);
+  transition: box-shadow .45s ease; }
+/* langsam wandernder Lichtschein über dem Messing */
+.tresor-rad::before { content: ''; position: absolute; inset: 16px; border-radius: 50%; border: 1px solid rgba(247,201,72,.35); pointer-events: none; z-index: 2; }
+.tresor-rad::after { content: ''; position: absolute; inset: 3px; border-radius: 50%; pointer-events: none;
+  background: conic-gradient(from 0deg, rgba(255,246,214,0) 0 58%, rgba(255,246,214,.17) 70%, rgba(255,246,214,0) 84%);
+  animation: rad-glanz 15s linear infinite; }
+@keyframes rad-glanz { to { transform: rotate(360deg); } }
+
+.tresor-rad > span { position: absolute; border-radius: 50%; }
+/* außen: feine Teilung, 72 Striche – dreht langsam und schwer */
+.rad-ring { inset: 0;
+  background: repeating-conic-gradient(from 0deg, rgba(255,233,168,.95) 0 1deg, rgba(255,233,168,0) 1deg 5deg);
+  -webkit-mask: radial-gradient(circle, #0000 0 62px, #000 63px 71px, #0000 72px);
+          mask: radial-gradient(circle, #0000 0 62px, #000 63px 71px, #0000 72px);
+  transform: rotate(calc(var(--s, 0) * 17deg)); transition: transform 1.15s cubic-bezier(.18,.72,.16,1); }
+/* Zahnkranz – dreht gegenläufig, etwas williger */
+.rad-zaehne { inset: 22px;
+  background: repeating-conic-gradient(from 0deg, #edc04a 0 4deg, #edc04a00 4deg 12deg);
+  -webkit-mask: radial-gradient(circle, #0000 0 41px, #000 42px 52px, #0000 53px);
+          mask: radial-gradient(circle, #0000 0 41px, #000 42px 52px, #0000 53px);
+  transform: rotate(calc(var(--s, 0) * -29deg)); transition: transform .82s cubic-bezier(.2,.8,.2,1); }
+.rad-zaehne::before { content: ''; position: absolute; inset: 10px; border-radius: 50%; border: 1px solid rgba(247,201,72,.5); }
+/* Speichen – filigran, schon deutlich schneller */
+.rad-speichen { inset: 32px;
+  background: repeating-conic-gradient(from 0deg, rgba(255,231,160,.95) 0 1.3deg, rgba(247,201,72,0) 1.3deg 30deg);
+  -webkit-mask: radial-gradient(circle, #0000 0 15px, #000 16px 38px, #0000 39px);
+          mask: radial-gradient(circle, #0000 0 15px, #000 16px 38px, #0000 39px);
+  transform: rotate(calc(var(--s, 0) * 53deg)); transition: transform .5s cubic-bezier(.2,.9,.2,1); }
+/* Nabe mit Griffkreuz – das schnellste Stück */
+.rad-nabe { inset: 56px; background: radial-gradient(circle at 38% 30%, #fff1c4, #e3a922 55%, #8a5f0c 100%);
+  box-shadow: 0 3px 12px rgba(0,0,0,.55), inset 0 1px 2px rgba(255,255,255,.6);
+  transform: rotate(calc(var(--s, 0) * 71deg)); transition: transform .34s cubic-bezier(.2,.9,.2,1); }
+.rad-nabe::before, .rad-nabe::after { content: ''; position: absolute; left: 50%; top: 50%; width: 164%; height: 5px; margin: -2.5px 0 0 -82%; border-radius: 3px;
+  background: linear-gradient(90deg, rgba(247,201,72,.25), #f3cc62 18% 82%, rgba(247,201,72,.25));
+  box-shadow: 0 1px 2px rgba(0,0,0,.45); }
+.rad-nabe::after { transform: rotate(90deg); }
+/* Index oben und Riegel rechts */
+.rad-marke { top: -13px; left: 50%; margin-left: -7px; width: 0; height: 0; border-radius: 0;
+  border: 7px solid transparent; border-top: 11px solid #f7c948; filter: drop-shadow(0 2px 3px rgba(0,0,0,.6)); z-index: 3; }
+.rad-riegel { right: -4px; top: 50%; margin-top: -7px; width: 11px; height: 14px; border-radius: 3px;
+  background: linear-gradient(#ffeaa8, #c8930f); box-shadow: 0 2px 6px rgba(0,0,0,.5);
+  transform: scaleX(.55); transform-origin: left center; opacity: .6; }
+
+/* Öffnen: das Werk läuft an – außen schwer, innen schnell, dann springt der Riegel */
+.tresor-ebene.oeffnet .rad-ring { animation: rad-auf-ring 1.15s cubic-bezier(.42,0,.16,1) forwards; }
+.tresor-ebene.oeffnet .rad-zaehne { animation: rad-auf-zaehne 1.1s cubic-bezier(.38,0,.18,1) forwards; }
+.tresor-ebene.oeffnet .rad-speichen { animation: rad-auf-speichen 1s cubic-bezier(.32,0,.2,1) forwards; }
+.tresor-ebene.oeffnet .rad-nabe { animation: rad-auf-nabe .92s cubic-bezier(.3,0,.22,1) forwards; }
+.tresor-ebene.oeffnet .rad-riegel { animation: rad-auf-riegel .4s .72s cubic-bezier(.3,1.5,.45,1) forwards; }
+.tresor-ebene.oeffnet .tresor-rad { box-shadow: 0 0 0 2px #251542, 0 0 0 5px #f7c948, 0 0 0 7px #0d0719, 0 18px 46px rgba(0,0,0,.66), 0 0 58px rgba(247,201,72,.55), inset 0 2px 10px rgba(255,255,255,.08); }
+@keyframes rad-auf-ring { 0% { transform: rotate(0); } 74% { transform: rotate(318deg); } 88% { transform: rotate(329deg); } 100% { transform: rotate(324deg); } }
+@keyframes rad-auf-zaehne { to { transform: rotate(-574deg); } }
+@keyframes rad-auf-speichen { to { transform: rotate(948deg); } }
+@keyframes rad-auf-nabe { 0% { transform: rotate(0); } 86% { transform: rotate(1192deg); } 100% { transform: rotate(1170deg); } }
+@keyframes rad-auf-riegel { to { transform: translateX(15px) scaleX(1); opacity: 1; } }
+
+.tresor-ebene.falsch .tresor-rad, .tresor-ebene.falsch .tresor-punkte { animation: tr-wackeln .42s; }
+@keyframes tr-wackeln { 20%, 60% { transform: translateX(-9px); } 40%, 80% { transform: translateX(9px); } }
+
+/* ---------- Punkte und Tastenfeld ---------- */
+.tresor-punkte { display: flex; gap: .9rem; height: 16px; }
+.tresor-punkte i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #7a6a4a; transition: background .15s, transform .15s, box-shadow .15s; }
+.tresor-punkte i.an { background: #f7c948; border-color: #f7c948; transform: scale(1.12); box-shadow: 0 0 10px rgba(247,201,72,.55); }
+
+.tresor-tasten { display: grid; grid-template-columns: repeat(3, 64px); gap: .7rem; }
+.tresor-tasten button { width: 64px; height: 64px; border-radius: 50%; border: 1px solid rgba(247,201,72,.28); background: linear-gradient(#241a33, #170f22); color: #f3e3b5; font: 500 1.45rem var(--schrift); cursor: pointer;
+  box-shadow: 0 3px 0 #0a0611, inset 0 1px 0 rgba(255,235,180,.10); transition: transform .08s, background .15s, border-color .15s, box-shadow .15s; }
+.tresor-tasten button:hover { background: linear-gradient(#2e2142, #1d1429); border-color: rgba(247,201,72,.55); }
+.tresor-tasten button:focus-visible { outline: 2px solid #f7c948; outline-offset: 2px; }
+.tresor-tasten button:active, .tresor-tasten button.druck { transform: translateY(2px); box-shadow: 0 1px 0 #0a0611, 0 0 18px rgba(247,201,72,.35);
+  background: linear-gradient(#f7c948, #d9a520); color: #2a1b06; border-color: #f7c948; }
+.tresor-tasten button.leise { background: transparent; border-color: transparent; box-shadow: none; font-size: .85rem; color: #a99cc0; }
+.tresor-tasten button.leise:hover { color: #f7c948; background: rgba(247,201,72,.08); }
+.tresor-tasten button svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.tresor-box .tresor-pw { display: grid; gap: .6rem; width: 100%; }
+.tresor-box .tresor-pw input { padding: .7rem .9rem; border-radius: 10px; border: 1px solid rgba(247,201,72,.3); background: #1b1428; color: #f6efdd; font-size: 1rem; }
+.tresor-link { background: none; border: 0; color: #e8c877; cursor: pointer; font-size: .88rem; text-decoration: underline; }
+@media (prefers-reduced-motion: reduce) {
+  .tresor-rad::after, .tresor-ebene.oeffnet .rad-ring, .tresor-ebene.oeffnet .rad-zaehne, .tresor-ebene.oeffnet .rad-speichen, .tresor-ebene.oeffnet .rad-nabe, .tresor-ebene.oeffnet .rad-riegel { animation: none; }
+  .rad-ring, .rad-zaehne, .rad-speichen, .rad-nabe { transition: none; }
+  .tresor-ebene.auf { animation-duration: .2s; }
+}
+.tresor-kennung { font: 600 1rem ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .04em; user-select: all; }
