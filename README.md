@@ -45,6 +45,8 @@ Kundendaten. Kontor startet leer, oder mit erfundenen Beispieldaten zum Ausprobi
 
 ## So sieht es aus
 
+<p align="center"><img src="bilder/kontor-aktuell.jpg" alt="Kontor 3.2 Startseite, dunkle Ansicht" width="100%"></p>
+
 <p align="center"><img src="bilder/kontor-startseite.jpg" alt="Startseite" width="90%"></p>
 
 <table>
