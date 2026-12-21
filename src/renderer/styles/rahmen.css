@@ -175,7 +175,8 @@ html.d-ruhig .jensi .kugel, html.d-ruhig .jensi-orb .kugel { animation: none; }
 
 /* JK-Soft-Visitenkarte (Über dieses Programm) */
 .jk-visitenkarte { display: flex; align-items: center; gap: 1.4rem; margin: .9rem 0 1.1rem; padding: 1rem 0; }
-.jk-olive { width: 88px; height: 88px; flex: none; filter: drop-shadow(0 4px 10px rgba(0,0,0,.18)); }
+.jk-zeichen { width: 88px; height: 88px; flex: none; filter: drop-shadow(0 6px 14px rgba(124,77,255,.35)); }
+.jk-visitenkarte:hover .jk-zeichen { animation: kMuenze 1.6s ease-in-out 1; }
 .jk-vk-text { border-left: 2px solid #6f8a35; padding-left: 1.3rem; }
 .jk-vk-name { font-size: 1.15rem; font-weight: 600; color: var(--text); }
 .jk-vk-firma { font-weight: 600; color: #6f8a35; margin-top: .1rem; letter-spacing: .02em; }
