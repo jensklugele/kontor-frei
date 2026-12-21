@@ -17,8 +17,9 @@ Kostenlos · Open Source (Apache-2.0) · Windows, macOS, Linux · Daten bleiben 
 ## Die Geschichte dahinter
 
 Ich bin Hausmeister in Leipzig, kein Programmierer. Rechnungen habe ich früher abends am Schreibtisch
-geschrieben, wenn ich eigentlich Feierabend hätte. Zettel lagen wochenlang im Auto. Also habe ich mir
-mit KI-Unterstützung mein eigenes Rechnungsprogramm entwickelt, genau so, wie ich es im Alltag brauche.
+geschrieben, wenn ich eigentlich Feierabend hätte. Zettel lagen wochenlang im Auto. Also habe ich
+beschrieben, wie mein Rechnungsprogramm sein muss, und Claude von Anthropic hat den Code geschrieben.
+Ich bin die Kreativabteilung, die KI ist die Programmierabteilung.
 
 Heute schreibe ich jede Rechnung meines Betriebs mit Kontor. Über 70 echte Rechnungen sind schon
 festgeschrieben und verschickt. Das Schönste: Ich sage im Auto, was ich gemacht habe, und wenn ich zu
