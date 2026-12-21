@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="bilder/banner.png" alt="Kontor Banner" width="100%">
+<img src="bilder/banner.svg" alt="Kontor · JK Soft" width="100%">
 
 # Kontor
 

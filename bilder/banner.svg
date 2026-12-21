@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-label="Jens Kutzscher · JK Soft · Ideen aus dem Handwerk, Leipzig. Hausmeister mit Ideen. Den Code schreibt die KI.">
+<defs>
+  <radialGradient id="bg" cx="0.16" cy="0" r="1.1">
+    <stop offset="0" stop-color="#3d1f78"/><stop offset="0.45" stop-color="#1c1236"/><stop offset="1" stop-color="#0c0816"/>
+  </radialGradient>
+  <linearGradient id="linie" x1="0" x2="1"><stop offset="0" stop-color="#7c4dff"/><stop offset="0.6" stop-color="#b69cff"/><stop offset="1" stop-color="#f2c94c"/></linearGradient>
+  <linearGradient id="kg" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset=".45" stop-color="#7c3aed"/><stop offset="1" stop-color="#2e1065"/></linearGradient>
+  <radialGradient id="kl" cx=".28" cy=".22" r=".75"><stop offset="0" stop-color="#f3e8ff" stop-opacity=".55"/><stop offset="1" stop-color="#f3e8ff" stop-opacity="0"/></radialGradient>
+  <linearGradient id="kh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".32"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="28" y1="26" x2="50" y2="44"><stop offset="0" stop-color="#ffeaa8"/><stop offset="1" stop-color="#e0a521"/></linearGradient>
+  <radialGradient id="glow"><stop offset="0" stop-color="#7c4dff" stop-opacity=".55"/><stop offset="1" stop-color="#7c4dff" stop-opacity="0"/></radialGradient>
+  <style>
+    .muenze{transform-box:fill-box;transform-origin:center;animation:dreh 7s ease-in-out infinite}
+    @keyframes dreh{0%,55%{transform:scaleX(1)}66%{transform:scaleX(0.04)}77%{transform:scaleX(-1)}88%{transform:scaleX(0.04)}100%{transform:scaleX(1)}}
+    .glow{transform-box:fill-box;transform-origin:center;animation:puls 7s ease-in-out infinite}
+    @keyframes puls{0%,50%{opacity:.55}75%{opacity:1}100%{opacity:.55}}
+    .t{font-family:Inter,"Segoe UI",Helvetica,Arial,sans-serif}
+    @media (prefers-reduced-motion:reduce){.muenze,.glow{animation:none}}
+  </style>
+</defs>
+<rect width="1280" height="320" fill="url(#bg)"/>
+<circle cx="1210" cy="-20" r="230" fill="none" stroke="#ffffff" stroke-opacity=".06" stroke-width="2"/>
+<circle cx="1210" cy="-20" r="300" fill="none" stroke="#ffffff" stroke-opacity=".035" stroke-width="2"/>
+<circle class="glow" cx="170" cy="160" r="130" fill="url(#glow)"/>
+<g class="muenze">
+  <svg x="80" y="70" width="180" height="180" viewBox="-4 -4 72 72">
+    <rect x="2" y="2" width="60" height="60" rx="14" fill="#0b0a0d"/>
+    <rect x="3.2" y="3.2" width="57.6" height="57.6" rx="13" fill="url(#kg)"/>
+    <rect x="3.2" y="3.2" width="57.6" height="57.6" rx="13" fill="url(#kl)"/>
+    <path d="M16.2 3.2h31.6a13 13 0 0 1 13 13v7.4C48 29.6 26 29.6 3.2 24.6v-8.4a13 13 0 0 1 13-13z" fill="url(#kh)"/>
+    <g fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 15v34"/><path d="M43 15.5 20 35"/></g>
+    <path d="M28 28l9 15 12.5-18" fill="none" stroke="url(#gold)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+</g>
+<text class="t" x="310" y="142" font-size="62" font-weight="700" fill="#f4efff" letter-spacing="-1">Jens Kutzscher</text>
+<text class="t" x="313" y="182" font-size="17" font-weight="600" fill="#b69cff" letter-spacing="3.6">JK SOFT · IDEEN AUS DEM HANDWERK · LEIPZIG</text>
+<text class="t" x="312" y="232" font-size="24" fill="#ddd3f5">Hausmeister mit Ideen. <tspan fill="#f2c94c" font-weight="600">Den Code schreibt die KI.</tspan></text>
+<rect y="315" width="1280" height="5" fill="url(#linie)"/>
+</svg>
