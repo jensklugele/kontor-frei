@@ -1,16 +1,16 @@
 <div align="center">
 
-<img src="bilder/banner.svg" alt="Kontor · JK Soft" width="100%">
+<img src="bilder/banner.svg" alt="Kontor. Das Rechnungsprogramm, das mitkommt." width="100%">
 
 # Kontor
 
 **Das Rechnungsprogramm, das mitkommt.**
 
-Rechnung diktiert, bevor der Motor aus ist.
-
-Kostenlos · Open Source (Apache-2.0) · Windows, macOS, Linux · Daten bleiben bei dir
+Rechnung diktiert, bevor der Motor aus ist.<br><sub>Kostenlos · Open Source (Apache-2.0) · Windows, macOS, Linux · Daten bleiben bei dir</sub>
 
 </div>
+
+<p align="center"><a href="https://github.com/jensklugele/jensklugele">Startseite</a> · <b>Kontor</b> · <a href="https://github.com/jensklugele/postkontor">Postkontor</a> · <a href="https://github.com/jensklugele/uebergabe-app">Übergabekontor</a> · <a href="https://github.com/jensklugele/hausmeister-hero">Hausmeister Hero</a></p>
 
 ---
 
@@ -25,6 +25,8 @@ Heute schreibe ich jede Rechnung meines Betriebs mit Kontor. Über 70 echte Rech
 festgeschrieben und verschickt. Das Schönste: Ich sage im Auto, was ich gemacht habe, und wenn ich zu
 Hause bin, liegt der Rechnungsentwurf schon fertig da. Prüfen, festschreiben, senden. Fertig.
 
+<img src="bilder/dos-kontor.svg" alt="Grüner DOS-Bildschirm: Rechnung im Auto diktiert, Entwurf liegt bereit, Zettel im Auto nicht gefunden" width="100%">
+
 Dieses Archiv ist die **freie Fassung**: der komplette Programmcode, aber ohne meine Firmen- und
 Kundendaten. Kontor startet leer, oder mit erfundenen Beispieldaten zum Ausprobieren.
 
@@ -34,14 +36,14 @@ Kundendaten. Kontor startet leer, oder mit erfundenen Beispieldaten zum Ausprobi
 
 | | |
 |---|---|
-| 🎙️ **Rechnung per Sprache** | Unterwegs diktieren, der Entwurf liegt Sekunden später in Kontor (mit eigenem Server). |
-| 🧾 **E-Rechnung inklusive** | ZUGFeRD/Factur-X und XRechnung nach EN 16931, GiroCode zum Bezahlen. Pflicht ab 2025 erfüllt, ohne Aufpreis. |
-| 🔒 **GoBD-fest** | Festgeschrieben heißt fest. Lückenloses Protokoll, Korrektur nur über Storno. Die Regeln stecken in der Datenbank. |
-| 🏠 **Deine Daten bleiben bei dir** | Lokal auf dem Rechner oder auf deinem eigenen Server. Kein Abo, keine Cloud-Pflicht. |
-| ✈️ **Läuft auch ohne Internet** | Lokale Kopie der Daten, Entwürfe offline schreiben, Abgleich sobald das Netz wieder da ist. Rechnungsnummern nur mit Netz, nie doppelt. |
-| 📊 **Alles im Blick** | Erwartete Zahlungseingänge, Mahnwesen mit Rechtsrahmen, Kontoauszug-Abgleich, Auswertung, Zeitkonto. |
-| 👔 **Für den Steuerberater** | Monats- und Jahrespakete, DATEV-Buchungsstapel, Jahresabschluss mit Sperre zum Stichtag. |
-| 💜 **Jensi hilft** | Die lila Kugel unten rechts erklärt jeden Schritt und zeigt Rundgänge (Taste F1). |
+| **Rechnung per Sprache** | Unterwegs diktieren, der Entwurf liegt Sekunden später in Kontor (mit eigenem Server). |
+| **E-Rechnung inklusive** | ZUGFeRD/Factur-X und XRechnung nach EN 16931, GiroCode zum Bezahlen. Pflicht ab 2025 erfüllt, ohne Aufpreis. |
+| **GoBD-fest** | Festgeschrieben heißt fest. Lückenloses Protokoll, Korrektur nur über Storno. Die Regeln stecken in der Datenbank. |
+| **Deine Daten bleiben bei dir** | Lokal auf dem Rechner oder auf deinem eigenen Server. Kein Abo, keine Cloud-Pflicht. |
+| **Läuft auch ohne Internet** | Lokale Kopie der Daten, Entwürfe offline schreiben, Abgleich sobald das Netz wieder da ist. Rechnungsnummern nur mit Netz, nie doppelt. |
+| **Alles im Blick** | Erwartete Zahlungseingänge, Mahnwesen mit Rechtsrahmen, Kontoauszug-Abgleich, Auswertung, Zeitkonto. |
+| **Für den Steuerberater** | Monats- und Jahrespakete, DATEV-Buchungsstapel, Jahresabschluss mit Sperre zum Stichtag. |
+| **Jensi hilft** | Die lila Kugel unten rechts erklärt jeden Schritt und zeigt Rundgänge (Taste F1). |
 
 ## So sieht es aus
 
@@ -148,4 +150,13 @@ Schritt für Schritt in [`docs/ANLEITUNG-SERVER-EINBINDEN.md`](docs/ANLEITUNG-SE
 Apache-2.0, siehe [LICENSE](LICENSE) und [NOTICE](NOTICE).
 Kontor wird nicht verkauft. Es darf genutzt und weiterentwickelt werden, solange die Herkunft erkennbar bleibt.
 
-<p align="center"><sub>JK Soft · Jens Kutzscher · Leipzig · mit Liebe zum Handwerk entwickelt</sub></p>
+## Das Kontor-Universum
+
+| | |
+|---|---|
+| [**Startseite**](https://github.com/jensklugele/jensklugele) | Wer dahintersteckt, und wie alles zusammenhängt |
+| [**Postkontor**](https://github.com/jensklugele/postkontor) | E-Mail mit einer KI im eigenen Rechner |
+| [**Übergabekontor**](https://github.com/jensklugele/uebergabe-app) | Wohnungen und Zimmer übergeben, mit Fotos und Unterschrift |
+| [**Hausmeister Hero**](https://github.com/jensklugele/hausmeister-hero) | Das Spiel zum Feierabend |
+
+<p align="center"><sub>JK Soft · Jens Kutzscher · Leipzig<br>Ideen aus dem Handwerk, Code aus der KI, Daten in der eigenen Hand.</sub></p>
