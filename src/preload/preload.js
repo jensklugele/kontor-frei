@@ -8,6 +8,7 @@ const melde = ok => { for (const f of HOERER) { try { f(AKTIV, ok); } catch (e) 
 const dbRufe = (k, ...a) => { AKTIV++; melde(null); return ipcRenderer.invoke(k, ...a).then(r => { AKTIV--; melde(true); return r; }, e => { AKTIV--; melde(false); throw e; }); };
 contextBridge.exposeInMainWorld('kontor', Object.freeze({
   /* Rechtsklick-Menü → Formatierung des markierten Texts (nur Positionen) */
+  beiZeigen: fn => { if (typeof fn === 'function') ipcRenderer.on('kontor:zeigen', (_e, bereich) => fn(String(bereich || ''))); },
   beiFormat: fn => { if (typeof fn === 'function') ipcRenderer.on('kontor:format', (_e, art, wert) => fn(String(art), wert == null ? null : String(wert))); },
   beiDatenbank: fn => { if (typeof fn === 'function' && HOERER.length < 4) HOERER.push(fn); },
   info: () => rufe('kontor:info'),

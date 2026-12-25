@@ -249,3 +249,10 @@ label.knopf.aus { opacity: .5; pointer-events: none; }
 .matrix-ebene.sammelt .matrix-karte { opacity: 0; transform: scale(.9); }
 .matrix-ebene.erfolg .matrix-karte { opacity: 1; transform: scale(1); background: rgba(13, 6, 20, .55); box-shadow: 0 0 60px rgba(233, 213, 255, .55); }
 .matrix-ebene.erfolg .matrix-titel { color: #fff; text-shadow: 0 0 18px rgba(233, 213, 255, .9); }
+
+/* ---------- Finger statt Maus: Tippflächen mindestens 44 px (mit der Maus bleibt alles wie es ist) ---------- */
+@media (pointer: coarse) {
+  .knopf, .knopf.klein, .md-form .knopf, .md-form input { min-height: 44px; }
+  .brotkrumen .heim, .kopf-knopf, .haus-knopf { min-height: 44px; }
+  .jensi-x, .md-stern, .re-los, .film-zu { min-width: 44px; min-height: 44px; }
+}

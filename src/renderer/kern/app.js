@@ -1,4 +1,5 @@
 // Kontor – Oberfläche: Menü, Wechsel zwischen den Bereichen, Versionsanzeige.
+import { macAnbringen } from './mac.js';
 import BEREICHE from '../bereiche/liste.js';
 import { jensiAnbringen } from '../bereiche/jensi/index.js';
 import { erststartWennNoetig } from './erststart.js';
@@ -139,6 +140,7 @@ async function start() {
   menueAufbauen();
   kopfzeileAnbringen();
   navigationAnbringen();
+  macAnbringen();
   import('./medien.js').then(m => m.medienAnbringen()).catch(() => {});
   import('./spickzettel.js').then(m => m.spickzettelAnbringen()).catch(() => {});
   import('./privat.js').then(m => m.privatsphaereStarten()).catch(() => {});

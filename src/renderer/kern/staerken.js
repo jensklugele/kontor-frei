@@ -11,14 +11,14 @@ export const SLOGANS = [
 ];
 export const STAERKEN = [
   { t: 'Rechnung per Sprache', x: 'Unterwegs ins Auto sprechen – der Entwurf liegt Sekunden später in Kontor.', h: 'mit Kontor-Server', s: 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3' },
-  { t: 'In einer Minute zur Rechnung', x: 'Konditionen per Klick, Produkte, Kunden mit Objekten, Schnellsuche mit Strg+K.', s: 'M13 2L4 14h7l-1 8 9-12h-7z' },
+  { t: 'In einer Minute zur Rechnung', x: 'Konditionen per Klick, Produkte, Kunden mit Objekten, Schnellsuche per Tastenkürzel.', s: 'M13 2L4 14h7l-1 8 9-12h-7z' },
   { t: 'E-Rechnung inklusive', x: 'ZUGFeRD und XRechnung nach EN 16931, GiroCode zum Bezahlen – ohne Aufpreis.', s: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13l2 2 4-4' },
   { t: 'GoBD-fest', x: 'Festgeschrieben heißt fest. Lückenloses Protokoll, Nummern erst beim Festschreiben, Korrektur nur per Storno.', s: 'M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6zM9 12l2 2 4-4' },
   { t: 'Deine Daten bleiben bei dir', x: 'Lokal oder auf deinem eigenen Server. Kein Abo, keine Cloud-Pflicht.', s: 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4' },
   { t: 'Monatsblick', x: 'Rechts immer dabei: Umsatz als Ring, Umsatzsteuer fürs Finanzamt, stärkste Monate, beste Zahler.', ziel: '#st-monatsblick', s: 'M12 3a9 9 0 1 0 9 9h-9z M14 3.3A9 9 0 0 1 20.7 10H14z' },
   { t: 'Medien nebenbei', x: 'YouTube und Podcasts laufen weiter, während du arbeitest – rechts im Monatsblick.', ziel: '#medien|#st-medien', s: 'M3 5h18v12H3zM8 21h8M10 9v4l4-2z' },
   { t: 'Rechner mit Sprechblase', x: '„Zwölf mal 55 plus Mehrwertsteuer“ sagen – Ergebnis direkt in die Rechnung übernehmen.', ziel: '#rechner|#st-rechner', s: 'M6 3h12v18H6zM9 7h6M9 11h1M12 11h1M9 14h1M12 14h1M9 17h1M12 17h1M15 14v3' },
-  { t: 'Nie festhängen', x: 'Esc schließt jedes Fenster, das leuchtende Haus führt zur Startseite, Strg+# zeigt alle Tastenkürzel.', s: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z' },
+  { t: 'Nie festhängen', x: 'Esc schließt jedes Fenster, das leuchtende Haus führt zur Startseite, eine Übersicht zeigt alle Tastenkürzel.', s: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z' },
   { t: 'Alles im Blick', x: 'Mahnungen, Kontoauszug, Steuerberater-Paket mit DATEV, Zeitkonto – die Kontor-Demo zeigt jeden Schritt.', s: 'M3 20h18M6 16V9M11 16V5M16 16v-6M21 16v-3' }
 ];
 const KEY = 'kontor-staerken-gesehen';

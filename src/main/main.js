@@ -209,10 +209,18 @@ function ueberKontor() {
   });
 }
 
+/* Mac-Menü „Einstellungen …“: Bereich in der Oberfläche öffnen (dort gilt die Sperre wie immer) */
+function zeigen(bereich) { if (FENSTER && !FENSTER.isDestroyed()) { FENSTER.show(); FENSTER.webContents.send('kontor:zeigen', bereich); } }
+
 function menue() {
   const mac = process.platform === 'darwin';
   const vorlage = [
-    ...(mac ? [{ role: 'appMenu', label: 'Kontor' }] : []),
+    ...(mac ? [{ label: 'Kontor', submenu: [
+      { label: 'Über Kontor', click: ueberKontor }, { type: 'separator' },
+      { label: 'Einstellungen …', accelerator: 'Cmd+,', click: () => zeigen('einstellungen') }, { type: 'separator' },
+      { role: 'services', label: 'Dienste' }, { type: 'separator' },
+      { role: 'hide', label: 'Kontor ausblenden' }, { role: 'hideOthers', label: 'Andere ausblenden' }, { role: 'unhide', label: 'Alle einblenden' }, { type: 'separator' },
+      { role: 'quit', label: 'Kontor beenden' }] }] : []),
     { label: 'Datei', submenu: [mac ? { role: 'close', label: 'Fenster schließen' } : { role: 'quit', label: 'Beenden' }] },
     { label: 'Bearbeiten', submenu: [
       { role: 'undo', label: 'Rückgängig' }, { role: 'redo', label: 'Wiederholen' }, { type: 'separator' },
@@ -224,7 +232,9 @@ function menue() {
       { type: 'separator' }, { role: 'togglefullscreen', label: 'Vollbild' },
       ...(ENTWICKLUNG ? [{ type: 'separator' }, { role: 'reload', label: 'Neu laden' }, { role: 'toggleDevTools', label: 'Entwicklerwerkzeuge' }] : [])
     ] },
-    { label: 'Hilfe', submenu: [{ label: 'Über Kontor', click: ueberKontor }] }
+    ...(mac ? [{ role: 'windowMenu', label: 'Fenster', submenu: [
+      { role: 'minimize', label: 'Im Dock ablegen' }, { role: 'zoom', label: 'Zoomen' }, { type: 'separator' }, { role: 'front', label: 'Alle nach vorne bringen' }] }] : []),
+    { label: 'Hilfe', ...(mac ? { role: 'help' } : {}), submenu: [{ label: 'Über Kontor', click: ueberKontor }] }
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(vorlage));
 }

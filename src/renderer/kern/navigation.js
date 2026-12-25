@@ -1,5 +1,6 @@
 // Nie festhängen: Escape schließt immer das oberste Fenster, das Haus in der Fensterleiste (über Fenstern unten rechts) führt zur Startseite,
 // und die wichtigsten Wege gehen auch über die Tastatur. Übersicht mit Strg + # (oder Strg + /).
+import { tasten } from './mac.js';
 const HAUS = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>';
 const SCHLIESSEN = '[data-nein], #st-los, .film-zu, [data-a="schliessen"], [data-r="schliessen"], .fenster-zu, [data-zu], .dialog-zu';
 const TEXTE = /^(abbrechen|schließen|zurück|fertig|ok|los geht's|später|überspringen)$/i;
@@ -39,7 +40,7 @@ export function kuerzelZeigen() {
   if (document.querySelector('.kuerzel-ebene')) return;
   const e = document.createElement('div'); e.className = 'ebene kuerzel-ebene';
   e.innerHTML = `<div class="dialog klein" role="dialog" aria-modal="true" aria-labelledby="kz-t"><h2 class="unter" id="kz-t">Tastenkürzel</h2>
-    <dl class="kuerzel-liste">${kuerzelListe.map(([k, t]) => `<dt>${k.split(' ').map(x => /^[+…/]$/.test(x) ? x : `<kbd>${x}</kbd>`).join(' ')}</dt><dd>${t}</dd>`).join('')}</dl>
+    <dl class="kuerzel-liste">${kuerzelListe.map(([k, t]) => [tasten(k), t]).map(([k, t]) => `<dt>${k.split(' ').map(x => /^[+…/]$/.test(x) ? x : `<kbd>${x}</kbd>`).join(' ')}</dt><dd>${t}</dd>`).join('')}</dl>
     <div class="knoepfe"><button type="button" class="knopf haupt" data-nein>Schließen</button></div></div>`;
   const vorher = document.activeElement;
   e.querySelector('[data-nein]').onclick = () => { e.remove(); hausStand(); if (vorher && vorher.focus) vorher.focus(); };
@@ -65,7 +66,7 @@ export function navigationAnbringen() {
       const f = document.activeElement; if (f && f.matches && f.matches('input, textarea, select') && !f.closest('.rechner')) f.blur();
       return;
     }
-    if (ev.altKey && ev.key === 'Home') { ev.preventDefault(); nachHause(); return; }
+    if ((ev.altKey && ev.key === 'Home') || (ev.metaKey && ev.shiftKey && ev.key.toLowerCase() === 'h')) { ev.preventDefault(); nachHause(); return; }
     if ((ev.ctrlKey || ev.metaKey) && (ev.key === '#' || ev.key === '/')) { ev.preventDefault(); kuerzelZeigen(); return; }
     if (ev.altKey && !ev.ctrlKey && !ev.metaKey && /^[1-9]$/.test(ev.key)) {
       const links = [...document.querySelectorAll('#menue a[href^="#"]')]; const a = links[Number(ev.key) - 1];
