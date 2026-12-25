@@ -1,0 +1,152 @@
+<div align="center">
+
+<img src="bilder/banner-en.svg" alt="Kontor. The invoicing app that comes along." width="100%">
+
+# Kontor
+
+**The invoicing app that comes along.**
+
+Invoice dictated before the engine is off.<br><sub>Free · open source (Apache-2.0) · Windows, macOS, Linux · your data stays with you · made for Germany, user interface in German</sub>
+
+</div>
+
+<p align="center"><a href="README.md">Deutsch</a> · <b>English</b></p>
+
+<p align="center"><a href="https://github.com/jensklugele/jensklugele/blob/main/README.en.md">Home</a> · <b>Kontor</b> · <a href="https://github.com/jensklugele/postkontor/blob/main/README.en.md">Postkontor</a> · <a href="https://github.com/jensklugele/uebergabe-app/blob/main/README.en.md">Übergabekontor</a> · <a href="https://github.com/jensklugele/hausmeister-hero/blob/main/README.en.md">Hausmeister Hero</a></p>
+
+---
+
+## The story behind it
+
+I am a caretaker in Leipzig, Germany, not a programmer. I used to write my invoices at my desk in the evening, when I should have been off work. Paper notes lay around in the van for weeks. So I described what my invoicing app had to be like, and Claude by Anthropic wrote the code. I am the creative department, the AI is the programming department.
+
+Today I write every invoice of my business with Kontor. More than 70 real invoices have been locked and sent. The best part: I say what I did while I am still in the van, and by the time I get home the draft is waiting. Check, lock, send. Done.
+
+By the way, "Kontor" is an old German word for a merchant's office. Think wooden desks, ink and very tidy ledgers.
+
+<img src="bilder/dos-kontor-en.svg" alt="Green DOS screen: invoice dictated in the van, draft ready, paper notes not found" width="100%">
+
+This repository is the **free edition**: the complete source code, but without my company and customer data. Kontor starts empty, or with made-up sample data to play with.
+
+<p align="center"><img src="bilder/das-kann-kontor.png" alt="Welcome screen: what Kontor can do" width="80%"></p>
+
+## What Kontor can do
+
+| | |
+|---|---|
+| **Invoices by voice** | Dictate on the road, and seconds later the draft is in Kontor (needs your own server). |
+| **E-invoicing included** | ZUGFeRD/Factur-X and XRechnung according to EN 16931, plus a GiroCode for payment. Covers the German e-invoicing rules in force since 2025, at no extra charge. |
+| **Built for GoBD** | GoBD is the German rulebook for digital bookkeeping. Locked means locked: a gapless log, corrections only by cancellation invoice. The rules live in the database itself. |
+| **Your data stays with you** | On your own computer or on your own server. No subscription, no mandatory cloud. |
+| **Works offline** | Local copy of your data, write drafts without a connection, sync when you are back online. Invoice numbers are only assigned online, never twice. |
+| **Everything at a glance** | Expected payments, reminders with the legal background explained, bank statement matching, reports, time tracking. |
+| **For the tax adviser** | Monthly and yearly packages, DATEV export, year-end closing with a lock on the cut-off date. |
+| **Jensi helps** | The purple orb at the bottom right explains every step and gives guided tours (F1). |
+
+## What it looks like
+
+<p align="center"><img src="bilder/kontor-aktuell.jpg" alt="Kontor 3.2 home screen, dark view" width="100%"></p>
+
+<p align="center"><img src="bilder/kontor-musik.jpg" alt="Kontor with its media window playing music from YouTube" width="100%"><br><sub>Relaxed music from YouTube while you write invoices. The amounts are blurred.</sub></p>
+
+<p align="center"><img src="bilder/kontor-startseite.jpg" alt="Home screen" width="90%"></p>
+
+<table>
+<tr>
+<td width="50%"><img src="bilder/cockpit.png" alt="Home screen with clock, working hours and tasks"><br><sub>Home: open receivables, working hours, things to do</sub></td>
+<td width="50%"><img src="bilder/dunkel-start.png" alt="Dark view"><br><sub>Dark view with expected payments</sub></td>
+</tr>
+<tr>
+<td><img src="bilder/editor-netto-brutto.png" alt="Invoice editor"><br><sub>Writing an invoice: net and gross in different colours, rates with one click</sub></td>
+<td><img src="bilder/rechnungen-liste.png" alt="Invoice list"><br><sub>All invoices with search and status</sub></td>
+</tr>
+<tr>
+<td><img src="bilder/auswertung.png" alt="Reports"><br><sub>Reports: revenue, best customers, types of work</sub></td>
+<td><img src="bilder/mahnungen.png" alt="Payment reminders"><br><sub>Payment reminders with the legal background explained</sub></td>
+</tr>
+</table>
+
+<p align="center"><img src="bilder/kontor-tag.jpg" alt="Kontor in everyday use" width="90%"></p>
+
+<sub>All names and amounts in the pictures are made up.</sub>
+
+## Try it
+
+You need [Node.js](https://nodejs.org) 20 or newer.
+
+```
+git clone https://github.com/jensklugele/kontor-frei
+cd kontor-frei
+npm install
+npm start
+```
+
+On first start you create a login and a company profile. If you just want to look around, pick the sample data ("Beispieldaten"). Build a Windows installer with `npm run installer:win`. There is a detailed user guide in German: [`docs/WEITERGABE-ANLEITUNG.md`](docs/WEITERGABE-ANLEITUNG.md).
+
+## Join in
+
+Kontor is meant to live on and get better, with the help of others. Every idea is welcome: report bugs under **Issues**, send improvements as a **pull request**. These would be especially exciting:
+
+- translations, starting with an English user interface
+- templates for more trades (electrical, plumbing, landscaping)
+- a bank connection via FinTS/HBCI instead of statement files
+- polish for the Mac and code signing
+
+How the program is built inside is described in [`docs/AUFBAU.md`](docs/AUFBAU.md), with a diagram and in plain German.
+
+## Structure
+
+    src/main/        main process: windows, menus, security, updates, vault, lock
+      daten/         ONE data interface, below it lokal.js (PGlite) and server.js (your own server)
+      mail/          sending mail via SMTP in local mode
+    src/preload/     bridge between interface and main process, named functions only
+    src/renderer/    user interface
+      kern/          start, navigation, Jensi, media, calculator, demo mode, sample data
+      bereiche/      one folder per menu item (invoices, contacts, products, reports …)
+      styles/        farben.css (all colours in one place), grundlagen.css, rahmen.css
+    src/shared/      shared parts, including the attribution
+    db/migrations/   numbered database changes, see db/migrations/LIESMICH.md
+    docs/            guides, agreements, open points (German)
+    tests/           automated tests (node --test)
+    build/           program icons and installer settings
+
+## Commands
+
+    npm install          fetch the tools (once)
+    npm start            build the interface and start the program
+    npm test             run all tests
+    npm run paket:win    build the Windows program folder
+
+## Updates
+
+The installed base program never changes on its own. News arrives as a signed package (`.kontorupdate`, Ed25519) and is fully checked before it is applied, both the signature and every single file. If you run several computers, put an update on your own server; the computers find it at startup and install it after one click. Create your own signing key with `node tools/update-bauen.cjs`. It never belongs in this repository.
+
+## Data source
+
+Two modes, switchable under Sicherung → Datenquelle (backup → data source):
+
+- **Local, on this computer.** PGlite in the program's data folder, works without internet.
+- **With your own server.** PostgreSQL 15 or newer, so several computers see the same invoices.
+
+Step by step, in German: [`docs/ANLEITUNG-SERVER-EINBINDEN.md`](docs/ANLEITUNG-SERVER-EINBINDEN.md).
+
+## House rules for this repository
+
+- No keys, tokens, credentials or customer data. The update key stays outside.
+- The attribution "JK Soft · Jens Kutzscher" stays in the program, NOTICE and installer.
+- Before you change something, pull the latest version, and push yours afterwards.
+
+## License
+
+Apache-2.0, see [LICENSE](LICENSE) and [NOTICE](NOTICE). Kontor is not for sale. You may use it and develop it further as long as its origin remains visible.
+
+## The Kontor universe
+
+| | |
+|---|---|
+| [**Home**](https://github.com/jensklugele/jensklugele/blob/main/README.en.md) | Who is behind this and how it all fits together |
+| [**Postkontor**](https://github.com/jensklugele/postkontor/blob/main/README.en.md) | E-mail with an AI on your own computer |
+| [**Übergabekontor**](https://github.com/jensklugele/uebergabe-app/blob/main/README.en.md) | Handing over flats and rooms, with photos and signatures |
+| [**Hausmeister Hero**](https://github.com/jensklugele/hausmeister-hero/blob/main/README.en.md) | The game for after hours |
+
+<p align="center"><sub>JK Soft · Jens Kutzscher · Leipzig, Germany<br>Ideas from the trades, code from the AI, data in your own hands.</sub></p>

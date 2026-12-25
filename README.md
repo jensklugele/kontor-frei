@@ -10,6 +10,8 @@ Rechnung diktiert, bevor der Motor aus ist.<br><sub>Kostenlos · Open Source (Ap
 
 </div>
 
+<p align="center"><b>Deutsch</b> · <a href="README.en.md">English</a></p>
+
 <p align="center"><a href="https://github.com/jensklugele/jensklugele">Startseite</a> · <b>Kontor</b> · <a href="https://github.com/jensklugele/postkontor">Postkontor</a> · <a href="https://github.com/jensklugele/uebergabe-app">Übergabekontor</a> · <a href="https://github.com/jensklugele/hausmeister-hero">Hausmeister Hero</a></p>
 
 ---
