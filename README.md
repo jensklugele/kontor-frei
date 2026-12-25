@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="bilder/banner.svg" alt="Kontor. Das Rechnungsprogramm, das mitkommt." width="100%">
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="bilder/ruhig/banner.svg"><img src="bilder/banner.svg" alt="Kontor. Das Rechnungsprogramm, das mitkommt." width="100%"></picture>
 
 # Kontor
 
@@ -27,7 +27,7 @@ Heute schreibe ich jede Rechnung meines Betriebs mit Kontor. Über 70 echte Rech
 festgeschrieben und verschickt. Das Schönste: Ich sage im Auto, was ich gemacht habe, und wenn ich zu
 Hause bin, liegt der Rechnungsentwurf schon fertig da. Prüfen, festschreiben, senden. Fertig.
 
-<img src="bilder/dos-kontor.svg" alt="Grüner DOS-Bildschirm: Rechnung im Auto diktiert, Entwurf liegt bereit, Zettel im Auto nicht gefunden" width="100%">
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="bilder/ruhig/dos-kontor.svg"><img src="bilder/dos-kontor.svg" alt="Grüner DOS-Bildschirm: Rechnung im Auto diktiert, Entwurf liegt bereit, Zettel im Auto nicht gefunden" width="100%"></picture>
 
 Dieses Archiv ist die **freie Fassung**: der komplette Programmcode, aber ohne meine Firmen- und
 Kundendaten. Kontor startet leer, oder mit erfundenen Beispieldaten zum Ausprobieren.

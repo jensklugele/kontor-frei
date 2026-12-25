@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="bilder/banner-en.svg" alt="Kontor. The invoicing app that comes along." width="100%">
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="bilder/ruhig/banner-en.svg"><img src="bilder/banner-en.svg" alt="Kontor. The invoicing app that comes along." width="100%"></picture>
 
 # Kontor
 
@@ -24,7 +24,7 @@ Today I write every invoice of my business with Kontor. More than 70 real invoic
 
 By the way, "Kontor" is an old German word for a merchant's office. Think wooden desks, ink and very tidy ledgers.
 
-<img src="bilder/dos-kontor-en.svg" alt="Green DOS screen: invoice dictated in the van, draft ready, paper notes not found" width="100%">
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="bilder/ruhig/dos-kontor-en.svg"><img src="bilder/dos-kontor-en.svg" alt="Green DOS screen: invoice dictated in the van, draft ready, paper notes not found" width="100%"></picture>
 
 This repository is the **free edition**: the complete source code, but without my company and customer data. Kontor starts empty, or with made-up sample data to play with.
 
