@@ -41,10 +41,23 @@ This repository is the **free edition**: the complete source code, but without m
 | **Works offline** | Local copy of your data, write drafts without a connection, sync when you are back online. Invoice numbers are only assigned online, never twice. |
 | **Everything at a glance** | Expected payments, reminders with the legal background explained, bank statement matching, reports, time tracking. |
 | **Net or gross, never mixed up** | One switch at the top: net is green, gross is yellow. The other field is calculated for you and locked. And in gross view Kontor tells you how much the tax office takes. |
-| **Customer accounts with a 3D map** | One account per building: client, property manager, contract, income, invoices and open points. The map ships with the program and needs no internet. Leipzig and Taucha are included. |
+| **Customer accounts with a 3D map** | One account per building: client, property manager, contract, income, invoices and open points. The map ships with the program and needs no internet. Leipzig and Taucha are included. [In detail](docs/KUNDENKONTO.en.md) |
 | **File archive** | Ready-made packages per month and year, documents in number order, cancellation and replacement invoice as a traceable chain. |
 | **For the tax adviser** | Monthly and yearly packages, DATEV export, year-end closing with a lock on the cut-off date. |
 | **Jensi helps** | The purple orb at the bottom right explains every step and gives guided tours (F1). |
+
+## New: customer accounts
+
+Every building now has its own account: customer, property manager, contract, services, income and all invoices in one place.
+Buildings come from your contacts and yearly invoices, and you read in the contracts as a folder. The map shows where everything
+is: click a point, the map flies there, the building lights up, and one more click opens the account. The map ships with the
+program and needs no internet.
+
+<p align="center"><img src="bilder/kundenkonto-3d.jpg" alt="3D map in the customer account: the selected building is brightly lit, next to it a panel with price and a button to the account" width="100%"></p>
+
+<p align="center"><img src="bilder/kundenkonto-haus.jpg" alt="Account of a building with income, services, contract, map and customer" width="100%"><br><sub>The account of a building. All pictures show made-up sample data, map © OpenStreetMap contributors</sub></p>
+
+**[Customer accounts explained in detail, with every view, step by step](docs/KUNDENKONTO.en.md)**
 
 ## What it looks like
 

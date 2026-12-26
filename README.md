@@ -45,10 +45,23 @@ Kundendaten. Kontor startet leer, oder mit erfundenen Beispieldaten zum Ausprobi
 | **Läuft auch ohne Internet** | Lokale Kopie der Daten, Entwürfe offline schreiben, Abgleich sobald das Netz wieder da ist. Rechnungsnummern nur mit Netz, nie doppelt. |
 | **Alles im Blick** | Erwartete Zahlungseingänge, Mahnwesen mit Rechtsrahmen, Kontoauszug-Abgleich, Auswertung, Zeitkonto. |
 | **Netto oder Brutto, nie verwechselt** | Ein Schalter oben: Netto grün, Brutto gelb. Das andere Feld rechnet mit und ist gesperrt. Und bei Brutto sagt Kontor, wo das Finanzamt die Hand aufhält. |
-| **Kundenkonto mit 3D-Karte** | Je Haus ein Konto: Kunde, Verwaltung, Vertrag, Einnahmen, Rechnungen und offene Punkte. Die Karte steckt im Programm und braucht kein Internet. Mitgeliefert ist Leipzig mit Taucha. |
+| **Kundenkonto mit 3D-Karte** | Je Haus ein Konto: Kunde, Verwaltung, Vertrag, Einnahmen, Rechnungen und offene Punkte. Die Karte steckt im Programm und braucht kein Internet. Mitgeliefert ist Leipzig mit Taucha. [Genau erklärt](docs/KUNDENKONTO.md) |
 | **Dateiarchiv** | Fertige Pakete je Monat und Jahr, Belege in Nummernfolge, Storno und neue Rechnung als nachvollziehbare Kette. |
 | **Für den Steuerberater** | Monats- und Jahrespakete, DATEV-Buchungsstapel, Jahresabschluss mit Sperre zum Stichtag. |
 | **Jensi hilft** | Die lila Kugel unten rechts erklärt jeden Schritt und zeigt Rundgänge (Taste F1). |
+
+## Neu: das Kundenkonto
+
+Jedes Haus hat jetzt ein eigenes Konto: Kunde, Verwaltung, Vertrag, Leistungen, Einnahmen und alle Rechnungen an einer Stelle.
+Die Häuser kommen aus deinen Kontakten und Jahresrechnungen, die Verträge liest du als Ordner ein. Auf der Karte siehst du,
+wo alles steht: Punkt anklicken, die Karte fliegt hin, das Haus leuchtet auf, und mit einem Klick bist du im Konto.
+Die Karte steckt im Programm und braucht kein Internet.
+
+<p align="center"><img src="bilder/kundenkonto-3d.jpg" alt="3D-Karte im Kundenkonto: das gewählte Haus leuchtet hell, daneben eine Tafel mit Preis und Knopf zum Konto" width="100%"></p>
+
+<p align="center"><img src="bilder/kundenkonto-haus.jpg" alt="Konto eines Hauses mit Einnahmen, Leistungen, Vertrag, Karte und Kunde" width="100%"><br><sub>Das Konto eines Hauses. Alle Bilder mit erfundenen Beispieldaten, Karte © OpenStreetMap-Mitwirkende</sub></p>
+
+**[Kundenkonto genau erklärt, mit allen Ansichten und Schritt für Schritt](docs/KUNDENKONTO.md)**
 
 ## So sieht es aus
 
@@ -60,8 +73,6 @@ Menü, rechte Leiste und die obere Zeile mit dem Häuschen stehen fest, nur die 
 gerade darin ist. Spricht Kontor mit dem Server, ziehen feine Lichtfäden durchs Banner. Die Suche oben findet Kunden, Rechnungen und Objekte, eine Kundennummer steht immer ganz oben.
 
 <p align="center"><img src="bilder/horizont-start.jpg" alt="Kontor mit der Oberfläche Horizont, Startseite" width="100%"></p>
-
-<p align="center"><img src="bilder/kundenkonto.jpg" alt="Kundenkonto mit Karte von Leipzig, Beispieldaten" width="100%"><br><sub>Kundenkonto mit eigener Karte, hier mit Beispieldaten</sub></p>
 
 <table>
 <tr>
