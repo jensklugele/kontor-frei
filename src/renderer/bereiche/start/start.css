@@ -156,8 +156,8 @@ html.d-ruhig .st-az.laeuft .az-lauf::before, html.d-ruhig .medfeier .siegel { an
   /* Rechte Seitenleiste wie die linke: dunkel, volle Höhe, steht fest. Der Inhalt (und die Kopfzeile) rückt nach links. */
   .st-gitter { grid-template-columns: minmax(0, 1fr); }
   .st-mb-platz { display: contents; }
-  .rahmen:has(.st-monatsblick) main { margin-right: 380px; }
-  .rahmen:has(.st-monatsblick) .fensterleiste { padding-right: 1.2rem; }
+  .rahmen:has(.st-monatsblick:not([hidden])) main { margin-right: 380px; }
+  .rahmen:has(.st-monatsblick:not([hidden])) .fensterleiste { padding-right: 1.2rem; }
   .st-monatsblick { position: fixed; top: 0; right: 0; bottom: 0; width: 380px; max-height: none; margin: 0; z-index: 4; overflow: hidden;
     border: 0; border-left: 1px solid rgba(255,255,255,.07); border-radius: 0; box-shadow: none; padding: 54px 1.3rem 1.2rem;
     background: var(--leiste); color: var(--leiste-text);
@@ -269,10 +269,9 @@ html.d-ruhig .st-az.laeuft .az-lauf::before, html.d-ruhig .medfeier .siegel { an
 @keyframes wbGlanz { 0%, 70% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
 @media (max-width: 1240px) { .wb-knopf { padding: .45rem .7rem; font-size: .86rem; } }
 @media (prefers-reduced-motion: reduce) { .wb-knopf { transition: none; } .wb-knopf.wb-jetzt::after { animation: none; } }
-.ansicht:has(.st-gitter) { transform: none !important; }   /* sonst sitzt der feste Monatsblick beim Einblenden kurz woanders */
-/* Die Seiten-Einblendung (Bewegung + Unschärfe) nur auf den Hauptteil – sonst wäre der feste Monatsblick an die Animation gebunden und hüpft */
-.ansicht.ein > .st-gitter { animation: none; }
-.ansicht.ein .st-haupt { animation: kSeiteRein .5s cubic-bezier(.2,.9,.25,1) both; }
 .st-monatsblick { box-sizing: border-box; }
-@media (min-width: 1480px) { .st-monatsblick { background: var(--leiste); animation: mbRein .5s ease both; } }
-@keyframes mbRein { from { opacity: 0; } to { opacity: 1; } }
+@media (min-width: 1480px) { .st-monatsblick { background: var(--leiste); } }
+/* Suche und Knöpfe oben bleiben beim Seitenwechsel genau an ihrem Platz, auch ohne Monatsblick */
+@media (min-width: 1480px) { .rahmen:not(:has(.st-monatsblick:not([hidden]))) .fensterleiste { padding-right: calc(380px + 1.2rem) !important; } html.horizont .rahmen:not(:has(.st-monatsblick:not([hidden]))) .fensterleiste { padding-right: calc(396px + 1.2rem) !important; } }
+
+.st-monatsblick[hidden] { display: none !important; }

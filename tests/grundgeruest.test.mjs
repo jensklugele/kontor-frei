@@ -39,7 +39,9 @@ test('Jeder Menüpunkt hat ein eigenes Modul', () => {
 
 test('Entwicklungsfassung nutzt eigenen Datenordner', () => {
   assert.match(lies('src/main/main.js'), /Kontor-Entwicklung/);
-  assert.match(JSON.parse(lies('package.json')).version, /-dev/);
+  // Nur eine Version mit „-dev“ nimmt den eigenen Ordner; ausgelieferte Versionen (3.2.x) nutzen „Kontor“
+  assert.match(lies('src/main/main.js'), /ENTWICKLUNG = \/-dev\/\.test\(app\.getVersion\(\)\)/);
+  assert.match(JSON.parse(lies('package.json')).version, /^\d+\.\d+\.\d+(-dev(\.\d+)?)?$/);
 });
 
 test('Keine Serveradressen oder Zugangsschlüssel von Jens im Programmtext', () => {

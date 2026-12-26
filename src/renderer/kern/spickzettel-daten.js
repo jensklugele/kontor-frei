@@ -25,7 +25,7 @@ export function materialAus(text) {
   return m ? Number(m[1].replace(',', '.')) : null;
 }
 
-const q = (sql, werte) => window.kontor.daten.abfrage(sql, werte);
+const q = (sql, werte) => window.kontor.daten.abfrage(sql, werte);   // eigene Tabelle, braucht den Listenspeicher nicht
 const fehltTabelle = e => /spickzettel.*does not exist|relation .*spickzettel/i.test(String((e && e.message) || e));
 export const HINWEIS_FEHLT = 'Die Arbeitsnotizen brauchen die neue Datenbanktabelle. Bitte Kontor einmal mit dem aktuellen Grundprogramm starten.';
 

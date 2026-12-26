@@ -45,6 +45,21 @@ This repository is the **free edition**: the complete source code, but without m
 
 ## What it looks like
 
+**New: the "Horizont" look.** Black and purple, dark glass, one consistent set of panels. A small black hole turns in the slim
+banner. On startup it pulls the Kontor mark in, then the mark travels to the top left corner and stays there. While you work,
+everything stays calm. Color only appears under the mouse.
+
+<p align="center"><img src="bilder/horizont-start.jpg" alt="Kontor with the Horizont look, home screen" width="100%"></p>
+
+<table>
+<tr>
+<td width="50%"><img src="bilder/horizont-rechnungen.jpg" alt="Invoice list in Horizont"><br><sub>Invoices: the monthly overview on the right stays on every page</sub></td>
+<td width="50%"><img src="bilder/horizont-auswertung.jpg" alt="Reports in Horizont"><br><sub>Reports</sub></td>
+</tr>
+</table>
+
+Switch it on under **Einstellungen** (settings), first card **Erscheinungsbild** (appearance), then **Horizont**. The default stays "Klassisch", as in the pictures below.
+
 <p align="center"><img src="bilder/kontor-aktuell.jpg" alt="Kontor 3.2 home screen, dark view" width="100%"></p>
 
 <p align="center"><img src="bilder/kontor-musik.jpg" alt="Kontor with its media window playing music from YouTube" width="100%"><br><sub>Relaxed music from YouTube while you write invoices. The amounts are blurred.</sub></p>

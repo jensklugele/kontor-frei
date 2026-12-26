@@ -29,9 +29,7 @@ nav a[aria-current="page"] { background: linear-gradient(180deg, rgba(124,58,237
   box-shadow: 0 0 14px rgba(124,58,237,.55); animation: atmen 4s ease-in-out infinite; }
 @keyframes atmen { 50% { box-shadow: 0 0 22px rgba(124,58,237,.8); transform: scale(1.04); } }
 main { overflow-y: auto; height: 100vh; outline: none; }
-.ansicht { max-width: 1100px; padding: 2.2rem clamp(1.2rem, 3vw, 3rem) 3rem; opacity: 0; transform: translateY(6px);
-  transition: opacity var(--dauer) var(--kurve), transform var(--dauer) var(--kurve); }
-.ansicht.ein { opacity: 1; transform: none; }
+.ansicht { max-width: 1100px; padding: 2.2rem clamp(1.2rem, 3vw, 3rem) 3rem;  }
 .karte { background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--radius); padding: 1.2rem 1.4rem; margin-bottom: 1rem; box-shadow: var(--schatten); }
 .karte.leer { box-shadow: none; background: transparent; border-style: dashed; }
 .hinweis { font-weight: 600; }

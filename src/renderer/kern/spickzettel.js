@@ -105,7 +105,7 @@ async function rechnungAus(e) {
 const RO = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => lage()) : null; const beobachtet = new WeakSet();
 function unterKundenPlatz() {
   const mb = document.getElementById('st-monatsblick');
-  if (!mb || !mb.isConnected || (location.hash || '#start') !== '#start' || !window.matchMedia('(min-width: 1480px)').matches) return null;
+  if (!mb || !mb.isConnected || mb.hidden || !window.matchMedia('(min-width: 1480px)').matches) return null;
   const bloecke = [...mb.querySelectorAll('.mb-block')]; const kunden = bloecke.find(b => /Beste Kunden/.test(b.textContent || '')) || bloecke[bloecke.length - 1];
   if (!kunden) return null;
   const fuss = mb.querySelector('.mb-fuss'); const anker = fuss && kunden.compareDocumentPosition(fuss) & Node.DOCUMENT_POSITION_FOLLOWING ? fuss : kunden;

@@ -1,7 +1,11 @@
 // Kleine gemeinsame Helfer für alle Bereiche.
+import { abfrage, liste } from './speicher.js';
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const EUR = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' });
 export const fehlertext = e => String((e && e.message) || e).replace(/^Error invoking remote method '[^']+': /, '').replace(/^(Error|error): /, '');
+
+/* Hat der Benutzer gerade etwas gespeichert? (Die stille Tagessicherung zählt nicht.) */
+export const istGespeichert = text => /^(gespeichert|(?!tagessicherung)[\wäöüß-]+ gespeichert)/i.test(String(text || ''));
 
 let zeit;
 export function meldung(text, fehler = false) {
@@ -9,12 +13,14 @@ export function meldung(text, fehler = false) {
   if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; t.setAttribute('role', fehler ? 'alert' : 'status'); document.body.append(t); }
   t.textContent = text; t.classList.toggle('fehler', !!fehler); t.classList.add('sichtbar');
   clearTimeout(zeit); zeit = setTimeout(() => t.classList.remove('sichtbar'), fehler ? 6000 : 3200);
+  if (!fehler && istGespeichert(text)) window.dispatchEvent(new Event('kontor:gespeichert'));   // „Horizont“ zieht dann seine Lichtfäden
 }
 
 /* Datenbank aus Sicht der Oberfläche */
 export const db = {
   status: () => window.kontor.daten.status(),
-  abfrage: (sql, werte) => window.kontor.daten.abfrage(sql, werte)
+  abfrage: (sql, werte) => abfrage(sql, werte),   // immer frisch
+  liste: name => liste(name)                      // ganze Liste zum Anzeigen, siehe kern/speicher.js
 };
 
 /* Rückfrage im Programmstil (statt Browser-Fenster). Liefert true/false. */

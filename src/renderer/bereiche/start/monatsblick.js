@@ -138,6 +138,7 @@ export function monatsblickAnbringen(box, quelle) {
     box.querySelectorAll('[data-mk]').forEach(b => { b.onclick = () => { monat = b.dataset.mk; zeichnen(); }; });
     box.querySelectorAll('[data-art]').forEach(b => { b.onclick = () => { merk('kontor-mb-art', b.dataset.art); zeichnen(); }; });
   };
+  box._zeichnen = zeichnen;
   zeichnen().catch(e => { box.innerHTML = '<h2 class="unter">Monatsblick</h2><p class="hinweiszeile">' + esc(String(e.message || e)) + '</p>'; });
   return quelle.abonnieren(() => zeichnen().catch(() => {}));
 }

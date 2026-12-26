@@ -17,8 +17,8 @@ async function zeigen(el) {
   let liste, kunden;
   try {
     [liste, kunden] = await Promise.all([
-      db.abfrage('select nr, status, art, doc, festgeschrieben_am from rechnung.rechnungen').then(r => r.map(ausZeile)),
-      db.abfrage('select kdnr, doc from rechnung.kunden').then(r => new Map(r.map(z => [String(z.kdnr), z.doc])))]);
+      db.liste('rechnungen').then(r => r.map(ausZeile)),
+      db.liste('kunden').then(r => new Map(r.map(z => [String(z.kdnr), z.doc])))]);
   } catch (e) { el.innerHTML = `<h1>Auswertung</h1><p class="hinweiszeile">${esc(fehlertext(e))}</p>`; return; }
   const J = jahreVon(liste); if (!J.includes(AJ)) AJ = J[0] || '';
   const a = auswerten(liste, kunden, AJ, window.HMS.calc);

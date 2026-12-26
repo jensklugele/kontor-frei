@@ -10,12 +10,32 @@ export function ruhigSetzen(an) {
 }
 document.documentElement.classList.toggle('d-ruhig', ruhig());
 
+/* ---------- Oberfläche: „klassisch“ (Vorgabe) oder „horizont“ ----------
+   Horizont wird nur geladen, wenn es gewählt ist. Klappt es nicht (z. B. keine Grafikkarte), läuft Kontor klassisch weiter. */
+const OBERFLAECHE_KEY = 'kontor-oberflaeche';
+export const oberflaeche = () => { try { return localStorage.getItem(OBERFLAECHE_KEY) === 'horizont' ? 'horizont' : 'klassisch'; } catch (e) { return 'klassisch'; } };
+export const horizontAktiv = () => document.documentElement.classList.contains('horizont');
+export async function oberflaecheSetzen(name) {
+  const an = name === 'horizont';
+  if (an) { const m = await import('./horizont.js'); if (!m.einschalten()) return false; }
+  else if (horizontAktiv()) (await import('./horizont.js')).ausschalten();
+  try { localStorage.setItem(OBERFLAECHE_KEY, an ? 'horizont' : 'klassisch'); } catch (e) { /* ohne Speicher */ }
+  return true;
+}
+document.documentElement.classList.toggle('horizont', oberflaeche() === 'horizont');
+
 /* ---------- Startbildschirm ---------- */
 export function startbildschirm() {
   const sp = document.getElementById('splash');
   if (!sp) return { schritt() {}, firma() {}, fertig: async () => {} };
   const bar = sp.querySelector('.sp-bar'); const li = [...sp.querySelectorAll('.sp-schritte li')];
   let weg = false, ziel = 8, jetzt = 0; const t0 = Date.now();
+  let hz = null;
+  if (horizontAktiv()) {
+    document.documentElement.classList.add('hz-start');
+    import('./horizont.js').then(m => { if (!m.einschalten()) throw new Error('ohne Grafik'); hz = m; if (!weg) m.startZeigen(sp.querySelector('.sp-orb-rahmen')); })
+      .catch(() => document.documentElement.classList.remove('hz-start', 'horizont'));
+  } else import('./zeichen3d.js').then(m => { if (!weg) m.zeichenEinsetzen(sp.querySelector('.sp-k'), 'start', sp.querySelector('.sp-orb-rahmen')); }).catch(() => {});
   /* Slogans fliegen nacheinander herein (Stärken von Kontor) */
   const sl = sp.querySelector('.sp-slogan'); let sn = 0; let slT = null;
   if (sl) { import('./staerken.js').then(({ SLOGANS }) => { sn = Math.floor(Math.random() * SLOGANS.length); const zeig = () => { sl.classList.remove('rein'); void sl.offsetWidth; sl.textContent = SLOGANS[sn++ % SLOGANS.length]; sl.classList.add('rein'); }; zeig(); slT = setInterval(zeig, 1400); }).catch(() => {}); }
@@ -28,9 +48,9 @@ export function startbildschirm() {
       li.forEach(l => { if (l.className !== 'fehler') l.className = 'ok'; }); ziel = 100;
       return new Promise(res => setTimeout(() => {
         clearInterval(tick); clearInterval(slT); bar.style.width = '100%';
-        sp.classList.add('weg'); document.body.classList.add('sp-rein');
-        setTimeout(() => { sp.remove(); res(); setTimeout(() => document.body.classList.remove('sp-rein'), 900); }, reduziert() ? 150 : 700);
-      }, reduziert() ? 60 : Math.max(380, 2200 - (Date.now() - t0))));
+        sp.classList.add('weg'); document.body.classList.add('sp-rein'); document.documentElement.classList.remove('hz-start');
+        setTimeout(() => { if (hz) hz.startBeenden(); sp.remove(); res(); setTimeout(() => document.body.classList.remove('sp-rein'), 900); }, reduziert() ? 150 : 700);
+      }, reduziert() ? 60 : Math.max(380, (horizontAktiv() ? 3000 : 2200) - (Date.now() - t0))));
     }
   };
   setTimeout(() => api.fertig(), 15000); // Sicherheitsnetz: nie hängen bleiben
@@ -66,6 +86,11 @@ export function datenbankEffekte() {
 /* ---------- Lichtshow beim Sichern: lila Streifen kreuz und quer, leuchtender Rand ---------- */
 export function lichtshow() {
   const red = reduziert();
+  if (horizontAktiv() && !red) {
+    let ende = null, aus = false;
+    import('./horizont.js').then(m => { ende = m.singularitaet(); if (aus) ende(); }).catch(() => {});
+    return { stop() { if (aus) return; aus = true; if (ende) ende(); } };
+  }
   const w = document.createElement('div'); w.className = 'k-show'; w.setAttribute('aria-hidden', 'true');
   const c = document.createElement('canvas'); w.append(c);
   const rand = document.createElement('div'); rand.className = 'k-rand'; rand.setAttribute('aria-hidden', 'true');

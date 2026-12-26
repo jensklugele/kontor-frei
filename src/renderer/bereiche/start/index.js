@@ -5,11 +5,12 @@ import './start.css';
 import { gruss } from './cockpit-kern.js';
 import { kacheln } from '../auswertung/zahlungseingaenge/rechnen.js';
 import { zahlungseingaengeAnbringen } from '../auswertung/zahlungseingaenge/karte.js';
-import { beispielQuelle } from '../../daten/beispiel.js';
-import { kontorQuelle } from '../../daten/kontor-quelle.js';
+import { abfrage } from '../../kern/speicher.js';
+import { quelle } from '../../daten/quelle.js';
+import { konsoleDa } from '../../kern/konsole.js';
 const EUR = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' });
 let QUELLE = null;   // bleibt beim Wechsel der Bereiche erhalten
-let AKTIV = null;
+let AKTIV = null, NAME = null;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export default {
@@ -20,9 +21,10 @@ export default {
   async zeigen(el, info) {
     if (AKTIV) { AKTIV.forEach(f => f()); AKTIV = null; }
     const ziel = location.hash;
-    QUELLE = QUELLE || (await kontorQuelle()) || beispielQuelle();
+    QUELLE = await quelle();
     if (location.hash !== ziel) return;   // inzwischen anderer Bereich gewählt
-    const firmaName = await window.kontor.daten.abfrage("select doc->>'inhaber' as i from rechnung.firma where id = 1").then(r => String((r[0] || {}).i || '').trim().split(/\s+/)[0] || '').catch(() => '');
+    const nameHolen = abfrage("select doc->>'inhaber' as i from rechnung.firma where id = 1").then(r => String((r[0] || {}).i || '').trim().split(/\s+/)[0] || '').catch(() => '');
+    nameHolen.then(n => { NAME = n; }); const firmaName = NAME ?? await nameHolen;
     if (location.hash !== ziel && location.hash !== '') return;
     const jetzt = new Date();
     el.innerHTML = `<div class="st-gitter"><div class="st-haupt"><div class="st-kopf"><div><p class="blass st-datum">${esc(jetzt.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}</p>
@@ -37,7 +39,8 @@ export default {
       <div id="st-zahlungen"></div>
       <div class="karte" id="st-kalender"></div>
       <div class="karte" id="st-zuletzt"></div></div>
-      <div class="st-mb-platz" id="st-mb-platz"><aside class="karte st-monatsblick" id="st-monatsblick" aria-label="Monatsblick"><h2 class="unter">Monatsblick</h2><p class="blass">Wird geladen …</p></aside></div></div>`;
+      ${konsoleDa() ? '' : `<div class="st-mb-platz" id="st-mb-platz"><aside class="karte st-monatsblick" id="st-monatsblick" aria-label="Monatsblick"><h2 class="unter">Monatsblick</h2><p class="blass">Wird geladen …</p></aside></div>`}</div>`;
+    if (document.documentElement.classList.contains('horizont')) import('../../kern/horizont.js').then(m => m.heldAnbringen(el.querySelector('.st-kopf'))).catch(() => {});
     el.querySelector('#st-kann').onclick = () => import('../../kern/staerken.js').then(m => m.staerkenZeigen());
     el.querySelector('#st-intro').onclick = () => import('../../kern/staerken.js').then(m => m.filmZeigen());
     import('../../kern/medien.js').then(m => { const k = el.querySelector('#st-medien'); const stand = () => { k.classList.toggle('an', m.medienOffen()); k.setAttribute('aria-pressed', m.medienOffen()); }; stand(); k.onclick = async () => { if (m.medienOffen()) await m.medienSchliessen(); else m.medienOeffnen(); stand(); }; }).catch(() => {});
@@ -57,14 +60,14 @@ export default {
       const ueb = k.ueberfaellig || { anzahl: 0 };
       box.innerHTML = [
         ['Offene Forderungen', EUR.format(k.offeneForderungen.summe),
-          `${k.offeneForderungen.anzahl} Rechnungen${ueb.anzahl ? ` · ${ueb.anzahl} überfällig` : ''}`, 'unbezahlt', 'rot'],
+          `${k.offeneForderungen.anzahl} Rechnungen${ueb.anzahl ? ` · ${ueb.anzahl} überfällig` : ''}`, 'unbezahlt', 'rot' + (ueb.anzahl ? ' dringend' : k.offeneForderungen.anzahl ? '' : ' nichts')],
         ['Entwürfe', k.entwuerfe.anzahl, 'noch nicht festgeschrieben', 'entwurf', 'gelb'],
         ['Noch nicht verschickt', k.nichtVersendet.anzahl, 'festgeschrieben, aber nicht versendet', 'offen', 'lila'],
         [`Bezahlt ${k.bezahlt.jahr}`, EUR.format(k.bezahlt.summe), `${k.bezahlt.anzahl} Rechnungen`, 'bezahlt', 'gruen']
       ].map(([t, w, n, f, farbe]) => `<button type="button" class="kachel klickbar leuchtet ${farbe}" data-status="${f}" aria-label="${t}: ${w} – Liste öffnen"><span class="kachel-t">${t}</span><span class="kachel-w">${w}</span><span class="klein">${n}</span></button>`).join('');
       box.querySelectorAll('.kachel.klickbar').forEach(b => { b.onclick = () => import('../rechnungen/index.js').then(m => m.listeZeigen({ status: b.dataset.status })); });
     };
-    import('./kalender.js').then(async m => { let ort = ''; try { ort = ((await window.kontor.daten.abfrage('select doc from rechnung.firma where id = 1'))[0] || {}).doc?.ort || ''; } catch (e) { /* ohne Firma */ } const b = el.querySelector('#st-kalender'); if (b) m.kalenderKarte(b, { ort }); }).catch(() => {});
+    import('./kalender.js').then(async m => { let ort = ''; try { ort = ((await abfrage('select doc from rechnung.firma where id = 1'))[0] || {}).doc?.ort || ''; } catch (e) { /* ohne Firma */ } const b = el.querySelector('#st-kalender'); if (b) m.kalenderKarte(b, { ort }); }).catch(() => {});
     const zahlkarte = zahlungseingaengeAnbringen(el.querySelector('#st-zahlungen'), QUELLE);
     const abmelden = QUELLE.abonnieren(kachelnZeichnen);
     kachelnZeichnen();

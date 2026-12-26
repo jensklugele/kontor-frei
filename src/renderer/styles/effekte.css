@@ -54,10 +54,6 @@ body.sp-rein .rahmen { animation: kAppRein .9s cubic-bezier(.2,.8,.2,1) both; }
 .netz.ping .orb { animation: kOrbPing .9s cubic-bezier(.2,.9,.25,1.2); }
 .netz.ping::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(90deg, transparent, rgba(167,139,250,.28), transparent); animation: kGlanz 1s ease-out forwards; pointer-events: none; }
 
-/* Seitenwechsel weich wie 2.2.4 */
-.ansicht { transform: translateY(8px) scale(.995); transition: opacity .38s cubic-bezier(.2,.8,.2,1), transform .38s cubic-bezier(.2,.8,.2,1); }
-.ansicht.ein { transform: none; }
-
 /* Lichtshow beim Sichern */
 .k-show { position: fixed; inset: 0; z-index: 9998; pointer-events: none; }
 .k-show canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -85,12 +81,12 @@ body.sp-rein .rahmen { animation: kAppRein .9s cubic-bezier(.2,.8,.2,1) both; }
 /* Ruhig: System-Einstellung „Bewegung reduzieren“ oder eigene Einstellung */
 @media (prefers-reduced-motion: reduce) {
   #splash *, #splash, .netz .orb, .netz .orb::after, .netz::after, .k-rand, .k-flut, body.sp-rein .rahmen { animation: none !important; }
-  #lebenszeichen { display: none; } .ansicht { transform: none; }
+  #lebenszeichen { display: none; }
 }
 html.d-ruhig #splash *, html.d-ruhig .netz .orb, html.d-ruhig .netz .orb::after, html.d-ruhig .netz::after, html.d-ruhig .k-rand, html.d-ruhig .k-flut,
 html.d-ruhig body.sp-rein .rahmen, html.d-ruhig .kugel { animation: none !important; }
 html.d-ruhig #lebenszeichen { display: none; }
-html.d-ruhig .ansicht { transform: none; transition: opacity .15s; }
+
 
 /* Zweite Verbindungsanzeige: Kontor-Server (rot wie in 2.2.4) */
 .netz.srv { margin-top: -.3rem; }
@@ -131,11 +127,9 @@ html.d-ruhig .netz.srv .orb, html.d-ruhig .netz.srv .orb::after, html.d-ruhig .n
 @media (prefers-reduced-motion: reduce) { #splash .sp-slogan.rein, .staerken-slogan.rein, .staerken-liste li { animation: none; opacity: 1; } }
 html.d-ruhig .staerken-liste li, html.d-ruhig .staerken-slogan.rein, html.d-ruhig #splash .sp-slogan.rein { animation: none; opacity: 1; }
 
-/* Seitenwechsel wie bei Apple: Inhalt blendet weich ein, Karten folgen nacheinander */
-.ansicht.ein > * { animation: kSeiteRein .5s cubic-bezier(.2,.9,.25,1) both; }
-.ansicht.ein > *:nth-child(2) { animation-delay: .04s; } .ansicht.ein > *:nth-child(3) { animation-delay: .08s; }
-.ansicht.ein > *:nth-child(4) { animation-delay: .12s; } .ansicht.ein > *:nth-child(5) { animation-delay: .16s; }
-.ansicht.ein > *:nth-child(n+6) { animation-delay: .2s; }
+/* Seitenwechsel (kern/wechsel.js): altes Bild steht, bis das neue fertig ist, dann ein kurzer weicher Wechsel. Keine Karte bewegt sich. */
+::view-transition { pointer-events: none; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .16s; animation-timing-function: ease-out; }
 @keyframes kSeiteRein { from { opacity: 0; transform: translateY(12px) scale(.985); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
 
 /* Lila Rahmen zackiger und mit Leuchten */
@@ -146,8 +140,6 @@ html.d-ruhig .staerken-liste li, html.d-ruhig .staerken-slogan.rein, html.d-ruhi
   box-shadow: 0 0 0 1px var(--lila, #7c3aed), 0 10px 26px -12px rgba(124,58,237,.55), 0 0 16px -6px rgba(167,139,250,.45); transform: translateY(-2px); }
 .knopf:hover:not(:disabled) { box-shadow: 0 0 0 1px var(--lila, #7c3aed), 0 8px 20px -12px rgba(124,58,237,.55); transform: translateY(-1px); }
 .kachel.klickbar:active, .wahl button:active, .medknopf:active, .knopf:active:not(:disabled), .bt-layout:active { transform: translateY(0) scale(.97); transition-duration: .06s; }
-html.d-ruhig .ansicht.ein > * { animation: none; }
-@media (prefers-reduced-motion: reduce) { .ansicht.ein > * { animation: none; } }
 .staerke-flug { position: fixed; z-index: 10000; list-style: none; display: flex; gap: .7rem; align-items: flex-start; padding: .7rem .8rem; border-radius: 14px; background: var(--flaeche); color: var(--text);
   border: 1px solid var(--lila); box-shadow: 0 0 0 1px var(--lila), 0 20px 40px -16px rgba(76,29,149,.7); pointer-events: none; box-sizing: border-box; overflow: hidden; }
 .staerke-flug svg { width: 26px; height: 26px; flex: none; fill: none; stroke: var(--lila); stroke-width: 1.7; }
@@ -350,3 +342,16 @@ html.ist-offline .fensterleiste::after { content: "Offline · Entwürfe werden l
   display: block; margin: .4rem auto 0; width: fit-content; padding: .25rem .8rem; border-radius: 999px; font-size: .78rem;
   color: #3b2a00; background: #f5c451; }
 @media (prefers-reduced-motion: reduce) { .netz.lokal.sync .sync-ring, .netz.lokal.sync .pc, .netz.lokal .pc circle { animation: none; } }
+
+/* Räumliches Kontor-Zeichen (kern/zeichen3d.js): Startbildschirm, oben links, „Über dieses Programm“. Das Bild darunter bleibt als Ersatz. */
+.k3d { display: block; flex: none; pointer-events: none; }
+img.k3d-ersatz { position: absolute !important; width: 1px !important; height: 1px !important; opacity: 0; animation: none !important; }
+.marke .k3d { width: 48px; height: 48px; margin: -4px -5px -4px -7px; filter: drop-shadow(0 3px 8px rgba(124,58,237,.45)); }
+.jk-visitenkarte .k3d { width: 150px; height: 150px; margin: -.6rem 0; filter: drop-shadow(0 12px 18px rgba(46,16,101,.45)); }
+/* Bis das räumliche Zeichen bereit ist, steht dasselbe Zeichen flach an derselben Stelle – ohne Sprung. */
+html:not(.horizont) #splash .sp-orb-rahmen { width: 230px; height: 230px; }
+html:not(.horizont) #splash .sp-orb { display: none; }
+html:not(.horizont) #splash .sp-k { inset: 0; margin: auto; width: 170px; height: 170px; animation: none; filter: drop-shadow(0 18px 30px rgba(0,0,0,.6)); }
+#splash .sp-orb-rahmen .k3d { width: 230px; height: 230px; filter: drop-shadow(0 18px 30px rgba(0,0,0,.6)); }
+#splash .sp-name { font: 600 3rem/1 var(--titel); letter-spacing: 0; }
+@media (max-height: 640px) { html:not(.horizont) #splash .sp-orb-rahmen, #splash .sp-orb-rahmen .k3d { width: 150px; height: 150px; } html:not(.horizont) #splash .sp-k { width: 110px; height: 110px; } }

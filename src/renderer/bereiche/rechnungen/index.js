@@ -46,9 +46,9 @@ const pille = i => `<span class="pille ${i.status === 'bezahlt' ? 'bezahlt' : i.
 const krume = t => window.dispatchEvent(new CustomEvent('kontor:krume', { detail: t }));
 async function laden() {
   const [zeilen, firma, kunden] = await Promise.all([
-    db.abfrage('select nr, status, art, doc, festgeschrieben_am from rechnung.rechnungen'),
+    db.liste('rechnungen'),
     db.abfrage('select doc from rechnung.firma where id = 1').then(r => (r[0] || {}).doc || {}),
-    db.abfrage('select kdnr, doc from rechnung.kunden').then(r => new Map(r.map(z => [String(z.kdnr), z.doc])))
+    db.liste('kunden').then(r => new Map(r.map(z => [String(z.kdnr), z.doc])))
   ]);
   return { liste: zeilen.map(ausZeile), firma, kunden };
 }

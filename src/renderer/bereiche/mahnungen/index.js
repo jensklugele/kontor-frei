@@ -11,9 +11,9 @@ import './mahnungen.css';
 
 async function laden() {
   const [zeilen, firma, kunden] = await Promise.all([
-    db.abfrage("select nr, status, art, doc, festgeschrieben_am from rechnung.rechnungen where status in ('offen','versendet')"),
+    db.liste('rechnungen').then(r => r.filter(z => z.status === 'offen' || z.status === 'versendet')),
     db.abfrage('select doc from rechnung.firma where id = 1').then(r => (r[0] || {}).doc || {}),
-    db.abfrage('select kdnr, doc from rechnung.kunden').then(r => new Map(r.map(z => [String(z.kdnr), { ...z.doc, kdnr: z.kdnr }])))
+    db.liste('kunden').then(r => new Map(r.map(z => [String(z.kdnr), { ...z.doc, kdnr: z.kdnr }])))
   ]);
   return { liste: zeilen.map(ausZeile), firma, kunden };
 }

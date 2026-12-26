@@ -8,6 +8,8 @@ import '../styles/elemente.css';
 import { startbildschirm, datenbankEffekte } from './effekte.js';
 import { kopfzeileAnbringen } from './kopfzeile.js';
 import { navigationAnbringen } from './navigation.js';
+import { wechseln } from './wechsel.js';
+import { konsoleZeigen } from './konsole.js';
 
 const $ = s => document.querySelector(s);
 const SVG = d => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${d}"/></svg>`;
@@ -49,13 +51,21 @@ function zeigen() {
   document.querySelectorAll('#menue a').forEach(a => {
     if (a.dataset.id === b.id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
-  krumen(b);
-  const el = $('#ansicht');
-  el.classList.remove('ein');
-  Promise.resolve(b.zeigen(el, INFO)).catch(e => { el.innerHTML = '<p class="warnung">Fehler: ' + String(e.message).replace(/</g, '&lt;') + '</p>'; });
   document.title = b.titel + ' – Kontor';
-  requestAnimationFrame(() => el.classList.add('ein'));
+  const el = $('#ansicht'), neu = ZULETZT !== b.id, erster = ZULETZT === null; ZULETZT = b.id;
+  const fuellen = () => { krumen(b); konsoleZeigen(); if (neu) $('#inhalt').scrollTop = 0; return Promise.resolve(b.zeigen(el, INFO)).catch(e => { el.innerHTML = '<p class="warnung">Fehler: ' + String(e.message).replace(/</g, '&lt;') + '</p>'; }); };
+  el.classList.add('ein');
+  if (erster || !neu) fuellen(); else wechseln(el, fuellen);
 }
+let ZULETZT = null, BERUEHRT = 0;
+for (const t of ['pointerdown', 'keydown', 'wheel']) window.addEventListener(t, () => { BERUEHRT = Date.now(); }, { passive: true, capture: true });
+/* Beim Nachladen hat sich etwas geändert: still neu zeichnen, solange man auf der Seite noch nichts angefasst hat, sonst nur Bescheid geben. */
+let GEWECHSELT = 0; window.addEventListener('hashchange', () => { GEWECHSELT = Date.now(); }, true);
+window.addEventListener('kontor:frisch', () => {
+  if (!['start', 'rechnungen', 'auswertung', 'mahnungen'].includes(ZULETZT)) return;
+  if (BERUEHRT > GEWECHSELT || document.querySelector('.ebene')) { ansage('Es gibt neue Daten. Seite im Menü noch einmal anklicken, dann sind sie da.'); return; }
+  const b = BEREICHE.find(x => x.id === ZULETZT); wechseln($('#ansicht'), () => Promise.resolve(b.zeigen($('#ansicht'), INFO)));
+});
 
 /* Verbindungsanzeige mit Lebenszeichen (alle 60 Sekunden) */
 async function netz() {
@@ -141,6 +151,7 @@ async function start() {
   kopfzeileAnbringen();
   navigationAnbringen();
   macAnbringen();
+  import('./zeichen3d.js').then(m => m.zeichenEinsetzen(document.querySelector('.marke .logo'), 'sanft')).catch(() => {});
   import('./medien.js').then(m => m.medienAnbringen()).catch(() => {});
   import('./spickzettel.js').then(m => m.spickzettelAnbringen()).catch(() => {});
   import('./privat.js').then(m => m.privatsphaereStarten()).catch(() => {});
@@ -161,6 +172,7 @@ async function start() {
   mahnZahl();
   import('../bereiche/sicherung/jahresabschluss.js').then(m => { setTimeout(m.abschlussPruefen, 6000); setInterval(m.abschlussPruefen, 6 * 3600e3); }).catch(() => {}); window.addEventListener('hashchange', () => setTimeout(mahnZahl, 800));
   window.addEventListener('hashchange', zeigen);
+  import('./speicher.js').then(m => setTimeout(m.vorwaermen, 1500)).catch(() => {});
   /* Logo oben links = zurück ins Hauptmenü (auch wenn man schon dort ist: neu zeigen) */
   const marke = document.querySelector('.marke'); if (marke) marke.addEventListener('click', ev => { if ((location.hash || '#start') === '#start') { ev.preventDefault(); window.dispatchEvent(new HashChangeEvent('hashchange')); } });
   zeigen();

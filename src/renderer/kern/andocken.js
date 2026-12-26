@@ -1,4 +1,4 @@
-// Andocken: Auf der Startseite (breites Fenster) nehmen Medien und Rechner fest den Platz des Finanzamt-Felds im Monatsblick ein.
+// Andocken: Solange der Monatsblick zu sehen ist (breites Fenster) nehmen Medien und Rechner fest den Platz des Finanzamt-Felds im Monatsblick ein.
 // Es ist immer nur eins zu sehen – das zuletzt geöffnete. Das andere wartet unsichtbar (ein Video läuft weiter) und kommt zurück,
 // sobald das vordere geschlossen wird. Auf anderen Seiten oder bei schmalem Fenster schweben beide wie gewohnt frei.
 const $ = id => document.getElementById(id);
@@ -6,7 +6,7 @@ let vorne = null; let beobachtet = false; let ro = null; const gesehen = new Wea
 
 export function platz() {
   const s = $('mb-slot');
-  if (!s || !s.isConnected || (location.hash || '#start') !== '#start' || !window.matchMedia('(min-width: 1480px)').matches) return null;
+  if (!s || !s.isConnected || s.closest('[hidden]') || !window.matchMedia('(min-width: 1480px)').matches) return null;
   return s;
 }
 export const istAngedockt = el => !!el && el.classList.contains('angedockt');

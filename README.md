@@ -49,6 +49,21 @@ Kundendaten. Kontor startet leer, oder mit erfundenen Beispieldaten zum Ausprobi
 
 ## So sieht es aus
 
+**Neu: die Oberfläche „Horizont“.** Schwarz und Lila, dunkles Glas, Leisten aus einem Guss. Im schmalen Banner dreht sich
+ein kleines schwarzes Loch. Beim Start zieht es das Kontor-Zeichen hinein, danach wandert das Zeichen in die Ecke oben links
+und bleibt dort. Beim Arbeiten steht alles ruhig, Farbe kommt erst unter der Maus.
+
+<p align="center"><img src="bilder/horizont-start.jpg" alt="Kontor mit der Oberfläche Horizont, Startseite" width="100%"></p>
+
+<table>
+<tr>
+<td width="50%"><img src="bilder/horizont-rechnungen.jpg" alt="Rechnungsliste in Horizont"><br><sub>Rechnungen: Der Monatsblick rechts bleibt auf jeder Seite stehen</sub></td>
+<td width="50%"><img src="bilder/horizont-auswertung.jpg" alt="Auswertung in Horizont"><br><sub>Auswertung</sub></td>
+</tr>
+</table>
+
+Einschalten: **Einstellungen**, ganz oben **Erscheinungsbild**, dann **Horizont**. Vorgabe bleibt „Klassisch“, so wie auf den folgenden Bildern.
+
 <p align="center"><img src="bilder/kontor-aktuell.jpg" alt="Kontor 3.2 Startseite, dunkle Ansicht" width="100%"></p>
 
 <p align="center"><img src="bilder/kontor-musik.jpg" alt="Kontor mit Medienfenster und Musik von YouTube" width="100%"><br><sub>Entspannte Musik von YouTube schauen und hören, direkt beim Rechnung schreiben. Die Beträge sind verschwommen.</sub></p>
