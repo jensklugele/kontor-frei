@@ -16,7 +16,7 @@ async function zeigen(el) {
   el.innerHTML = `<h1>Rechnung diktieren</h1>
     <div class="karte">
       <div class="diktat-tipp"><span class="kugel" aria-hidden="true"></span><p>Klick ins Textfeld und drück <kbd>${mac ? 'Fn' : 'Windows'}</kbd> ${mac ? '<kbd>Fn</kbd> (zweimal)' : '+ <kbd>H</kbd>'} – dann einfach sprechen. Die Diktierfunktion von ${mac ? 'macOS' : 'Windows'} schreibt mit. Du kannst auch tippen.</p></div>
-      <label class="feld breit"><span>Diktat (z. B. „Rechnung an Hausverwaltung Bader, Objekt Breitenfelder Straße 32, Steckdose getauscht 25 Euro, Deckenspots getauscht, An- und Abfahrt, Arbeitszeit drei Stunden“)</span>
+      <label class="feld breit"><span>Diktat (z. B. „Rechnung an Hausverwaltung Musterstadt, Objekt Beispielweg 3, Steckdose getauscht 25 Euro, Deckenspots getauscht, An- und Abfahrt, Arbeitszeit drei Stunden“)</span>
         <textarea id="dk-text" rows="5">${esc(TEXT)}</textarea></label>
       <div class="knoepfe"><button type="button" class="knopf haupt" id="dk-go">Los</button><button type="button" class="knopf" id="dk-clr">Leeren</button></div>
       <p class="blass">Kontor erkennt Kunde und Objekt aus deinen Kontakten, Leistungen aus deinen Produkten und Konditionen (Stundensatz, Anfahrt …). Preise in Euro kannst du mitsprechen. Fängst du mit „Notiz“ an (auch „Memo“ oder „Spickzettel“), wird nur notiert, rechts in den Arbeitsnotizen; mit „Notiz und Entwurf“ beides; mit „Entwurf“ oder ohne Stichwort entsteht der Rechnungsentwurf. Alles läuft auf diesem Rechner – kein Text verlässt das Programm.</p>

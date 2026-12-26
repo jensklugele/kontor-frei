@@ -20,7 +20,7 @@ test('Stichwort: Spickzettel, Entwurf, beides, ohne', () => {
   assert.deepEqual(stichwort(t), { spick: false, entwurf: true, rest: t });
   assert.deepEqual(stichwort(t, 'spick'), { spick: true, entwurf: false, rest: t });
   // „Rechnung an …“ bleibt Teil des Textes (die Diktat-Erkennung braucht es)
-  assert.equal(stichwort('Rechnung an Bader, Steckdose 25 Euro').rest, 'Rechnung an Bader, Steckdose 25 Euro');
+  assert.equal(stichwort('Rechnung an Muster, Steckdose 25 Euro').rest, 'Rechnung an Muster, Steckdose 25 Euro');
 });
 
 test('Material aus dem Text', () => {
