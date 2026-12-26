@@ -106,6 +106,7 @@ The home screen has been measured from scratch: same heights, same gaps, all edg
 "Rechnung in Netto aktiviert" (invoice in net). Money that actually comes in is always shown as gross, and labelled that way. The mouse wheel scrolls the middle no matter where
 the pointer is. The year clock counts down in large digits what is left of the year. And if the VAT return falls on a weekend or a public holiday
 (Saxony), Kontor names the next working day.
+Since 3.2.50, open receivables are also listed per year, so the old year can cleanly run down to zero.
 
 ## What it looks like
 

@@ -1,4 +1,5 @@
 // Rechnungen – Liste, Filter, Summen, Status (Regeln wie Kontor 2.2.4). Rechnen selbst: window.HMS (unveränderter Kern).
+import { leistungsjahr } from '../auswertung/zahlungseingaenge/rechnen.js';
 export const STATUS = ['entwurf', 'offen', 'versendet', 'bezahlt', 'storniert', 'archiv'];
 export const STL = { entwurf: 'Entwurf', offen: 'Offen', versendet: 'Versendet', bezahlt: 'Bezahlt', storniert: 'Storniert', archiv: 'Archiv (Sevdesk)' };
 export const sgn = i => (i && i.art === 'storno' ? -1 : 1);
@@ -12,7 +13,10 @@ export const ausZeile = z => ({ ...z.doc, nr: z.nr, status: z.status, art: z.art
 
 export function jahre(liste) { return [...new Set(liste.map(i => String(i.jahr)).filter(j => j && j !== 'undefined'))].sort().reverse(); }
 
-export function filtern(liste, { jahr = '', status = '', q = '' } = {}) {
+/* leistung: „2027“ = Leistungszeitraum 2027, „-2025“ = 2025 und älter (kommt von der Kachel „Offene Forderungen“, Stornobelege zählen dort nicht) */
+export const leistungPasst = (i, l) => !l || (i.art !== 'storno' && (j => (l[0] === '-' ? j <= l.slice(1) : j === l))(leistungsjahr(i)));
+export function filtern(liste, { jahr = '', status = '', q = '', leistung = '' } = {}) {
+  if (leistung) liste = liste.filter(i => leistungPasst(i, leistung));
   let L = liste.filter(i => (!jahr || String(i.jahr) === jahr) && (!status || (status === 'unbezahlt' ? (i.status === 'offen' || i.status === 'versendet') : i.status === status)));
   if (q) { const s = q.toLowerCase(); L = L.filter(i => [i.nr, i.objekt, i.betreff, (i.empfaenger || []).join(' '), i.kdnr].join(' ').toLowerCase().includes(s)); }
   return L.sort((a, b) => String(a.nr).localeCompare(String(b.nr), 'de', { numeric: true }));

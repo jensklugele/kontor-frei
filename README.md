@@ -110,6 +110,7 @@ Die Startseite ist neu vermessen: gleiche Höhen, gleiche Abstände, alle Kanten
 „Rechnung in Netto aktiviert“. Geld, das wirklich hereinkommt, steht dagegen immer brutto da und ist auch so beschriftet. Das Mausrad rollt die Mitte, egal wo
 der Zeiger steht. Die Jahresuhr zählt groß herunter, was vom Jahr übrig ist. Und fällt die Umsatzsteuer-Voranmeldung auf ein Wochenende oder einen Feiertag
 (Sachsen), nennt Kontor den nächsten Werktag.
+Seit 3.2.50 stehen die offenen Forderungen auch je Jahr da, damit das alte Jahr sauber auf null laufen kann.
 
 ## So sieht es aus
 

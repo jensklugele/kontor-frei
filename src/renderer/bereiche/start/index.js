@@ -66,12 +66,18 @@ export default {
       const ueb = k.ueberfaellig || { anzahl: 0 };
       box.innerHTML = [
         ['Offene Forderungen', EUR.format(k.offeneForderungen.summe),
-          `${k.offeneForderungen.anzahl} Rechnungen · brutto${ueb.anzahl ? ` · ${ueb.anzahl} überfällig` : ''}`, 'unbezahlt', 'rot' + (ueb.anzahl ? ' dringend' : k.offeneForderungen.anzahl ? '' : ' nichts')],
+          `${k.offeneForderungen.anzahl} Rechnungen · brutto${ueb.anzahl ? ` · ${ueb.anzahl}\u00a0überfällig` : ''}`, 'unbezahlt', 'rot' + (ueb.anzahl ? ' dringend' : k.offeneForderungen.anzahl ? '' : ' nichts')],
         ['Entwürfe', k.entwuerfe.anzahl, 'noch nicht festgeschrieben', 'entwurf', 'gelb'],
         ['Noch nicht verschickt', k.nichtVersendet.anzahl, 'fertig, nicht versendet', 'offen', 'lila'],
         [`Bezahlt ${k.bezahlt.jahr}`, EUR.format(k.bezahlt.summe), `${k.bezahlt.anzahl} Rechnungen · brutto`, 'bezahlt', 'gruen']
       ].map(([t, w, n, f, farbe]) => `<button type="button" class="kachel klickbar leuchtet ${farbe}" data-status="${f}" aria-label="${t}: ${w} – Liste öffnen"><span class="kachel-t">${t}</span><span class="kachel-w">${w}</span><span class="klein">${n}</span></button>`).join('');
-      box.querySelectorAll('.kachel.klickbar').forEach(b => { b.onclick = () => import('../rechnungen/index.js').then(m => m.listeZeigen({ status: b.dataset.status })); });
+      /* Offene Forderungen: Gesamtsumme, darunter je Jahr eine eigene Zeile. Die Kachel ist hier nur der Rahmen, klickbar sind Kopf und Zeilen. */
+      const erste = box.querySelector('[data-status="unbezahlt"]'), rahmen = document.createElement('div');
+      rahmen.className = erste.className.replace(' klickbar', '') + ' mit-jahren'; erste.className = 'kachel-kopf'; erste.replaceWith(rahmen);
+      rahmen.append(erste); rahmen.insertAdjacentHTML('beforeend', `<div class="kachel-jahre" role="group" aria-label="Offene Forderungen nach Jahr, brutto">${k.offeneForderungen.jahre.map(j => { const name = (j.bis ? 'bis ' : 'für ') + j.jahr, w = EUR.format(j.summe);
+        return `<button type="button" data-leistung="${(j.bis ? '-' : '') + j.jahr}" class="${j.anzahl ? '' : 'leer'}" title="${j.anzahl ? `${j.anzahl} ${j.anzahl === 1 ? 'Rechnung' : 'Rechnungen'}, brutto` : 'Alles bezahlt'}" aria-label="${name}: ${w} brutto, ${j.anzahl} ${j.anzahl === 1 ? 'Rechnung' : 'Rechnungen'} offen – Liste öffnen"><span>${name}</span><span>${j.anzahl ? '' : '✓ '}${w}</span></button>`; }).join('')}</div>`);
+      rahmen.querySelectorAll('[data-leistung]').forEach(b => { b.onclick = () => import('../rechnungen/index.js').then(m => m.listeZeigen({ status: 'unbezahlt', leistung: b.dataset.leistung })); });
+      box.querySelectorAll('button[data-status]').forEach(b => { b.onclick = () => import('../rechnungen/index.js').then(m => m.listeZeigen({ status: b.dataset.status })); });
     };
     import('./kalender.js').then(async m => { let ort = ''; try { ort = ((await abfrage('select doc from rechnung.firma where id = 1'))[0] || {}).doc?.ort || ''; } catch (e) { /* ohne Firma */ } const b = el.querySelector('#st-kalender'); if (b) m.kalenderKarte(b, { ort }); }).catch(() => {});
     const zahlkarte = zahlungseingaengeAnbringen(el.querySelector('#st-zahlungen'), QUELLE);

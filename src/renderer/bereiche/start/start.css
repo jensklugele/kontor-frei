@@ -261,6 +261,16 @@ html.d-ruhig .st-az.laeuft .az-lauf::before, html.d-ruhig .medfeier .siegel { an
 .st-reihe .st-erledigen { grid-column: span 2; }
 .kacheln .kachel { padding: 18px 20px; min-width: 0; }
 
+/* Offene Forderungen mit Jahren: Kopf und Zeilen sind eigene Knöpfe, die Zahlen stehen bündig untereinander */
+.kachel.mit-jahren { display: flex; flex-direction: column; }
+.kachel-kopf { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 6px; }
+.kachel-kopf span { display: block; }
+.kachel-jahre { margin: 8px -8px -8px; padding-top: 6px; border-top: 1px solid var(--linie); }
+.kachel-jahre button { display: flex; justify-content: space-between; gap: 8px; width: 100%; box-sizing: border-box; min-height: 24px; align-items: center; padding: 0 8px; border: 0; border-radius: 7px; background: none; color: var(--text); font: inherit; font-size: .84rem; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; }
+.kachel-jahre button span:first-child { color: var(--text-leise); } .kachel-jahre button.leer span { color: #22c55e; }
+.kachel-jahre button:hover { background: var(--lila-hauch); }
+:is(.kachel-kopf, .kachel-jahre button):focus-visible { outline: 2px solid var(--lila); outline-offset: 1px; }
+
 /* Banner: Gruß links, die drei Systemknöpfe rechts daneben, darunter fünf gleich breite Knöpfe von Kante zu Kante */
 .st-kopf { margin-bottom: var(--luft); }
 .st-kopf-raster { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px var(--luft); align-items: center; }

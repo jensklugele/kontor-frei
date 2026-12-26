@@ -57,12 +57,16 @@ function nettoUst(doc) {
   try { if (globalThis.HMS && typeof globalThis.HMS.calc === 'function') { const c = globalThis.HMS.calc(doc); return { netto: c.netto, ust: c.ust }; } } catch (e) { /* ohne */ }
   return {};
 }
+/* Für welches Jahr ist die Rechnung? Es zählt der Leistungszeitraum (bis, sonst von), sonst das Rechnungsdatum.
+   Eine Jahresrechnung für 2027, die schon im Dezember 2026 geschrieben wurde, gehört also zu 2027. */
+export function leistungsjahr(r) { const t = [r.bis, r.von, r.datum].find(istIso); return t ? String(t).slice(0, 4) : ''; }
+
 /* Datenbankzeile (nr, status, art, doc, festgeschrieben_am) → Beleg für dieses Modul */
 export function belegAusZeile(z) {
   const d = z.doc || {};
   const empf = Array.isArray(d.empfaenger) ? d.empfaenger : String(d.empfaenger || '').split('\n');
   return {
-    nr: z.nr, datum: d.datum || null, kunde: String(empf.find(x => String(x || '').trim()) || d.kdnr || '').trim(),
+    nr: z.nr, datum: d.datum || null, von: d.von || null, bis: d.bis || null, kunde: String(empf.find(x => String(x || '').trim()) || d.kdnr || '').trim(),
     brutto: bruttoVon(d), ...nettoUst(d), status: z.status || d.status, art: z.art || d.art || null, abschlag: d.abschlag === true || d.abschlag === 'true',
     tage: d.tage ?? null, faellig: d.faellig || null, festgeschriebenAm: z.festgeschrieben_am || null,
     versendetAm: d.versendetAm || null, bezahltAm: d.bezahltAm || null
@@ -151,6 +155,16 @@ export function zuletzt(rechnungen, { heute, filter = 'zehn', mitJahresrechnunge
   return { zeilen, summe: summeVon(zeilen), anzahl: zeilen.length };
 }
 
+/* Offene Forderungen je Jahr, das laufende Jahr immer dabei (auch mit 0, dann ist alles da). Höchstens drei Zeilen:
+   Gibt es mehr Jahre, werden die ältesten zusammengefasst („bis 2025“), damit keine offene Rechnung verschwindet. */
+export function offeneJeJahr(offen, heute, hoechstens = 3) {
+  const jetzt = String(heute).slice(0, 4), M = new Map([[jetzt, []]]);
+  for (const r of offen) { const j = leistungsjahr(r) || jetzt; if (!M.has(j)) M.set(j, []); M.get(j).push(r); }
+  const J = [...M].sort((a, b) => a[0].localeCompare(b[0])).map(([jahr, l]) => ({ jahr, bis: false, liste: l }));
+  while (J.length > hoechstens) { const [a, b] = J.splice(0, 2); J.unshift({ jahr: b.jahr, bis: true, liste: [...a.liste, ...b.liste] }); }
+  return J.map(({ jahr, bis, liste }) => ({ jahr, bis, summe: summeVon(liste), anzahl: liste.length }));
+}
+
 /* ---------- Die vier Kacheln der Übersicht (unverändert in der Bedeutung wie in 2.2.1) ---------- */
 export function kacheln(rechnungen, { heute }) {
   const jahr = String(heute).slice(0, 4);
@@ -158,7 +172,7 @@ export function kacheln(rechnungen, { heute }) {
   const bezahlt = rechnungen.filter(r => r.status === 'bezahlt' && String(r.bezahltAm || '').slice(0, 4) === jahr);
   const ueberfaellig = offen.filter(r => zahlStatus(r, heute) === 'ueberfaellig');
   return {
-    offeneForderungen: { summe: summeVon(offen), anzahl: offen.length },
+    offeneForderungen: { summe: summeVon(offen), anzahl: offen.length, jahre: offeneJeJahr(offen, heute) },
     ueberfaellig: { summe: summeVon(ueberfaellig), anzahl: ueberfaellig.length },
     entwuerfe: { anzahl: rechnungen.filter(r => r.status === 'entwurf').length },
     nichtVersendet: { anzahl: rechnungen.filter(r => r.status === 'offen' && !istStornobeleg(r)).length },

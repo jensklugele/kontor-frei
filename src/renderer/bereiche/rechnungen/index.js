@@ -37,7 +37,7 @@ export function privatFrage() {
     document.body.append(e); e.querySelector('[data-w="geschaeft"]').focus();
   });
 }
-export function listeZeigen(f = {}) { Object.assign(F, { jahr: '', status: '', q: '' }, f); SPRUNG = null; if (location.hash === '#rechnungen') window.dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = '#rechnungen'; }
+export function listeZeigen(f = {}) { Object.assign(F, { jahr: '', status: '', q: '', leistung: '' }, f); SPRUNG = null; if (location.hash === '#rechnungen') window.dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = '#rechnungen'; }
 export function rechnungOeffnen(nr) { SPRUNG = nr; if (location.hash === '#rechnungen') window.dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = '#rechnungen'; }
 const dmy = d => (d ? String(d).slice(0, 10).split('-').reverse().join('.') : '');
 const zeit = v => { const d = new Date(v); return isNaN(d) ? '' : d.toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) + ' Uhr'; };
@@ -122,14 +122,15 @@ function liste(el, d) {
         <label class="feld"><span>Status</span><select id="r-status"><option value="">Alle</option><option value="unbezahlt" ${F.status === 'unbezahlt' ? 'selected' : ''}>Offen (noch nicht bezahlt)</option>${STATUS.map(s => `<option value="${s}" ${s === F.status ? 'selected' : ''}>${STL[s]}</option>`).join('')}</select></label>
         <label class="feld breit"><span>Suche (Nr., Kunde, Objekt)</span><input id="r-suche" type="search" value="${esc(F.q)}" autocomplete="off"></label>
       </div>
+      ${F.leistung ? `<p class="hinweiszeile">Nur Rechnungen für ${F.leistung[0] === '-' ? 'das Jahr ' + esc(F.leistung.slice(1)) + ' und früher' : 'das Jahr ' + esc(F.leistung)} (nach Leistungszeitraum). <button type="button" class="link" id="r-leistung">Alle Jahre zeigen</button></p>` : ''}
       <p class="blass" id="r-zahl" aria-live="polite"></p>
       <div class="knoepfe"><button type="button" class="knopf haupt" id="r-neu">+ Neue Rechnung</button><button type="button" class="knopf" id="r-zip">Angezeigte als ZIP</button><button type="button" class="knopf" id="r-sdruck" title="Alle per E-Mail versendeten Rechnungen, die noch nicht gedruckt sind, als ein PDF – ohne Anschreiben">Versendete drucken (${sammelOffen(d).length})</button><button type="button" class="knopf" id="r-alle" hidden>Alle Rechnungen anzeigen</button></div>
     </div>
     <div class="karte tabellenrahmen"><table class="liste"><thead><tr><th scope="col">Nr.</th><th scope="col">Datum</th><th scope="col">Kunde / Objekt</th><th scope="col" class="zahl sp-netto"><span class="preismarke netto">Netto</span></th><th scope="col" class="zahl sp-brutto"><span class="preismarke brutto">Brutto</span></th><th scope="col">Status</th></tr></thead><tbody id="r-zeilen"></tbody></table></div>`;
   const zeichnen = () => {
     const L = filtern(d.liste, F); const s = summen(L, window.HMS.calc);
-    el.querySelector('#r-zahl').textContent = `${L.length} Belege · netto ${EUR.format(s.netto)} · brutto ${EUR.format(s.brutto)}` + (s.entwuerfe ? ` · ${s.entwuerfe} Entwürfe noch nicht festgeschrieben` : '') + ((F.jahr || F.status || F.q) ? ` · gefiltert (${L.length} von ${d.liste.length})` : '');
-    el.querySelector('#r-alle').hidden = !(F.jahr || F.status || F.q);
+    el.querySelector('#r-zahl').textContent = `${L.length} Belege · netto ${EUR.format(s.netto)} · brutto ${EUR.format(s.brutto)}` + (s.entwuerfe ? ` · ${s.entwuerfe} Entwürfe noch nicht festgeschrieben` : '') + ((F.jahr || F.status || F.q || F.leistung) ? ` · gefiltert (${L.length} von ${d.liste.length})` : '');
+    el.querySelector('#r-alle').hidden = !(F.jahr || F.status || F.q || F.leistung);
     el.querySelector('#r-zeilen').innerHTML = L.map(i => `<tr class="klickbar" tabindex="0" data-nr="${esc(i.nr)}" aria-label="Rechnung ${esc(i.nr)} öffnen">
       <td>${istGesperrt(i) ? '<span title="festgeschrieben" aria-label="festgeschrieben">🔒</span> ' : ''}${istEntwurfsId(i.nr) ? '<span class="blass" title="Nummer wird beim Festschreiben vergeben">Entwurf</span>' : esc(i.nr)}${i.art === 'storno' ? `<br><span class="blass">Storno zu ${esc(i.bezug && i.bezug.nr)}</span>` : ''}${i.status === 'storniert' ? `<br><span class="hinweiszeile">STORNIERT${i.storniertDurch ? ' durch ' + esc(i.storniertDurch) : ''}</span>` : ''}</td>
       <td>${dmy(i.datum)}</td><td>${esc(i.objekt || '')}<br><span class="blass">${esc((i.empfaenger || [])[0] || '')}</span></td>
@@ -140,7 +141,8 @@ function liste(el, d) {
   el.querySelector('#r-jahr').onchange = e => { F.jahr = e.target.value; zeichnen(); };
   el.querySelector('#r-status').onchange = e => { F.status = e.target.value; zeichnen(); };
   el.querySelector('#r-suche').oninput = e => { F.q = e.target.value; zeichnen(); };
-  el.querySelector('#r-alle').onclick = () => { F.jahr = ''; F.status = ''; F.q = ''; liste(el, d); };
+  el.querySelector('#r-alle').onclick = () => { F.jahr = ''; F.status = ''; F.q = ''; F.leistung = ''; liste(el, d); };
+  const lj = el.querySelector('#r-leistung'); if (lj) lj.onclick = () => { F.leistung = ''; liste(el, d); };
   el.querySelector('#r-zip').onclick = () => zipAngezeigte(el, d);
   el.querySelector('#r-sdruck').onclick = () => sammelDruck(el, d);
   el.querySelector('#r-sdruck').disabled = !sammelOffen(d).length;
