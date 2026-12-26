@@ -34,7 +34,7 @@ Kundendaten. Kontor startet leer, oder mit erfundenen Beispieldaten zum Ausprobi
 
 <p align="center"><img src="bilder/das-kann-kontor.png" alt="Begrüßung: Das kann Kontor" width="80%"></p>
 
-## Kontor in 47 Sekunden
+## Kontor in gut einer Minute
 
 Vom gesprochenen Satz bis zur fertigen Rechnung, aufgenommen im laufenden Programm mit erfundenen Daten.
 

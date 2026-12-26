@@ -30,7 +30,7 @@ This repository is the **free edition**: the complete source code, but without m
 
 <p align="center"><img src="bilder/das-kann-kontor.png" alt="Welcome screen: what Kontor can do" width="80%"></p>
 
-## Kontor in 47 seconds
+## Kontor in just over a minute
 
 From a spoken sentence to the finished invoice, recorded in the running program with made-up data.
 
