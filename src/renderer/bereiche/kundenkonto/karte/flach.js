@@ -2,6 +2,7 @@
 import { esc } from '../../../kern/oberflaeche.js';
 import { kachelLesen, kachelX, kachelY } from './kacheln.js';
 import { kartenfarben } from './stil.js';
+import { kompass } from './kompass.js';
 
 export async function flacheKarte(el, { objekte: O, gewaehlt, klein, beiKlick, quelle }) {
   const dunkel = getComputedStyle(document.documentElement).colorScheme.includes('dark'), f = kartenfarben(dunkel); el.classList.toggle('dunkel', dunkel);
@@ -27,6 +28,7 @@ export async function flacheKarte(el, { objekte: O, gewaehlt, klein, beiKlick, q
     for (const o of O) { const [a, b] = px(kachelX(o.lon, z), kachelY(o.lat, z)); if (a < 0 || b < 0 || a > w || b > h) continue;
       const p = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); p.setAttribute('class', 'kk-kpunkt' + (o.id === wahl ? ' an' : '')); p.setAttribute('viewBox', '0 0 16 16'); p.style.left = a + 'px'; p.style.top = b + 'px';
       p.innerHTML = `<title>${esc(o.titel)}</title><circle cx="8" cy="8" r="6"/>`; if (beiKlick) p.onclick = () => beiKlick(o.id); el.append(p); }
+    kompass(el);
   };
   await zeichnen(gewaehlt);
   return { waehlen: id => zeichnen(id), alle: () => zeichnen(null), weg() {} };

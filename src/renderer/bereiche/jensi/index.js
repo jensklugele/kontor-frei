@@ -8,7 +8,7 @@ const warte = ms => new Promise(r => setTimeout(r, ms));
 const lies = (k, d = '') => { try { return localStorage.getItem(k) ?? d; } catch (e) { return d; } };
 const merk = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* ohne Speicher */ } };
 
-let kugel, blase, ring, startKnopf, T, tour = null, idx = 0, aktiv = false;
+let kugel, blase, ring, T, tour = null, idx = 0, aktiv = false;
 
 const geh = async hash => { if (location.hash !== hash) { location.hash = hash; await warte(450); } };
 const neu = async () => { const m = await import('../rechnungen/index.js'); m.neueRechnungOeffnen('', { ohneFrage: true }); for (let i = 0; i < 30 && !document.querySelector('#e-kunde'); i++) await warte(100); };
@@ -64,7 +64,7 @@ async function schritt() {
   blaseZeigen(`<h3>${esc(tour.titel)}</h3><p aria-live="polite">Einen Moment …</p>`);
   if (s.vor) { try { await s.vor(); } catch (e) { /* Schritt ohne Vorbereitung */ } }
   let t = null; for (let i = 0; i < 10 && !t; i++) { t = document.querySelector(s.sel); if (!t) await warte(150); }
-  if (t && t.id !== 'jensi' && t.id !== 'jensi-schwebe') { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); await warte(350); hinZu(t); } else { ringAus(); ruhe(); }
+  if (t && t.id !== 'jensi-schwebe') { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); await warte(350); hinZu(t); } else { ringAus(); ruhe(); }
   const letzter = idx === tour.schritte.length - 1;
   blaseZeigen(`<h3>${esc(tour.titel)}</h3><p aria-live="polite">${esc(s.text)}${t ? '' : ' <em>(Gerade nicht sichtbar.)</em>'}</p>
     <div class="knoepfe">${idx > 0 ? '<button type="button" class="knopf" id="jensi-zur">← Zurück</button>' : ''}<button type="button" class="knopf haupt" id="jensi-weiter">${letzter ? 'Fertig ✓' : 'Weiter →'}</button><button type="button" class="knopf" id="jensi-ende">Beenden</button></div>
@@ -76,27 +76,25 @@ async function schritt() {
 }
 function rufen(still) {
   aktiv = true; kugel.hidden = false; requestAnimationFrame(() => kugel.classList.add('da'));
-  if (startKnopf) startKnopf.setAttribute('aria-expanded', 'true'); if (!still) menue();
+  if (!still) menue();
 }
 function weg() {
   tour = null; aktiv = false; schweig(); ringAus(); blase.hidden = true; ruhe(); kugel.classList.remove('da');
   setTimeout(() => { if (!aktiv) kugel.hidden = true; }, 400);
-  if (startKnopf) { startKnopf.setAttribute('aria-expanded', 'false'); startKnopf.focus(); }
+  const k = document.querySelector('#s-demo-los'); if (k) k.focus({ preventScroll: true });
 }
 
-/* Wird von app.js aufgerufen: knopf = „Kontor Demo“ in der Seitenleiste */
-export function jensiAnbringen(knopf, ansage) {
-  startKnopf = knopf; T = themen({ geh, neu });
+/* Wird von app.js aufgerufen. Zu öffnen über Einstellungen („Kontor Demo“) oder F1. */
+export function demoUmschalten() { if (aktiv) weg(); else rufen(); }
+export function jensiAnbringen() {
+  T = themen({ geh, neu });
   ring = document.createElement('div'); ring.className = 'jensi-ring'; ring.setAttribute('aria-hidden', 'true'); document.body.append(ring);
   kugel = document.createElement('div'); kugel.id = 'jensi-schwebe'; kugel.className = 'jensi-schwebe'; kugel.hidden = true;
   kugel.innerHTML = '<div class="jensi-blase" role="dialog" aria-label="Kontor Demo" hidden></div><button type="button" class="jensi-orb" aria-label="Kontor Demo – Menü öffnen oder schließen"><span class="kugel" aria-hidden="true"></span></button>';
   document.body.append(kugel); blase = kugel.querySelector('.jensi-blase');
   kugel.querySelector('.jensi-orb').onclick = () => { if (blase.hidden || tour) menue(); else { blase.hidden = true; ringAus(); } };
-  knopf.setAttribute('aria-expanded', 'false');
-  knopf.addEventListener('click', () => (aktiv ? weg() : rufen()));
   document.addEventListener('keydown', e => { if (e.key === 'F1') { e.preventDefault(); if (aktiv) menue(); else rufen(); } if (e.key === 'Escape' && aktiv && !document.querySelector('.ebene')) weg(); });
   addEventListener('resize', () => { if (tour) ringAus(); });
   try { if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => {}; } catch (e) { /* ohne Stimme */ }
   window.jensi = { starte, frag, menue, rufen, weg };
-  void ansage;
 }

@@ -1,5 +1,6 @@
-// Schwebende Kugel (Jensi-Stil) im Rechnungseditor: feste Sätze ansehen, bearbeiten und per Klick einfügen – ohne die Rechnung zu verlassen.
+// Knopf „Konditionen“ in der Aktionsleiste des Rechnungseditors: feste Sätze ansehen, bearbeiten und per Klick einfügen – ohne die Rechnung zu verlassen.
 import { esc, EUR, meldung, fehlertext, db } from '../../kern/oberflaeche.js';
+import { ueberKnopf } from './fensterlage.js';
 import { ARTEN, VORSCHLAEGE, istProzent, saetzeVon, neueId, positionAusSatz } from './saetze.js';
 
 const komma = n => (Number(n) || 0).toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
@@ -7,14 +8,10 @@ const zahl = v => { const n = Number(String(v ?? '').trim().replace(/\s/g, '').r
 
 /* el: Editor-Element, k: Kontext (k.firma wird aktualisiert), einfuegen(position) */
 export function saetzeAnbringen(el, k, einfuegen) {
-  const kugel = document.createElement('button');
-  kugel.type = 'button'; kugel.className = 'satz-kugel'; kugel.id = 'e-saetze';
-  kugel.setAttribute('aria-haspopup', 'dialog'); kugel.title = 'Konditionen: Stundensätze, Anfahrt, Pauschalen, Zuschläge, Rabatte';
-  kugel.innerHTML = '<span class="kugel" aria-hidden="true"></span><span class="satz-kugel-t">Konditionen</span>';
-  el.append(kugel);
+  const knopf = el.querySelector('#e-saetze');
   let panel = null;
-  const zu = () => { if (panel) { panel.remove(); panel = null; kugel.setAttribute('aria-expanded', 'false'); kugel.focus(); } };
-  kugel.onclick = () => (panel ? zu() : auf(false));
+  const zu = () => { if (panel) { panel.remove(); panel = null; knopf.setAttribute('aria-expanded', 'false'); knopf.focus(); } };
+  knopf.onclick = () => (panel ? zu() : auf(false));
 
   async function speichern(liste) {
     const neu = { ...k.firma, saetze: liste };
@@ -27,7 +24,7 @@ export function saetzeAnbringen(el, k, einfuegen) {
     const nurLesen = !!(await db.status()).nurLesen;
     const L = saetzeVon(k.firma).map(s => ({ ...s }));
     panel = document.createElement('div'); panel.className = 'satz-panel'; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Konditionen');
-    kugel.setAttribute('aria-expanded', 'true');
+    knopf.setAttribute('aria-expanded', 'true');
     const wertText = s => istProzent(s.art) ? `${s.art === 'rabatt' ? '−' : '+'}${komma(s.wert)} %<small>${s.basis === 'alle' ? 'auf alles' : 'auf Arbeit'}</small>` : `${EUR.format(Number(s.wert) || 0)}<small>/ ${esc(s.einheit || '')}</small>`;
     if (!bearbeiten) {
       panel.innerHTML = `<div class="satz-kopf"><h2>Konditionen</h2><button type="button" class="knopf klein" data-zu aria-label="Schließen">✕</button></div>
@@ -68,7 +65,7 @@ export function saetzeAnbringen(el, k, einfuegen) {
     }
     const x = panel.querySelector('[data-zu]'); if (x) x.onclick = zu;
     panel.addEventListener('keydown', ev => { if (ev.key === 'Escape') zu(); });
-    el.append(panel);
+    el.append(panel); ueberKnopf(panel, knopf, el);
     const erst = panel.querySelector('.satz-zeile, [data-f=text], [data-bea]'); if (erst) erst.focus();
   }
 }

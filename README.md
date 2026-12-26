@@ -63,12 +63,53 @@ Die Karte steckt im Programm und braucht kein Internet.
 
 **[Kundenkonto genau erklärt, mit allen Ansichten und Schritt für Schritt](docs/KUNDENKONTO.md)**
 
-## Neu in 3.2.42
+## Neu: der Bildschirmschoner, der die Buchhaltung verhext
 
-Wer Preise mit Steuer eingeben will, braucht dafür jetzt die PIN. So rutscht niemand aus Versehen ins Brutto. Die Zahlen für den
-Steuerberater stehen als Monat oder Jahr direkt im Kalender, mit Vorschau zum Blättern. Nach dem Senden geht die Rechnung gleich zum
-Drucken auf, und Kontor fragt nach, ob sie wirklich auf Papier ist. Und durch die Startseite zieht ganz langsam eine Lichtschlange.
-Fast wie früher auf dem Handy, nur dass sie keine Äpfel frisst.
+Andere Rechnungsprogramme zeigen in der Pause einen schwarzen Bildschirm. Oder ihr Logo, das von Rand zu Rand hüpft. Glückwunsch.
+
+Bei Kontor kommt eine Schlange aus Licht. Was sie berührt, leuchtet bunt auf. Aus Frost wird Wasser, aus Wasser eine Ranke, aus der
+Blüte schlüpft ein Falter. Zahlen tanzen aus der Reihe, die Uhr läuft rückwärts, und ein schwarzes Loch zieht sich die Knöpfe rein.
+Danach darf alles wieder an seinen Platz. Eine Mausbewegung, und du bist zurück bei deiner Rechnung.
+
+<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="bilder/ruhig/bildschirmschoner.jpg"><img src="bilder/bildschirmschoner.webp" alt="Bildschirmschoner von Kontor: Eine Lichtschlange zieht über die Startseite, ein schwarzes Loch verschluckt Knöpfe, danach folgt ein Urknall" width="100%"></picture><br><sub>Echte Aufnahme aus Kontor 3.2.49 in der Stufe „Verhext“, mit allen Schaltern an und in doppeltem Tempo. Namen und Beträge sind erfunden.</sub></p>
+
+Es sind die echten Knöpfe und die echten Buchstaben der Seite, die da fliegen. Kein Video, das jemand drübergelegt hat.
+Jedes Ding hat seinen eigenen Schalter: Bienen, Sternenwal, Raumsonde, geprüfte Formeln, Atome aller 118 Elemente, Urknall.
+Und deine Beträge bleiben dabei verschwommen, falls gerade jemand mitguckt.
+
+```
+C:\KONTOR> SCHONER /VERHEXT
+Schlange ........ wach
+Schwarzes Loch .. hungrig
+Fremder Code .... 0 Byte
+Rechnungen ...... unversehrt
+C:\KONTOR> _
+```
+
+### So ist es gemacht
+
+| Technik | Wofür |
+|---|---|
+| **Canvas 2D** | Schlange, Funken, Tiere, Atome und Formeln, jedes Bild live gerechnet |
+| **CSS Custom Highlight API** | färbt einzelne Buchstaben, ohne ein einziges Zeichen der Seite zu ändern |
+| **Web Animations API** | lässt echte Knöpfe und Karten fliegen und bringt sie wieder heim |
+| **SVG-Filter mit `backdrop-filter`** | Wassertropfen, die das Bild dahinter wie eine Linse brechen |
+| **WebGL2 mit GLSL** | das Licht und das große schwarze Loch der Oberfläche, gerechnet auf der Grafikkarte |
+
+Keine Animationsbibliothek, keine Bilddateien. Wird der Rechner langsam, lässt Kontor zuerst Verzierungen weg. Wer im System „Bewegung reduzieren“
+eingestellt hat, wird in Ruhe gelassen. Der ganze Auftrag steht in [`docs/BILDSCHIRMSCHONER.md`](docs/BILDSCHIRMSCHONER.md).
+
+**An alle Nachmacher:** Nur zu, der Code liegt hier offen herum. Apache-2.0, ihr dürft das. Nur der Name „JK Soft · Jens Kutzscher“ bleibt drin,
+sonst wird die Schlange sauer. Und falls ihr euch fragt, wer sich so etwas ausdenkt: ein Hausmeister aus Leipzig. Nach Feierabend.
+
+Einschalten: **Einstellungen**, **Erscheinungsbild**, **Horizont**, dann **Bildschirmschoner**. Ab Werk ist er aus.
+
+## Neu in 3.2.49
+
+Die Startseite ist neu vermessen: gleiche Höhen, gleiche Abstände, alle Kanten stehen übereinander. Der Knopf oben sagt jetzt im Klartext, was gilt:
+„Rechnung in Netto aktiviert“. Geld, das wirklich hereinkommt, steht dagegen immer brutto da und ist auch so beschriftet. Das Mausrad rollt die Mitte, egal wo
+der Zeiger steht. Die Jahresuhr zählt groß herunter, was vom Jahr übrig ist. Und fällt die Umsatzsteuer-Voranmeldung auf ein Wochenende oder einen Feiertag
+(Sachsen), nennt Kontor den nächsten Werktag.
 
 ## So sieht es aus
 

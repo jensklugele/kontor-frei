@@ -3,6 +3,7 @@
 // Nur Anzeige: liest Rechnungen, ändert nichts. Rechnet in Cent.
 // Jahresrechnungen mit monatlichen Abschlägen sind nicht enthalten (sie würden einen Monat mit einem Schlag aufblähen).
 import { faelligAm } from '../auswertung/zahlungseingaenge/rechnen.js';
+import { besondereTage } from './kalender.js';
 
 const EUR = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' });
 const EUR0 = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
@@ -16,6 +17,12 @@ const mkPlus = (k, n) => { let [j, m] = k.split('-').map(Number); m += n; while 
 const lies = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch (e) { return d; } };
 const merk = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* ohne Speicher */ } };
 
+/* Abgabefrist der Voranmeldung: 10. des Folgemonats (§ 18 Abs. 1 UStG). Fällt er auf Samstag, Sonntag oder Feiertag (Sachsen), gilt der nächste Werktag (§ 108 Abs. 3 AO). */
+export function abgabeFrist(monat) {
+  const [j, m] = mkPlus(monat, 1).split('-').map(Number), frei = besondereTage(j), d = new Date(Date.UTC(j, m - 1, 10)), tag = () => d.toISOString().slice(0, 10);
+  while ([0, 6].includes(d.getUTCDay()) || (frei[tag()] || []).some(x => x.frei)) d.setUTCDate(d.getUTCDate() + 1);
+  return tag();
+}
 /* Belege → Buchungen in Cent (netto, ust). Storno immer negativ. */
 export function buchungen(belege) {
   return belege.filter(r => ZAEHLT.includes(r.status) && !r.abschlag && r.datum).map(r => {
@@ -88,7 +95,7 @@ export function monatsblickHtml(d, { heuteMonat }) {
   const [j, m] = d.monat.split('-').map(Number);
   const maxN = Math.max(1, ...d.verlauf.map(v => v.n)), maxU = Math.max(1, ...d.verlauf.map(v => v.u));
   const schnitt = d.verlauf.filter(v => v.n > 0).reduce((s, v, i, a) => s + v.n / a.length, 0);
-  const vaFrist = mkPlus(d.monat, 1) + '-10';
+  const vaFrist = abgabeFrist(d.monat);
   const balken = d.verlauf.map(v => {
     const h = Math.max(2, Math.round(Math.max(0, v.n) / maxN * 70));
     const f = v.n <= 0 ? 'var(--linie)' : v.n >= schnitt * 1.1 ? 'url(#mb-gruen)' : v.n >= schnitt * .8 ? 'url(#mb-gelb)' : 'url(#mb-rot)';

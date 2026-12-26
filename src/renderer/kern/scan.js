@@ -1,4 +1,4 @@
-// Scannen und gescannte Seiten als ein PDF – gemeinsam für Rechnungseditor (Scan-Kugel) und Versanddialog.
+// Scannen und gescannte Seiten als ein PDF – gemeinsam für Rechnungseditor (Knopf „Scannen“) und Versanddialog.
 const b64zuBytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const bytesZuB64 = u => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
 

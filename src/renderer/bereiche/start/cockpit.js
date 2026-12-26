@@ -1,4 +1,5 @@
 // Startseite (Cockpit) – Oberfläche: große Uhr, Arbeitszeit mit Zeitkonto, Zu erledigen, Zuletzt bearbeitet, Meilensteine.
+import { verhext } from '../../kern/schoner-wahl.js';
 import { esc, meldung, fehlertext, db } from '../../kern/oberflaeche.js';
 import { MED, medStand, medWert, medErreicht, medNeu, zuErledigen, zuletzt, kw, hms, hm, monate, zeitkontoMonat, zeitkontoCsv, uhrDe } from './cockpit-kern.js';
 import { ausZeile, sgn, istPost, statusText } from '../rechnungen/kern.js';
@@ -26,27 +27,32 @@ export function uhrAnbringen(box) {
     <div class="uhrt"><span class="uhr-dig" aria-live="off"></span><span class="blass uhr-dat"></span></div>`;
   const z = k => box.querySelector(`[data-z="${k}"]`);
   const tick = () => {
-    const d = new Date(); const s = d.getSeconds(), m = d.getMinutes() + s / 60, h = (d.getHours() % 12) + m / 60;
+    if (verhext()) return; const d = new Date(); const s = d.getSeconds(), m = d.getMinutes() + s / 60, h = (d.getHours() % 12) + m / 60;
     z('h').setAttribute('transform', `rotate(${h * 30} 50 50)`); z('m').setAttribute('transform', `rotate(${m * 6} 50 50)`); z('s').setAttribute('transform', `rotate(${s * 6} 50 50)`);
     box.querySelector('.uhr-dig').textContent = d.toLocaleTimeString('de-DE');
-    box.querySelector('.uhr-dat').textContent = d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }) + ' · KW ' + kw(d);
+    box.querySelector('.uhr-dat').textContent = d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }).replace('. ', '.\u00a0') + ' · KW\u00a0' + kw(d);
   };
-  tick(); const t = setInterval(tick, 1000); return () => clearInterval(t);
+  /* Verhext (Bildschirmschoner): alles dreht rückwärts, erst zögernd, dann in Schwung. Beim Aufwachen stimmt sofort wieder die echte Zeit. */
+  let hexe = 0; const hexen = () => { clearInterval(hexe); hexe = 0; if (!verhext()) { tick(); return; } const ab = Date.now(); hexe = setInterval(() => {
+    const s = (Date.now() - ab) / 1000, v = s < 6 ? s * s / 12 : s - 3, d = new Date(ab - v * 45000), e = new Date(ab), m = d.getMinutes() + d.getSeconds() / 60, h = (d.getHours() % 12) + m / 60;
+    z('h').setAttribute('transform', `rotate(${h * 30} 50 50)`); z('m').setAttribute('transform', `rotate(${m * 6} 50 50)`); z('s').setAttribute('transform', `rotate(${e.getSeconds() * 6 - v * 48} 50 50)`); box.querySelector('.uhr-dig').textContent = d.toLocaleTimeString('de-DE'); }, 50); };
+  addEventListener('kontor:verhext', hexen); tick(); if (verhext()) hexen(); const t = setInterval(tick, 1000); return () => { clearInterval(t); clearInterval(hexe); removeEventListener('kontor:verhext', hexen); };
 }
 
 /* ---------- Arbeitszeit (Stoppuhr) mit Zeitkonto ---------- */
 export const az = async aktion => (await db.abfrage('select rechnung.az($1) as r', [aktion]))[0].r;
 export function arbeitszeitAnbringen(box) {
   box.innerHTML = `<span class="blass">Arbeitszeit im Kontor</span><span class="az-lauf" aria-live="off">00:00:00</span>
-    <button type="button" class="knopf az-knopf" disabled aria-pressed="false">…</button><span class="blass az-sum">Heute – · Woche – · Monat –</span>
-    <button type="button" class="knopf klein az-konto">Zeitkonto ansehen</button>`;
+    <dl class="az-sum"><div><dt>Heute</dt><dd>–</dd></div><div><dt>Woche</dt><dd>–</dd></div><div><dt>Monat</dt><dd>–</dd></div></dl>
+    <div class="az-knoepfe"><button type="button" class="knopf az-knopf" disabled aria-pressed="false">…</button><button type="button" class="knopf az-konto" title="Zeitkonto ansehen">Zeitkonto</button></div>`;
+  const summen = box.querySelectorAll('.az-sum dd');
   const A = { seit: null, off: 0, heute: 0, woche: 0, monat: 0 }; const b = box.querySelector('.az-knopf');
   const setzen = r => { if (!r) return; A.seit = r.laeuft_seit ? new Date(r.laeuft_seit).getTime() : null; A.off = Date.now() - new Date(r.jetzt).getTime();
     const lauf = A.seit ? (Date.now() - A.off - A.seit) / 1000 : 0; A.heute = Number(r.heute_s || 0) - lauf; A.woche = Number(r.woche_s || 0) - lauf; A.monat = Number(r.monat_s || 0) - lauf; zeichnen(); };
   const zeichnen = () => {
     const lauf = A.seit ? (Date.now() - A.off - A.seit) / 1000 : 0; box.classList.toggle('laeuft', !!A.seit);
     box.querySelector('.az-lauf').textContent = hms(lauf); b.disabled = false; b.textContent = A.seit ? '■ Stopp' : '▶ Start'; b.setAttribute('aria-pressed', A.seit ? 'true' : 'false');
-    box.querySelector('.az-sum').textContent = `Heute ${hm(A.heute + lauf)} · Woche ${hm(A.woche + lauf)} · Monat ${hm(A.monat + lauf)}`;
+    [A.heute, A.woche, A.monat].forEach((x, i) => { summen[i].textContent = hm(x + lauf); });
   };
   b.onclick = async () => { b.disabled = true; try { setzen(await az(A.seit ? 'stop' : 'start')); meldung(A.seit ? 'Zeiterfassung läuft.' : 'Zeiterfassung gestoppt.'); } catch (e) { meldung('Zeiterfassung nicht möglich: ' + fehlertext(e), true); b.disabled = false; } };
   box.querySelector('.az-konto').onclick = zeitkonto;
@@ -95,10 +101,10 @@ export function erledigenHtml(d, druckOffen) {
   if (z.post) p.push(`<li>${z.post} ${z.post === 1 ? 'Rechnung ging' : 'Rechnungen gingen'} per Post.</li>`);
   return p.length ? `<h2 class="unter">Zu erledigen</h2><ul class="erledigen">${p.join('')}</ul>` : '<h2 class="unter">Zu erledigen</h2><p class="blass">Alles erledigt ✓</p>';
 }
-export function zuletztHtml(d) {
+export function zuletztHtml(d, ansicht = 'brutto') {
   const L = zuletzt(d.liste, 6); const calc = window.HMS && window.HMS.calc;
-  return `<h2 class="unter">Zuletzt bearbeitet</h2><div class="tabellenrahmen"><table class="liste"><thead><tr><th scope="col">Nr.</th><th scope="col">Objekt</th><th scope="col" class="zahl">Brutto</th><th scope="col">Status</th></tr></thead><tbody>
-    ${L.map(i => `<tr class="klickbar${istPost(i) && i.status !== 'storniert' ? ' postzeile' : ''}" tabindex="0" data-nr="${esc(i.nr)}"><td>${esc(i.nr)}</td><td>${esc(i.objekt || '')}</td><td class="zahl">${calc ? EUR.format(sgn(i) * calc(i).brutto) : ''}</td><td><span class="pille ${i.status === 'bezahlt' ? 'bezahlt' : i.status === 'storniert' ? 'storniert' : i.status === 'entwurf' ? 'entwurf' : 'offen'}">${esc(statusText(i))}</span></td></tr>`).join('') || '<tr><td colspan="4" class="blass">Noch keine Rechnungen.</td></tr>'}
+  return `<h2 class="unter">Zuletzt bearbeitet</h2><div class="tabellenrahmen"><table class="liste"><thead><tr><th scope="col">Nr.</th><th scope="col">Objekt</th><th scope="col" class="zahl">${ansicht === 'netto' ? 'Netto' : 'Brutto'}</th><th scope="col">Status</th></tr></thead><tbody>
+    ${L.map(i => `<tr class="klickbar${istPost(i) && i.status !== 'storniert' ? ' postzeile' : ''}" tabindex="0" data-nr="${esc(i.nr)}"><td>${esc(i.nr)}</td><td>${esc(i.objekt || '')}</td><td class="zahl">${calc ? EUR.format(sgn(i) * calc(i)[ansicht === 'netto' ? 'netto' : 'brutto']) : ''}</td><td><span class="pille ${i.status === 'bezahlt' ? 'bezahlt' : i.status === 'storniert' ? 'storniert' : i.status === 'entwurf' ? 'entwurf' : 'offen'}">${esc(statusText(i))}</span></td></tr>`).join('') || '<tr><td colspan="4" class="blass">Noch keine Rechnungen.</td></tr>'}
     </tbody></table></div>`;
 }
 

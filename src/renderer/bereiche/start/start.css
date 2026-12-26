@@ -1,12 +1,12 @@
 /* Startseite – Kacheln */
-.kacheln { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 1rem; margin-bottom: 1.2rem; }
+
 .kachel { background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--radius); padding: 1rem 1.1rem; box-shadow: var(--schatten); }
 .kachel p { margin: 0; }
 .kachel-t { color: var(--text-leise); font-size: .86rem; }
 .kachel .kachel-w { font-size: 1.6rem; font-weight: 600; letter-spacing: -.01em; margin: .2rem 0 .15rem; font-variant-numeric: tabular-nums;
   transition: color var(--dauer) var(--kurve); }
 .beispielhinweis { background: var(--lila-hauch); color: var(--text); border-radius: 10px; padding: .55rem .8rem; margin: -.4rem 0 1rem; }
-@media (max-width: 520px) { .kacheln { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; } .kachel { padding: .8rem .85rem; } .kachel .klein { font-size: .8rem; } .kachel .kachel-w { font-size: 1.25rem; } }
+@media (max-width: 520px) { .kachel { padding: .8rem .85rem; } .kachel .klein { font-size: .8rem; } .kachel .kachel-w { font-size: 1.25rem; } }
 .schnellzugriff { margin: 0 0 1rem; flex-wrap: wrap; }
 /* Kalender */
 .kal-kopf { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
@@ -61,13 +61,6 @@ html.horizont .kal-paket button { color: #c4b5fd; }
 
 /* Cockpit wie 2.2.4 */
 .st-kopf h1 { margin: .1rem 0 .1rem; }
-/* Die Knopfreihe bleibt eine Reihe – auch im schmalen Fenster (Mac). Rechner steht immer neben Medien. */
-.st-leiste { display: flex; flex-wrap: nowrap; align-items: center; gap: .35rem; margin: .35rem 0 .15rem; min-width: 0; }
-.st-leiste .medknopf { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* Rechts in der Reihe stehen die drei Systemknöpfe: sichern, sperren und beenden – bündig mit der Kante des Banners darunter. */
-.st-system { margin-left: auto; display: inline-flex; align-items: center; gap: .35rem; flex: none; padding-left: .6rem; }
-.st-leiste .st-system .medknopf { flex: none; padding: .42rem .6rem; line-height: 0; font-size: 1rem; }
-.st-leiste .st-system .medknopf svg { vertical-align: -4px; margin: 0; }
 /* Medien und Rechner tragen ein Symbol, damit man sie in der Reihe sofort findet. */
 .medknopf.mit-symbol { display: inline-flex; align-items: center; gap: .38rem; }
 .medknopf.mit-symbol svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
@@ -80,9 +73,6 @@ html.horizont .kal-paket button { color: #c4b5fd; }
 .medknopf.mit-symbol .sym-rechner { stroke: var(--lila, #8e5cf0); }
 .medknopf.mit-symbol.an .sym-rechner, .medknopf.mit-symbol.an .sym-medien rect { stroke: currentColor; }
 .medknopf.mit-symbol.an .sym-medien .voll { fill: currentColor; }
-@media (max-width: 1340px) { .st-leiste .medknopf { padding: .34rem .6rem; font-size: .84rem; } }
-@media (max-width: 1150px) { .st-leiste .medknopf { padding: .3rem .5rem; font-size: .8rem; letter-spacing: -.01em; } }
-
 .st-kopf p { margin: 0; }
 .medknopf { margin-left: .6rem; display: inline-flex; align-items: center; gap: .35rem; padding: .2rem .7rem; border-radius: 99px; border: 1px solid rgba(124,58,237,.35);
   background: var(--lila-hauch); color: var(--lila-tief); font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer; transition: transform .18s ease, border-color .18s ease; }
@@ -90,9 +80,6 @@ html.horizont .kal-paket button { color: #c4b5fd; }
 .medknopf:focus-visible { outline: 2px solid var(--lila); outline-offset: 2px; }
 .medneu { min-width: 1.2rem; height: 1.2rem; border-radius: 99px; background: var(--lila); color: #fff; font-size: .7rem; display: inline-grid; place-items: center; padding: 0 .3rem; }
 .medneu[hidden] { display: none; }
-.st-reihe { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 1rem; margin-bottom: 1rem; }
-.st-reihe .karte { margin: 0; }
-.st-uhr { display: flex; align-items: center; gap: 1rem; }
 .st-uhr .uhr { width: 112px; height: 112px; flex: none; }
 .uhr .zb { fill: var(--flaeche); stroke: var(--linie); stroke-width: 1.2; }
 .uhr .st { stroke: var(--text-leise); stroke-width: .5; opacity: .6; } .uhr .sg { stroke: var(--text); stroke-width: 1.4; stroke-linecap: round; }
@@ -101,13 +88,11 @@ html.horizont .kal-paket button { color: #c4b5fd; }
 .uhr .zs { stroke: var(--lila); stroke-width: .9; } .uhr .zsd, .uhr .zk { fill: var(--lila); } .uhr .zm2 { fill: #fff; }
 .uhrt { display: flex; flex-direction: column; gap: .15rem; }
 .uhr-dig { font-size: 1.7rem; font-weight: 600; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
-.st-az { display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; }
 .az-lauf { font-size: 1.7rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
 .st-az.laeuft .az-lauf { color: var(--lila); }
 .st-az.laeuft .az-knopf { position: relative; }
 .st-az.laeuft .az-lauf::before { content: ""; display: inline-block; width: .55rem; height: .55rem; border-radius: 50%; background: var(--lila); margin-right: .5rem; vertical-align: middle; animation: azPuls 1.6s ease-out infinite; }
 @keyframes azPuls { 0% { box-shadow: 0 0 0 0 rgba(124,58,237,.5); } 70% { box-shadow: 0 0 0 8px rgba(124,58,237,0); } 100% { box-shadow: 0 0 0 0 rgba(124,58,237,0); } }
-.az-sum { font-size: .82rem; }
 .erledigen { margin: .3rem 0 0; padding-left: 1.1rem; display: grid; gap: .35rem; }
 button.link { background: none; border: 0; padding: 0; font: inherit; color: var(--lila-tief); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 button.link:focus-visible { outline: 2px solid var(--lila); outline-offset: 2px; border-radius: 3px; }
@@ -233,10 +218,6 @@ html.d-ruhig .st-az.laeuft .az-lauf::before, html.d-ruhig .medfeier .siegel { an
 @media (prefers-reduced-motion: reduce) { .mb-bogen, .mb-saeule svg { transition: none; } }
 .mb-block > p .mb-punkt { margin: 0 .25rem 0 .55rem; } .mb-block > p .mb-punkt:first-child { margin-left: 0; }
 
-/* Langer Knopf „Neue Rechnung“ oben in der lila Reihe */
-.medknopf.neu-lang { padding: .2rem 1.6rem; border-color: transparent; color: #fff; background: linear-gradient(135deg, #9b6bff, var(--lila) 45%, var(--lila-tief)); box-shadow: 0 2px 8px rgba(124,58,237,.35); }
-.medknopf.neu-lang:hover { border-color: transparent; box-shadow: 0 4px 14px rgba(124,58,237,.45); }
-
 /* Platz für Medien und Rechner: das Finanzamt-Feld blendet sanft aus, das Fenster nimmt genau diesen Platz ein */
 .mb-slot { position: relative; transition: min-height .45s cubic-bezier(.2,.9,.25,1); }
 .mb-slot .mb-fa { transition: opacity .35s ease, transform .35s ease; }
@@ -245,25 +226,6 @@ html.d-ruhig .st-az.laeuft .az-lauf::before, html.d-ruhig .medfeier .siegel { an
 .st-monatsblick.mit-fenster .mb-kunden .mb-ring, .st-monatsblick.mit-fenster .mb-block > p, .st-monatsblick.mit-fenster .mb-fuss .klein { display: none; }
 @media (prefers-reduced-motion: reduce) { .mb-slot, .mb-slot .mb-fa { transition: none; } }
 
-/* Werkbank: Schnellzugriff als ruhige Werkzeugleiste – links die Arbeit, rechts das Sichern */
-/* Ein durchgehender Banner: links die Arbeit, rechts das Sichern – ein Hintergrund für alles. */
-.werkbank { display: flex; flex-wrap: nowrap; align-items: stretch; gap: 4px; margin: .2rem 0 1.2rem; padding: 4px;
-  border-radius: 16px; background: var(--flaeche); border: 1px solid var(--linie); box-shadow: var(--schatten); }
-@media (max-width: 1340px) { .wb-knopf { padding: .45rem .7rem; font-size: .88rem; gap: .4rem; } }
-@media (max-width: 1180px) { .wb-knopf span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .wb-knopf { padding: .45rem .7rem; } .wb-knopf .sp-marke { position: static; clip-path: none; width: auto; height: 1.2rem; } }
-.wb-gruppe { display: flex; gap: 4px; padding: 0; border: 0; background: none; box-shadow: none; }
-.wb-sichern { margin-left: auto; }
-.wb-knopf { display: inline-flex; align-items: center; gap: .5rem; min-height: 42px; padding: .45rem .95rem; border: 0; border-radius: 12px; background: transparent; color: var(--text);
-  font: inherit; font-size: .92rem; font-weight: 550; cursor: pointer; white-space: nowrap; transition: background .18s ease, transform .18s ease, box-shadow .18s ease, color .18s ease; }
-.wb-knopf svg { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--lila); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.wb-knopf:hover { background: var(--lila-hauch); }
-.wb-knopf:active { transform: scale(.97); }
-.wb-knopf:focus-visible { outline: 2px solid var(--lila); outline-offset: 2px; }
-.wb-knopf.wb-jetzt { color: #fff; background: linear-gradient(135deg, #a78bfa 0%, #7c3aed 50%, #5b21b6 100%); box-shadow: 0 6px 18px -8px rgba(124,58,237,.9), inset 0 1px 0 rgba(255,255,255,.25); position: relative; overflow: hidden; }
-.wb-knopf.wb-jetzt svg { stroke: #fff; }
-.wb-knopf.wb-jetzt::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.28) 50%, transparent 70%); transform: translateX(-120%); animation: wbGlanz 5s ease-in-out infinite; pointer-events: none; }
-.wb-knopf.wb-jetzt:hover { background: linear-gradient(135deg, #b69dfc 0%, #8b5cf6 50%, #6d28d9 100%); box-shadow: 0 8px 24px -8px rgba(124,58,237,1), inset 0 1px 0 rgba(255,255,255,.3); }
 /* Daten sichern: Form wie das Schloss daneben, in Kontor-Lila */
 #st-sichern { color: #a78bfa; border-color: #a78bfa55; box-shadow: 0 0 0 1px #a78bfa22, 0 6px 18px -10px #a78bfa66; }
 #st-sichern svg { width: 18px; height: 18px; fill: none; stroke: #a78bfa; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
@@ -275,7 +237,7 @@ html.d-ruhig .st-az.laeuft .az-lauf::before, html.d-ruhig .medfeier .siegel { an
 #st-aus { color: #fb7185; border-color: rgba(244,63,94,.3); background: rgba(244,63,94,.07);
   box-shadow: 0 0 0 1px rgba(244,63,94,.12);
   transition: background 1s cubic-bezier(.4,0,.2,1), box-shadow 1s cubic-bezier(.4,0,.2,1), border-color .8s ease, color .7s ease, transform .18s ease; }
-#st-aus svg { width: 18px; height: 18px; fill: none; stroke: #fb7185; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; vertical-align: -4px; margin: 0; transition: stroke .7s ease; }
+#st-aus svg { width: 18px; height: 18px; fill: none; stroke: #fb7185; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; transition: stroke .7s ease; }
 #st-aus:hover { background: linear-gradient(135deg, #fb7185 0%, #e11d48 55%, #9f1239 100%); color: #fff; border-color: #f43f5e;
   box-shadow: 0 0 0 1px rgba(244,63,94,.5), 0 10px 30px -10px rgba(225,29,48,.95); }
 #st-aus:hover svg { stroke: #fff; }
@@ -283,15 +245,71 @@ html.d-ruhig .st-az.laeuft .az-lauf::before, html.d-ruhig .medfeier .siegel { an
   background: linear-gradient(135deg, #ffa3b3 0%, #ff2d55 45%, #c81e3f 100%);
   box-shadow: 0 0 0 3px rgba(244,63,94,.38), 0 12px 40px -6px rgba(255,45,85,1), inset 0 1px 0 rgba(255,255,255,.45); }
 @media (prefers-reduced-motion: reduce) { #st-aus { transition-duration: .15s; } }
-@keyframes wbGlanz { 0%, 70% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
-@media (max-width: 1240px) { .wb-knopf { padding: .45rem .7rem; font-size: .86rem; } }
-@media (prefers-reduced-motion: reduce) { .wb-knopf { transition: none; } .wb-knopf.wb-jetzt::after { animation: none; } }
 .st-monatsblick { box-sizing: border-box; }
 @media (min-width: 1480px) { .st-monatsblick { background: var(--leiste); } }
 /* Suche und Knöpfe oben bleiben beim Seitenwechsel genau an ihrem Platz, auch ohne Monatsblick */
 @media (min-width: 1480px) { .rahmen:not(:has(.st-monatsblick:not([hidden]))) .fensterleiste { padding-right: calc(380px + 1.2rem) !important; } html.horizont .rahmen:not(:has(.st-monatsblick:not([hidden]))) .fensterleiste { padding-right: calc(396px + 1.2rem) !important; } }
 
 .st-monatsblick[hidden] { display: none !important; }
-.werkbank, .wb-gruppe { flex-wrap: wrap; }
-@media (min-width: 1181px) and (max-width: 1640px) { .wb-knopf { padding: .45rem .3rem; font-size: .82rem; gap: .28rem; } .wb-knopf svg { width: 16px; height: 16px; } }
-@media (min-width: 1341px) and (max-width: 1640px) { .wb-gruppe, .werkbank { column-gap: 1px; } }
+
+/* ---------- Raster der Startseite ----------
+   Ein Maß für alles: Abstand --luft (16), Innenabstand 20, Knöpfe 36 hoch. Vier Spalten: oben vier Kacheln, darunter Uhr und Arbeitszeit
+   je eine, „Zu erledigen“ zwei Spalten breit. So stehen alle senkrechten Kanten übereinander. Gemessen wird die Mitte, nicht das Fenster. */
+.st-haupt { --luft: 16px; --k: 36px; container: mitte / inline-size; min-width: 0; }
+.st-haupt :is(.kacheln, .st-reihe) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--luft); margin: 0 0 var(--luft); }
+.st-reihe .karte { margin: 0; min-width: 0; padding: 18px 20px; box-sizing: border-box; }
+.st-reihe .st-erledigen { grid-column: span 2; }
+.kacheln .kachel { padding: 18px 20px; min-width: 0; }
+
+/* Banner: Gruß links, die drei Systemknöpfe rechts daneben, darunter fünf gleich breite Knöpfe von Kante zu Kante */
+.st-kopf { margin-bottom: var(--luft); }
+.st-kopf-raster { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px var(--luft); align-items: center; }
+.st-gruss { display: flex; align-items: baseline; gap: 4px 16px; min-width: 0; }
+.st-gruss h1 { margin: 0; line-height: 1.15; white-space: nowrap; } .st-datum { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-system { display: flex; gap: 8px; }
+.st-leiste { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.st-kopf .medknopf { box-sizing: border-box; height: var(--k); margin: 0; padding: 0 10px; justify-content: center; gap: 8px; font-size: .86rem; line-height: 1.2; white-space: nowrap; min-width: 0; }
+.st-kopf .medknopf.nur-symbol { width: var(--k); padding: 0; }
+.st-kopf .medknopf svg { width: 17px; height: 17px; margin: 0; flex: none; }
+.medknopf.mit-symbol .sym { stroke: var(--lila); } .medknopf.mit-symbol .sym .voll { fill: var(--lila); }
+
+/* Werkzeugleiste: sieben gleich breite Felder, Zeichen über dem Wort */
+.werkbank { margin: 0 0 var(--luft); padding: 6px; border-radius: var(--radius); background: var(--flaeche); border: 1px solid var(--linie); box-shadow: var(--schatten); }
+.wb-gruppe { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.wb-knopf { position: relative; box-sizing: border-box; height: 64px; min-width: 0; padding: 0 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; border: 0; border-radius: 12px; background: transparent; color: var(--text);
+  font: inherit; font-size: .88rem; font-weight: 550; line-height: 1.2; cursor: pointer; white-space: nowrap; transition: background .18s ease, transform .18s ease; }
+.wb-knopf svg { width: 22px; height: 22px; flex: none; fill: none; stroke: var(--lila); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.wb-knopf:hover { background: var(--lila-hauch); } .wb-knopf:active { transform: scale(.97); }
+.wb-knopf:focus-visible { outline: 2px solid var(--lila); outline-offset: -2px; }
+.wb-knopf .sp-marke { position: absolute; top: 5px; left: calc(50% + 7px); right: auto; margin: 0; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; font-size: .7rem; }
+@media (prefers-reduced-motion: reduce) { .wb-knopf { transition: none; } }
+
+/* Uhr: Zifferblatt über der Zeit, mittig */
+.st-uhr { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; }
+.uhrt { align-items: center; } .uhr-dat { font-size: .86rem; line-height: 1.35; text-wrap: balance; }
+/* Arbeitszeit: Zeit, drei Zeilen mit bündigen Zahlen, zwei gleich breite Knöpfe am unteren Rand */
+.st-az { display: flex; flex-direction: column; gap: 6px; }
+.az-sum { margin: 4px 0 12px; display: grid; gap: 4px; font-size: .86rem; } .az-sum div { display: flex; justify-content: space-between; gap: 8px; }
+.az-sum dt { color: var(--text-leise); } .az-sum dd { margin: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.az-knoepfe { margin-top: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.az-knoepfe .knopf { box-sizing: border-box; min-width: 0; width: 100%; height: var(--k); min-height: 0; margin: 0; padding: 0 6px; font-size: .86rem; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; }
+
+@container mitte (max-width: 900px) {
+  .st-haupt > :is(.kacheln, .st-reihe) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .st-kopf .medknopf { font-size: .8rem; gap: 6px; padding: 0 6px; } .wb-knopf { font-size: .8rem; }
+}
+@container mitte (max-width: 720px) {
+  .st-gruss { flex-direction: column; } .st-leiste { grid-template-columns: repeat(6, minmax(0, 1fr)); } .st-leiste .medknopf { grid-column: span 2; } .st-leiste .medknopf:nth-child(n + 4) { grid-column: span 3; }
+  .wb-gruppe { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@container mitte (max-width: 460px) {
+  .st-gruss h1 { font-size: 1.6rem; white-space: normal; } .st-leiste .medknopf, .st-leiste .medknopf:nth-child(n + 4) { grid-column: 1 / -1; }
+  .wb-gruppe { grid-template-columns: repeat(2, minmax(0, 1fr)); } .st-haupt > .st-reihe { grid-template-columns: minmax(0, 1fr); } .st-reihe .st-erledigen { grid-column: auto; }
+}
+.st-monatsblick { box-sizing: border-box; }
+@media (min-width: 1480px) { .st-monatsblick { background: var(--leiste); } }
+/* Suche und Knöpfe oben bleiben beim Seitenwechsel genau an ihrem Platz, auch ohne Monatsblick */
+@media (min-width: 1480px) { .rahmen:not(:has(.st-monatsblick:not([hidden]))) .fensterleiste { padding-right: calc(380px + 1.2rem) !important; }
+  html.horizont .rahmen:has(.st-monatsblick:not([hidden])) .fensterleiste { padding-right: var(--hz-luft); }
+  html.horizont .rahmen:not(:has(.st-monatsblick:not([hidden]))) .fensterleiste { padding-right: calc(396px + var(--hz-luft)) !important; } }
+.st-monatsblick[hidden] { display: none !important; }

@@ -46,6 +46,8 @@ function zeichnen(el, f, jahre, nurLesen) {
       <div class="knoepfe"><label class="knopf"><input type="file" accept="image/png,image/jpeg" data-bild="${feld}" class="unsichtbar"><span>Bild wählen …</span></label>${f[feld] ? `<button type="button" class="knopf" data-weg="${feld}">Entfernen</button>` : ''}</div></div>`;
   el.innerHTML = `<h1>Einstellungen</h1>
     <div class="karte" id="s-erscheinung"></div>
+    <div class="karte" id="s-demo"><h2 class="unter">Kontor Demo</h2><p class="blass">Zeigt dir Kontor Schritt für Schritt und beantwortet Fragen zur Bedienung. Geht auch jederzeit mit F1.</p>
+      <div class="knoepfe"><button type="button" class="knopf haupt" id="s-demo-los">Demo öffnen</button></div></div>
     <form id="s-form" novalidate>
     <div class="karte"><h2 class="unter">Firma</h2><div class="felder">${FIRMENFELDER.map(fld).join('')}</div></div>
     <div class="karte"><h2 class="unter">Logo und Stempel</h2><p class="blass">Erscheinen auf Rechnungen und Dokumenten. Am Inhalt festgeschriebener Rechnungen ändert das nichts.</p>
@@ -107,6 +109,7 @@ function zeichnen(el, f, jahre, nurLesen) {
     <div class="karte"><h2 class="unter">Über dieses Programm</h2><div class="jk-visitenkarte"><img class="jk-zeichen" src="${kontorZeichen}" alt="Kontor-Zeichen"><div class="jk-vk-text"><div class="jk-vk-name">Jens Kutzscher</div><div class="jk-vk-firma">JK Soft · Softwareentwicklung</div><div class="jk-vk-slogan">Ideen aus dem Handwerk</div><div class="jk-vk-daten">E-Mail: <a href="mailto:jensklugele@gmail.com">jensklugele@gmail.com</a></div></div></div><dl class="werte"><dt>Programm</dt><dd>Kontor</dd><dt>Herausgeber</dt><dd>JK Soft · Jens Kutzscher, Leipzig</dd><dt>Lizenz</dt><dd>Apache 2.0 – kostenlos, darf unentgeltlich weitergegeben werden</dd><dt>Daten</dt><dd>Alle Rechnungs- und Kundendaten liegen in der eigenen Datenbank des Nutzers. Der Entwickler hat keinen Zugriff darauf.</dd><dt>Hinweis</dt><dd>Kontor hilft bei GoBD und E-Rechnungspflicht, ersetzt aber keine steuerliche Beratung. Nutzung ohne Gewähr.</dd></dl></div>`;
 
   const $ = s => el.querySelector(s);
+  $('#s-demo-los').onclick = async () => (await import('../jensi/index.js')).demoUmschalten();
   { const nf = el.querySelector('#s-nf'); const bsp = el.querySelector('#s-nf-bsp');
     const zeig = () => { if (!nf || !bsp) return; const j = new Date().getFullYear(); const nn = Number(((f || {}).naechsteNr || {})[j] || 1001);
       if (!/\{NR\d?\}/.test(nf.value)) { bsp.innerHTML = '<b>Achtung:</b> Das Format braucht {NR}, {NR4}, {NR5} oder {NR6}.'; return; }

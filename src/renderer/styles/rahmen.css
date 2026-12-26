@@ -20,10 +20,6 @@ nav a[aria-current="page"] { background: linear-gradient(180deg, rgba(124,58,237
 .fuss { padding: .8rem 1rem 1rem; border-top: 1px solid rgba(255,255,255,.07); }
 .version { margin: .7rem 0 0; font-size: .78rem; color: var(--leiste-text); font-variant-numeric: tabular-nums; }
 .jksoft { margin: .1rem 0 0; font-size: .72rem; color: var(--leiste-leise); }
-.jensi { display: flex; align-items: center; gap: .6rem; width: 100%; padding: .55rem .7rem; border-radius: 12px;
-  border: 1px solid rgba(167,139,250,.3); background: rgba(255,255,255,.04); color: var(--leiste-text);
-  transition: transform var(--dauer) var(--kurve), background var(--dauer) var(--kurve); }
-.jensi:hover { background: rgba(124,58,237,.18); transform: translateY(-1px); }
 .kugel { width: 26px; height: 26px; border-radius: 50%; flex: none;
   background: radial-gradient(circle at 32% 28%, #e9dcff 0, #a78bfa 26%, #7c3aed 58%, #3b1785 100%);
   box-shadow: 0 0 14px rgba(124,58,237,.55); animation: atmen 4s ease-in-out infinite; }
@@ -44,15 +40,15 @@ main { position: relative; overflow-y: auto; height: 100vh; outline: none; }
 /* Schmale Fenster: Menü wird zur Symbolleiste, Inhalt bleibt lesbar. */
 @media (max-width: 1100px) {
   :root { --leistenbreite: 72px; }
-  .marke div, .seitenleiste nav a span, .jensi span:not(.kugel), .jksoft { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .seitenleiste nav a { justify-content: center; } .jensi { justify-content: center; } .version { text-align: center; font-size: .65rem; }
+  .marke div, .seitenleiste nav a span, .jksoft { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .seitenleiste nav a { justify-content: center; } .version { text-align: center; font-size: .65rem; }
 }
 .unter { font: 600 1.25rem/1.2 var(--titel); margin: 0 0 .6rem; }
 .gut { color: #1e8449; font-weight: 600; }
 .warnung { color: #c0392b; font-weight: 600; }
 @media (prefers-color-scheme: dark) { .gut { color: #58d68d; } .warnung { color: #ff8a7a; } }
 /* Verbindungsanzeige */
-.netz { position: relative; display: flex; align-items: center; gap: .6rem; margin: 0 .9rem .6rem; padding: .45rem .7rem; border-radius: 10px; text-decoration: none; color: var(--leiste-text); background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.07); overflow: hidden; }
+.netz { position: relative; display: flex; align-items: center; gap: .6rem; margin: 0 .6rem 8px; padding: .45rem .7rem; border-radius: 10px; text-decoration: none; color: var(--leiste-text); background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.07); overflow: hidden; }
 .netz .orb { width: 10px; height: 10px; border-radius: 50%; flex: none; background: #a59fb3; }
 .netz[data-st="ok"] .orb { background: #58d68d; box-shadow: 0 0 8px rgba(88,214,141,.7); }
 .netz[data-st="lesen"] .orb { background: #f5c451; box-shadow: 0 0 8px rgba(245,196,81,.6); }
@@ -80,7 +76,7 @@ html.os-mac .marke { padding-top: 2.6rem; }
 .brotkrumen a:focus-visible { outline: 2px solid var(--lila); outline-offset: 1px; }
 /* Das Haus ganz links in der Fensterleiste: tiefes Schwarz mit lila Kontur, ruhig atmend.
    Erwachsen im Apple-Stil – kein Bonbon, sondern ein dunkler Knopf, der leise lebt. */
-.brotkrumen .heim { display: inline-flex; align-items: center; gap: .42rem; flex: none; height: 30px; padding: 0 .8rem 0 .62rem;
+.brotkrumen .heim { display: inline-flex; align-items: center; gap: .42rem; flex: none; box-sizing: border-box; height: 32px; padding: 0 .8rem 0 .62rem;
   border-radius: 999px; color: #d9cbff; font-weight: 600; letter-spacing: .01em;
   background: linear-gradient(145deg, #171320 0%, #0a0810 55%, #100c1a 100%);
   border: 1px solid rgba(167,139,250,.45);
@@ -94,7 +90,7 @@ html.os-mac .marke { padding-top: 2.6rem; }
   box-shadow: inset 0 1px 0 rgba(196,181,253,.25), 0 0 0 1px rgba(167,139,250,.5), 0 0 22px rgba(139,92,246,.55), 0 10px 22px -12px rgba(0,0,0,.95); }
 .brotkrumen .heim:hover svg { stroke: #ede9fe; transform: translateY(-2px) scale(1.08); }
 .brotkrumen .heim:active { transform: scale(.96); }
-.brotkrumen .heim:focus-visible { outline: 2px solid #a78bfa; outline-offset: 2px; }
+.brotkrumen .heim:focus-visible { outline: 2px solid #a78bfa; outline-offset: -2px; }
 /* Atmen: von tiefem Schwarz in ein lila angehauchtes Schwarz und zurück */
 @keyframes heimAtmen {
   0%, 100% { border-color: rgba(167,139,250,.38);
@@ -109,7 +105,7 @@ html.os-mac .marke { padding-top: 2.6rem; }
 
 /* Kopfzeile: Schnellsuche und Knöpfe */
 .fensterleiste { gap: 1rem; }
-.fensterleiste .brotkrumen { flex: 0 0 225px; min-width: 0; }   /* auf jeder Seite gleich breit, damit Haus und Suche nicht springen */
+.fensterleiste .brotkrumen { flex: 0 0 auto; max-width: 340px; height: 100%; padding: 0; }   /* nur das Haus: Haus und Suche stehen auf jeder Hauptseite gleich */
 .kopf-suche { position: relative; flex: 1 1 260px; min-width: 0; -webkit-app-region: no-drag; app-region: no-drag; }
 .kopf-suche input { width: 100%; height: 32px; padding: 0 .8rem 0 2.35rem; border-radius: 10px; border: 1px solid rgba(139,92,246,.6); background: var(--flaeche); color: var(--text); font: inherit; font-size: .92rem; font-weight: 500;
   box-shadow: inset 0 0 0 100px rgba(139,92,246,.07); transition: border-color .18s ease, box-shadow .18s ease; }
@@ -128,15 +124,14 @@ html.horizont .kopf-lupe { stroke: #b79cff; }
 .kopf-t.an, .kopf-t:hover { background: var(--lila-hauch); }
 .kopf-art { min-width: 5.4rem; text-align: center; box-sizing: border-box; grid-row: 1 / span 2; align-self: center; font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: .15rem .45rem; border-radius: 6px; background: var(--lila-hauch); color: var(--lila-tief); }
 .kopf-art.kunde { background: linear-gradient(180deg, #8b5cf6, #6d28d9); color: #fff; }
-.kopf-knoepfe { display: flex; gap: .4rem; flex: none; -webkit-app-region: no-drag; app-region: no-drag; }
-.kopf-knopf { height: 32px; padding: 0 .8rem; border-radius: 9px; border: 1px solid var(--linie); background: var(--flaeche); color: var(--text); font: inherit; font-size: .82rem; font-weight: 600; cursor: pointer; transition: border-color .18s ease, transform .18s ease; }
+.kopf-knoepfe { display: flex; gap: 8px; flex: none; -webkit-app-region: no-drag; app-region: no-drag; }
+.kopf-knopf { box-sizing: border-box; height: 32px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--linie); background: var(--flaeche); color: var(--text); font: inherit; font-size: .86rem; font-weight: 600; white-space: nowrap; cursor: pointer; transition: border-color .18s ease, transform .18s ease; }
 .kopf-knopf:hover { border-color: var(--lila); transform: translateY(-1px); }
 .kopf-knopf.haupt { background: linear-gradient(180deg, #8b5cf6, #6d28d9); border-color: transparent; color: #fff; }
 .kopf-knopf.kopf-konto { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-width: 176px; border-color: rgba(167,139,250,.55); background: linear-gradient(145deg, #1e1733, #0d0a16 60%, #171127); color: #e4d9ff; }
 .kopf-konto svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 1760px) { .kopf-knopf.kopf-konto { min-width: 0; } }
 @media (max-width: 1700px) { .kopf-knopf.kopf-konto { padding: 0 .7rem; } .kopf-konto span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
-@media (min-width: 1101px) and (max-width: 1300px) { .fensterleiste .brotkrumen { flex-basis: 185px; } }
 .kopf-knopf:focus-visible { outline: 2px solid var(--lila); outline-offset: 2px; }
 
 /* Keine sichtbaren Scrollleisten – Scrollen mit Mausrad, Touchpad und Tastatur bleibt */
@@ -170,7 +165,7 @@ html.d-ruhig .menue-gleiter, html.d-ruhig nav a svg { transition: none; }
 @property --jk4 { syntax: '<color>'; inherits: false; initial-value: #3b1785; }
 @property --jx { syntax: '<percentage>'; inherits: false; initial-value: 32%; }
 @property --jy { syntax: '<percentage>'; inherits: false; initial-value: 28%; }
-.jensi .kugel, .jensi-orb .kugel {
+.jensi-orb .kugel {
   background: radial-gradient(circle at var(--jx) var(--jy), var(--jk1) 0, var(--jk2) 26%, var(--jk3) 58%, var(--jk4) 100%);
   animation: atmen 4s ease-in-out infinite, jensiLebt 18s ease-in-out infinite; }
 @keyframes jensiLebt {
@@ -181,8 +176,8 @@ html.d-ruhig .menue-gleiter, html.d-ruhig nav a svg { transition: none; }
   75%  { --jk1: #ddd6fe; --jk2: #8b5cf6; --jk3: #5b21b6; --jk4: #1e0a3c; --jx: 25%; --jy: 35%; }
   100% { --jk1: #e9dcff; --jk2: #a78bfa; --jk3: #7c3aed; --jk4: #3b1785; --jx: 32%; --jy: 28%; }
 }
-html.d-ruhig .jensi .kugel, html.d-ruhig .jensi-orb .kugel { animation: none; }
-@media (prefers-reduced-motion: reduce) { .jensi .kugel, .jensi-orb .kugel { animation: none; } }
+html.d-ruhig .jensi-orb .kugel { animation: none; }
+@media (prefers-reduced-motion: reduce) { .jensi-orb .kugel { animation: none; } }
 
 /* JK-Soft-Visitenkarte (Über dieses Programm) */
 .jk-visitenkarte { display: flex; align-items: center; gap: 1.4rem; margin: .9rem 0 1.1rem; padding: 1rem 0; }
@@ -221,7 +216,7 @@ html.d-ruhig .jensi .kugel, html.d-ruhig .jensi-orb .kugel { animation: none; }
 .seitenleiste #menue > li:not(.menue-gleiter) { flex: 0 1 var(--zeile, 41px); min-height: 0; padding: 1px 0; }
 .seitenleiste nav a { height: 100%; margin: 0; padding-top: 0; padding-bottom: 0; box-sizing: border-box; }
 .seitenleiste > :is(.marke, .netz, .fuss) { flex: none; }
-@media (max-height: 900px) { .marke { padding: .7rem 1.1rem .6rem; } .fuss { padding: .55rem 1rem .6rem; } .version { margin-top: .4rem; } .jensi { padding: .35rem .7rem; } }
+@media (max-height: 900px) { .marke { padding: .7rem 1.1rem .6rem; } .fuss { padding: .55rem 1rem .6rem; } .version { margin-top: .4rem; } }
 @media (max-height: 800px) {
   .marke { padding: .45rem 1.1rem .4rem; } html.os-mac .marke { padding-top: 2.2rem; }
   .seitenleiste .netz { margin-top: 0; margin-bottom: 3px; padding-top: 3px; padding-bottom: 3px; } .seitenleiste .netz small { display: none; }
@@ -229,7 +224,7 @@ html.d-ruhig .jensi .kugel, html.d-ruhig .jensi-orb .kugel { animation: none; }
 }
 @media (max-height: 680px) {
   .marke small { display: none; } .marke :is(.logo, .k3d) { width: 30px; height: 30px; margin: 0; }
-  .fuss { padding: .3rem .8rem .35rem; } .jensi { padding: .15rem .6rem; } .jensi .kugel { width: 18px; height: 18px; } .version { margin-top: .2rem; font-size: .7rem; }
+  .fuss { padding: .3rem .8rem .35rem; } .version { margin-top: .2rem; font-size: .7rem; }
   .seitenleiste nav { padding-top: 0; padding-bottom: 0; } .seitenleiste nav a { font-size: .88rem; } .seitenleiste nav a svg { width: 17px; height: 17px; }
 }
 

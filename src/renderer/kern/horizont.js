@@ -5,6 +5,7 @@
 // Grundsatz: Das hier ist Schmuck. Geht etwas schief, schaltet es sich ab, und Kontor läuft klassisch weiter.
 import { GEMEINSAM, GRUND, LICHT, AB, MIX, HELD, ZEICHEN } from './horizont-bilder.js';
 import { ruhig } from './effekte.js';
+import { schonerZeit } from './privat.js';
 import { schlangeStarten, schlangeBeenden } from './schlange.js';
 
 const WURZEL = document.documentElement;
@@ -16,7 +17,7 @@ const weich = w => (w < .5 ? 4 * w * w * w : 1 - Math.pow(2 - 2 * w, 3) / 2);
 /* ---------- Einstellungen (nur dieser Rechner) ---------- */
 export function wahl() {
   let w = {}; try { w = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { /* Vorgabe */ }
-  return { farbe: w.farbe in FARBWELTEN ? w.farbe : 'lila', laser: [0, .75, 1].includes(w.laser) ? w.laser : .75 };
+  return { farbe: w.farbe in FARBWELTEN ? w.farbe : 'lila', laser: [0, .75, 1].includes(w.laser) ? w.laser : .75, schlange: w.schlange === true };   // Lichtschlange nur, wenn ausdrücklich eingeschaltet
 }
 export function wahlSetzen(neu) {
   const w = { ...wahl(), ...neu };
@@ -103,8 +104,8 @@ export function einschalten() {
     };
     ohren(); WURZEL.classList.add('horizont');
     dunkelMerken(true); malenG(); los();
-    schlangeStarten(() => !!B && !B.startet && !B.reise && !B.loch && B.w.laser > 0 && !document.hidden && document.hasFocus() && !reduziert()
-      && (location.hash || '#start') === '#start' && !document.querySelector('.ebene, .sperrbild, .tresor-ebene, .ruhebild, dialog[open]'));
+    schlangeStarten(() => !!B && B.w.schlange && schonerZeit() && !WURZEL.classList.contains('schlaeft') && !B.startet && !B.reise && !B.loch && !document.hidden && !reduziert()
+      && !document.querySelector('.ebene, .sperrbild, .tresor-ebene, .ruhebild, .jahreswechsel, dialog[open]'));
     return true;
   } catch (e) { console.warn('Horizont nicht möglich:', e.message); ausschalten(); return false; }
 }

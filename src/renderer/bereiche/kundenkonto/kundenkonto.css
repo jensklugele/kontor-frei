@@ -33,6 +33,11 @@
 .kk-kknoepfe button { height: 32px; padding: 0 .85rem; border-radius: 10px; border: 1px solid rgba(80,60,120,.18); background: rgba(255,255,255,.9); color: #2b2438; font: inherit; font-size: .82rem; font-weight: 600; cursor: pointer; box-shadow: 0 4px 14px -6px rgba(20,10,40,.4); }
 .kk-karte.dunkel .kk-kknoepfe button { background: rgba(28,20,44,.9); border-color: rgba(190,165,255,.28); color: #ece6f8; }
 .kk-kknoepfe button:hover { border-color: #8b5cf6; }
+.kk-kompass { position: absolute; right: 10px; top: 80px; z-index: 3; width: 66px; height: 66px; padding: 0; border-radius: 50%; border: 1px solid rgba(80,60,120,.22); background: rgba(255,255,255,.92); color: #2b2438; box-shadow: 0 4px 14px rgba(30,10,70,.2); }
+div.kk-kompass { top: 10px; } button.kk-kompass { cursor: pointer; } button.kk-kompass:hover { border-color: #8b5cf6; } .kk-kompass:focus-visible { outline: 3px solid var(--lila); outline-offset: 2px; }
+.kk-kompass svg { display: block; width: 100%; height: 100%; } .kk-kompass text { font: 700 13px var(--schrift); fill: currentColor; text-anchor: middle; dominant-baseline: central; } .kk-kompass .n { fill: #6d28d9; font-size: 16px; }
+.kk-kompass .striche { stroke: currentColor; stroke-width: 1.2; opacity: .45; } .kk-kompass .nord { fill: #7c3aed; } .kk-kompass .sued { fill: #a9a2b8; } .kk-kompass circle { fill: #fff; stroke: #2b2438; stroke-width: 1; }
+.kk-karte.dunkel .kk-kompass { background: rgba(28,20,44,.92); border-color: rgba(190,165,255,.3); color: #ece6f8; } .kk-karte.dunkel .kk-kompass .n { fill: #c4b5fd; } .kk-karte.dunkel .kk-kompass .nord { fill: #a78bfa; } .kk-karte.dunkel .kk-kompass .sued { fill: #6f6684; }
 .kk-karte .maplibregl-ctrl-group { border-radius: 10px; overflow: hidden; }
 .kk-karte.dunkel .maplibregl-ctrl-group { background: rgba(28,20,44,.92); box-shadow: 0 0 0 1px rgba(190,165,255,.28); }
 .kk-karte.dunkel .maplibregl-ctrl-group button + button { border-top-color: rgba(190,165,255,.2); }

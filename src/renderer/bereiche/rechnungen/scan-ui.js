@@ -1,19 +1,19 @@
-// Schwebende Scan-Kugel im Rechnungseditor (wie „Konditionen“): Belege, Aufmaße, Fotos schon beim Schreiben scannen.
+// Knopf „Scannen“ in der Aktionsleiste des Rechnungseditors: Belege, Aufmaße, Fotos schon beim Schreiben scannen.
 // Die Seiten hängen am Entwurf (E.scans) und gehen beim Versand automatisch als ein PDF mit.
 import { esc, fehlertext } from '../../kern/oberflaeche.js';
+import { ueberKnopf } from './fensterlage.js';
 import { seiteScannen, seiteAusBild, seitenAlsPdf, seitenGroesse } from '../../kern/scan.js';
 
 const MAX = 12 * 1024 * 1024;
-export function scanKugelAnbringen(el, E, geaendert = () => {}) {
+export function scannenAnbringen(el, E, geaendert = () => {}) {
   E.scans = Array.isArray(E.scans) ? E.scans : [];
-  const kugel = document.createElement('button');
-  kugel.type = 'button'; kugel.className = 'satz-kugel scan-kugel'; kugel.id = 'e-scan'; kugel.setAttribute('aria-haspopup', 'dialog');
-  kugel.title = 'Scannen – Seiten hängen an dieser Rechnung und gehen beim Versand mit';
-  const beschriften = () => { kugel.innerHTML = `<span class="kugel" aria-hidden="true"></span><span class="satz-kugel-t">Scannen${E.scans.length ? ` <b class="scan-zahl">${E.scans.length}</b>` : ''}</span>`; };
-  beschriften(); el.append(kugel);
+  document.querySelectorAll('.scan-panel').forEach(x => x.remove());   // Rest eines früheren Editors
+  const knopf = el.querySelector('#e-scan');
+  const beschriften = () => { knopf.innerHTML = `Scannen${E.scans.length ? ` <b class="scan-zahl">${E.scans.length}</b>` : ''}`; };
+  beschriften();
   let panel = null;
-  const zu = () => { if (panel) { panel.remove(); panel = null; kugel.setAttribute('aria-expanded', 'false'); kugel.focus(); } };
-  kugel.onclick = () => (panel ? zu() : auf());
+  const zu = () => { if (panel) { panel.remove(); panel = null; knopf.setAttribute('aria-expanded', 'false'); knopf.focus(); } };
+  knopf.onclick = () => (panel ? zu() : auf());
   const melde = t => { const m = panel && panel.querySelector('.scan-st'); if (m) m.textContent = t; };
   const hinzu = s => { if (seitenGroesse(E.scans) + Math.round(s.b64.length * 0.75) > MAX) { melde('Zu groß – zusammen höchstens 12 MB.'); return false; } E.scans.push(s); geaendert(); beschriften(); zeichnen(); return true; };
 
@@ -27,12 +27,12 @@ export function scanKugelAnbringen(el, E, geaendert = () => {}) {
   }
   function auf() {
     panel = document.createElement('div'); panel.className = 'satz-panel scan-panel'; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Scannen');
-    kugel.setAttribute('aria-expanded', 'true');
+    knopf.setAttribute('aria-expanded', 'true');
     panel.innerHTML = `<div class="satz-kopf"><h2 class="unter">Scannen</h2><button type="button" class="knopf klein" id="scan-zu" aria-label="Schließen">✕</button></div>
       <div class="knoepfe"><button type="button" class="knopf haupt" id="scan-los">Seite scannen</button><label class="knopf" for="scan-datei">Foto/Bild hinzufügen</label><input id="scan-datei" type="file" accept="image/*" multiple hidden><button type="button" class="knopf" id="scan-pdf">Als PDF ansehen</button></div>
       <p class="blass scan-st" aria-live="polite"></p><div class="scan-seiten"></div>
       <p class="blass klein">Gespeichert wird mit dem Entwurf. Beim Versand per E-Mail hängt Kontor die Seiten als „Scan_${esc(String(E.nr || ''))}.pdf“ an.</p>`;
-    document.body.append(panel);
+    document.body.append(panel); ueberKnopf(panel, knopf, el);
     panel.querySelector('#scan-zu').onclick = zu;
     panel.addEventListener('keydown', ev => { if (ev.key === 'Escape') zu(); });
     panel.querySelector('#scan-los').onclick = async ev => {

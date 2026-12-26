@@ -10,6 +10,7 @@ import { kopfzeileAnbringen } from './kopfzeile.js';
 import { navigationAnbringen } from './navigation.js';
 import { wechseln } from './wechsel.js';
 import { konsoleZeigen } from './konsole.js';
+import { ueberallRollen } from './rollen.js';
 
 const $ = s => document.querySelector(s);
 const SVG = d => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${d}"/></svg>`;
@@ -33,14 +34,14 @@ function gleiterAnbringen() {
 }
 
 /* Oben links steht auf jeder Seite an derselben Stelle das eine Haus, dahinter wo man gerade ist.
-   Brotkrumen: Startseite › Bereich › (z. B. Rechnungsnummer). Alt+Pos1 führt immer zur Startseite. */
+   Brotkrumen: Startseite › Bereich › Rechnungsnummer (nur in der Tiefe; auf den Hauptseiten zeigt das Menü links, wo man ist). Alt+Pos1 führt immer zur Startseite. */
 const HAUS = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-6h4v6"/></svg>';
 function krumen(b, extra) {
   const n = $('#brotkrumen'); if (!n) return;
   const e = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   n.hidden = false;
-  n.innerHTML = `<a href="#start" class="heim" title="Zur Startseite (Alt + Pos1)">${HAUS}<span>Start</span></a><span class="trenner" aria-hidden="true">›</span>`
-    + (b.id === 'start' ? '<span aria-current="page">Übersicht</span>' : extra ? `<a href="#${b.id}" data-krume-bereich>${e(b.titel)}</a><span class="trenner" aria-hidden="true">›</span><span aria-current="page">${e(extra)}</span>` : `<span aria-current="page">${e(b.titel)}</span>`);
+  n.innerHTML = `<a href="#start" class="heim" title="Zur Startseite (Alt + Pos1)">${HAUS}<span>Start</span></a>`
+    + (!extra ? `<span class="unsichtbar" aria-current="page">${e(b.titel)}</span>` : `<span class="trenner" aria-hidden="true">›</span><a href="#${b.id}" data-krume-bereich>${e(b.titel)}</a><span class="trenner" aria-hidden="true">›</span><span aria-current="page">${e(extra)}</span>`);
   if (b.id === 'start') n.querySelector('.heim').onclick = ev => { ev.preventDefault(); $('#inhalt').scrollTo({ top: 0 }); };   // schon zu Hause: nur nach oben
   const a = n.querySelector('[data-krume-bereich]'); if (a) a.onclick = ev => { if (location.hash === '#' + b.id) { ev.preventDefault(); window.dispatchEvent(new HashChangeEvent('hashchange')); } };
 }
@@ -100,7 +101,7 @@ function lokalNetz(s) {
   a.classList.toggle('sync', z === 'sync');
   a.querySelector('b').textContent = z === 'offline' ? 'Offline · Lokal' : z === 'sync' ? 'Synchronisiert …' : z === 'bereit' ? 'Lokal bereit' : 'Lokal: Problem';
   a.querySelector('small').textContent = z === 'offline' ? (n ? n + ' Änderung' + (n === 1 ? '' : 'en') + ' warten aufs Netz' : 'Nur Entwürfe · Festschreiben mit Netz')
-    : z === 'sync' ? (l.meldung || 'Daten werden zusammengeführt') : z === 'bereit' ? 'Festplatte · Stand ' + zeit : (l.meldung || '');
+    : z === 'sync' ? (l.meldung || 'Daten werden zusammengeführt') : z === 'bereit' ? 'Stand ' + zeit : (l.meldung || '');
   a.title = z === 'offline' ? 'Kein Internet: Kontor arbeitet mit der lokalen Kopie. Rechnungsnummern vergibt nur der Server – Festschreiben geht erst wieder mit Netz.'
     : 'Lokale Kopie für unterwegs ohne Internet' + (zeit ? ' · Stand ' + zeit : '');
   document.documentElement.classList.toggle('ist-offline', z === 'offline');
@@ -126,7 +127,7 @@ async function serverNetz() {
   if (!p.ok && SRV_FEHL < 2 && a.dataset.st) return;   // ein einzelner Aussetzer zählt noch nicht
   a.dataset.st = p.ok ? 'ok' : 'fehler'; a.title = 'IONOS-Server ' + (p.host || '') + ' – Sicherung, Mailversand, Updates';
   a.querySelector('b').textContent = p.ok ? 'IONOS verbunden' : 'IONOS nicht erreichbar';
-  a.querySelector('small').textContent = 'Kontor-Server · Mail & Sicherung' + (p.ok ? ' · ' + p.ms + ' ms' : '');
+  a.querySelector('small').textContent = 'Mail & Sicherung' + (p.ok ? ' · ' + p.ms + ' ms' : '');
   if (p.ok) window.dispatchEvent(new Event('kontor:server'));
   if (p.ok) { a.classList.remove('ping'); void a.offsetWidth; a.classList.add('ping'); setTimeout(() => a.classList.remove('ping'), 4200); }
 }
@@ -152,12 +153,13 @@ async function start() {
   menueAufbauen();
   kopfzeileAnbringen();
   navigationAnbringen();
+  ueberallRollen();
   macAnbringen();
   import('./zeichen3d.js').then(m => m.zeichenEinsetzen(document.querySelector('.marke .logo'), 'sanft')).catch(() => {});
   import('./medien.js').then(m => m.medienAnbringen()).catch(() => {});
   import('./spickzettel.js').then(m => m.spickzettelAnbringen()).catch(() => {});
   import('./privat.js').then(m => m.privatsphaereStarten()).catch(() => {});
-  jensiAnbringen($('#jensi'), ansage);
+  jensiAnbringen();
   netz(); setInterval(netz, 20000);
   serverNetz(); setInterval(serverNetz, 20000); window.addEventListener('kontor:server-geaendert', serverNetz);
   if (window.kontor && window.kontor.vorSchliessen) window.kontor.vorSchliessen(() => import('../bereiche/sicherung/allessichern.js').then(m => m.allesSichern({ aus: true })).catch(() => window.kontor.beenden()));

@@ -15,7 +15,7 @@ const fmtZeigen = (tr, P) => { const v = tr.querySelector('[data-fv]'); if (!v) 
 import { anlagen, hatNachtrag, hatPreisanpassung } from './anlagen.js';
 import { ARTEN, neueId, ausZeile as produktAusZeile } from '../produkte/kern.js';
 import { saetzeAnbringen } from './saetze-ui.js';
-import { scanKugelAnbringen } from './scan-ui.js';
+import { scannenAnbringen } from './scan-ui.js';
 import { schriftleisteAnbringen } from '../../kern/schriftleiste.js';
 
 /* Cent-Rundung wie im Rechenkern (ohne Gleitkomma-Rest, symmetrisch) */
@@ -194,7 +194,10 @@ export function editorZeigen(el, E, k, { zurueck, oeffnen }) {
       <button type="button" class="knopf" id="e-vorschau">Vorschau</button>
       ${hatPreisanpassung(E) ? '<button type="button" class="knopf" data-anlage="Preisanpassung">Preisanpassung ansehen</button>' : ''}${hatNachtrag(E) ? '<button type="button" class="knopf" data-anlage="Vertragsnachtrag">Vertragsnachtrag ansehen</button>' : ''}
       <button type="button" class="knopf" id="e-dup">Duplizieren</button>
-      ${E._neu ? '' : '<button type="button" class="knopf gefahr" id="e-del">Entwurf löschen</button>'}
+      <div class="leisten-gruppe">${E._neu ? '' : '<button type="button" class="knopf gefahr" id="e-del">Entwurf löschen</button>'}
+      <button type="button" class="knopf" id="e-scan" aria-haspopup="dialog" aria-expanded="false" title="Seiten hängen an dieser Rechnung und gehen beim Versand mit">Scannen</button>
+      <button type="button" class="knopf" id="e-saetze" aria-haspopup="dialog" aria-expanded="false" title="Stundensätze, Anfahrt, Pauschalen, Zuschläge, Rabatte">Konditionen</button>
+      <button type="button" class="knopf" id="e-verwerfen" title="${E._neu ? 'Neue Rechnung nicht speichern' : 'Änderungen seit dem letzten Speichern verwerfen, der Entwurf bleibt'}">Verwerfen</button></div>
     </div>
     </form>
     <div id="e-box" class="pdfbox" hidden></div>`;
@@ -271,19 +274,17 @@ export function editorZeigen(el, E, k, { zurueck, oeffnen }) {
   const mitMonaten = p => { const m = monate(E.von, E.bis); if (E.art === 'jahresrechnung' && m.ganz && monatsZeile(p) && Number(p.menge) === 1) p.menge = m.anzahl; return p; };
   zeilen(); artZeigen();
   saetzeAnbringen(el, k, p => { E.positionen.push(p); zeilen(); });
-  scanKugelAnbringen(el, E);
+  scannenAnbringen(el, E);
   /* Voraussichtliche Nummer anzeigen (ändert sich mit dem Jahr des Rechnungsdatums) */
   const nrZeigen = async () => { const t = el.querySelector('#e-nr-vt'); if (!t) return; try { E.datum = $('#e-datum').value || E.datum; const v = await voraussichtlicheNr(E, k); t.textContent = 'voraussichtlich ' + v.nr; } catch (e) { t.textContent = 'wird beim Festschreiben vergeben'; } };
   nrZeigen(); const dat = $('#e-datum'); if (dat) dat.addEventListener('change', nrZeigen);
-  /* Verwerfen: Entwurf weg, keine Nummer verbraucht */
-  { const vw = document.createElement('button'); vw.type = 'button'; vw.className = 'satz-kugel verwerfen-kugel'; vw.id = 'e-verwerfen';
-    vw.title = 'Entwurf verwerfen – es wird keine Rechnungsnummer verbraucht';
-    vw.innerHTML = '<span class="kugel" aria-hidden="true"></span><span class="satz-kugel-t">Verwerfen</span>'; el.append(vw);
-    vw.onclick = async () => {
-      if (!await frage('Entwurf verwerfen?', E._neu ? 'Der Entwurf wurde noch nicht gespeichert und wird verworfen.' : 'Der Entwurf wird gelöscht (das wird im Protokoll vermerkt). Es wird keine Rechnungsnummer verbraucht.', { ja: 'Verwerfen', gefahr: true })) return;
-      if (!E._neu) { try { await db.abfrage("select rechnung.loeschen('rechnungen', $1)", [E._orig || E.nr]); k.vorhanden.delete(E._orig || E.nr); } catch (e) { meldung(fehlertext(e), true); return; } }
-      vw.remove(); meldung('Entwurf verworfen.'); zurueck();
-    }; }
+  /* Verwerfen: nur das, was in dieser Maske offen ist. Der gespeicherte Entwurf bleibt, ganz weg geht es nur mit „Entwurf löschen“. */
+  const stand = () => { lesen(); return JSON.stringify(E); }; const anfangs = stand();
+  $('#e-verwerfen').onclick = async () => {
+    if (E._neu ? !await frage('Neue Rechnung verwerfen?', 'Sie wurde noch nicht gespeichert und ist danach weg. Es wird keine Rechnungsnummer verbraucht.', { ja: 'Verwerfen', nein: 'Weiter bearbeiten', gefahr: true })
+      : stand() !== anfangs && !await frage('Änderungen verwerfen?', 'Deine Änderungen seit dem letzten Speichern gehen verloren. Der Entwurf selbst bleibt erhalten.', { ja: 'Änderungen verwerfen', nein: 'Weiter bearbeiten', gefahr: true })) return;
+    zurueck();
+  };
   const formatieren = (ta, art, wert) => {
     const tr = ta.closest('tr[data-i]'); if (!tr) return; const P = E.positionen[+tr.dataset.i]; const a = ta.selectionStart, z = ta.selectionEnd;
     if (z <= a) { meldung('Bitte zuerst Text markieren.', true); return; }

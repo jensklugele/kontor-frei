@@ -1,0 +1,2 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { blick } from '../src/renderer/bereiche/kundenkonto/karte/kompass.js';
+test('Kompass nennt die richtige Himmelsrichtung', () => { for (const [g, r] of [[0, 'Norden'], [-10, 'Norden'], [-22, 'Norden'], [-45, 'Nordwesten'], [90, 'Osten'], [180, 'Süden'], [-180, 'Süden'], [-90, 'Westen'], [359, 'Norden']]) assert.equal(blick(g), r); });

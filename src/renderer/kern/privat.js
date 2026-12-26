@@ -1,6 +1,7 @@
 // Privatsphäre: Nach 5 s ohne Maus/Tastatur verschwimmen alle Beträge (kurz durchs Lila, dann milchig weiß). Nach 1 min schläft das Bild:
 // alles weich verschwommen in Schwarz-Lila, sichtbar nur Uhrzeit und Arbeitszeit. Jede Bewegung weckt sofort.
 // Läuft ein Video, schläft das Bild nicht (Beträge verschwimmen trotzdem). Einstellbar unter Einstellungen → Darstellung.
+import { schonerAn } from './schoner-wahl.js';
 const lies = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } };
 export const PRIV = { beitraege: () => lies('kontor-privat-betraege', '5') !== 'aus', schlaf: () => lies('kontor-privat-schlaf', '60') !== 'aus',
   sekBetraege: () => Number(lies('kontor-privat-betraege', '5')) || 5, sekSchlaf: () => Number(lies('kontor-privat-schlaf', '60')) || 60 };
@@ -38,12 +39,24 @@ async function einschlafen() {
   male(); takt = setInterval(male, 1000);
   requestAnimationFrame(() => ebene && ebene.classList.add('an'));
 }
-function aufwachen() {
+let mausX = null, mausY = null;
+function aufwachen(ev) {
+  if (ev && ev.type === 'mousemove') { const still = ev.screenX === mausX && ev.screenY === mausY; mausX = ev.screenX; mausY = ev.screenY; if (still || Date.now() < schonfrist) return; }   // bewegt sich nur etwas unter der Maus, ist das kein Aufwachen
   letzte = Date.now();
   if (verwischt) { verwischt = false; betraegeMarkieren(false); document.documentElement.classList.remove('privat'); }
   if (schlaeft) { schlaeft = false; clearInterval(takt); document.documentElement.classList.remove('schlaeft'); const e = ebene; ebene = null; if (e) { e.classList.remove('an'); setTimeout(() => e.remove(), 450); } }
 }
 
+/* Bildschirmschoner (schlange.js): beginnt mit dem Verschwimmen oder nach eigener Zeit ohne Maus und Tastatur */
+export const SCHONER = [['mit', 'mit dem Verschwimmen'], ['10', '10 Sekunden'], ['20', '20 Sekunden'], ['30', '30 Sekunden'], ['60', '1 Minute'], ['120', '2 Minuten'], ['300', '5 Minuten'], ['600', '10 Minuten']];
+export const schonerStart = () => { const w = lies('kontor-schoner-start', 'mit'); return SCHONER.some(([a]) => a === w) ? w : 'mit'; };
+export const schonerZeit = () => (schonerStart() === 'mit' ? verwischt : (Date.now() - letzte) / 1000 >= Number(schonerStart()));
+/* Ruhebild: läuft der Bildschirmschoner, bekommt er immer fünf Minuten, erst dann kommt das Ruhebild. „nie“ bleibt nie. */
+export const SCHONER_LAEUFT = 300;
+export function ruhebildAb() { const s = schonerStart(), beginn = s === 'mit' ? (PRIV.beitraege() ? PRIV.sekBetraege() : null) : Number(s); return schonerAn() && beginn !== null ? beginn + SCHONER_LAEUFT : PRIV.sekSchlaf(); }
+/* „Jetzt ansehen“: so tun, als wäre die Startzeit um. Die Hand an der Maus darf dabei kurz zittern. */
+let schonfrist = 0;
+export function schonerProbe() { const s = schonerStart(); schonfrist = Date.now() + 2500; letzte = Date.now() - (s === 'mit' ? PRIV.sekBetraege() : Number(s)) * 1000; }
 export function privatsphaereStarten() {
   ['mousemove', 'mousedown', 'keydown', 'wheel', 'touchstart', 'pointerdown'].forEach(t => window.addEventListener(t, aufwachen, { passive: true, capture: true }));
   window.addEventListener('focus', aufwachen);
@@ -51,7 +64,7 @@ export function privatsphaereStarten() {
     const still = (Date.now() - letzte) / 1000;
     if (PRIV.beitraege() && !verwischt && still >= PRIV.sekBetraege()) { verwischt = true; betraegeMarkieren(true); document.documentElement.classList.add('privat'); }
     else if (verwischt) betraegeMarkieren(true);   // was inzwischen neu gezeichnet wurde, gehört auch verwischt
-    if (PRIV.schlaf() && !schlaeft && still >= PRIV.sekSchlaf()) einschlafen();
+    if (PRIV.schlaf() && !schlaeft && still >= ruhebildAb()) einschlafen();
   }, 1000);
 }
 export const _test = { GELD };

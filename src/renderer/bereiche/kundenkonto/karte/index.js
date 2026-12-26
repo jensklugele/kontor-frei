@@ -3,6 +3,7 @@
 import { esc } from '../../../kern/oberflaeche.js';
 import { GEBIET, inKarte, kachel, hausNummer } from './kacheln.js';
 import { stil } from './stil.js';
+import { kompass } from './kompass.js';
 
 export const QUELLE = '© OpenStreetMap-Mitwirkende';
 export const appleLink = (o) => 'https://maps.apple.com/?q=' + encodeURIComponent(o.adresse || o.titel || '') + (o.lat ? '&ll=' + o.lat + ',' + o.lon : '');
@@ -42,10 +43,12 @@ async function raumkarte(el, { objekte = [], gewaehlt = null, klein = false, bei
     localIdeographFontFamily: false, locale: { 'NavigationControl.ZoomIn': 'Näher', 'NavigationControl.ZoomOut': 'Weiter weg', 'NavigationControl.ResetBearing': 'Nach Norden ausrichten', 'Map.Title': 'Karte der Objekte' },
     ...(start ? { center: [start.lon, start.lat], zoom: klein ? 16.6 : 16.9, pitch: 56, bearing: -22 } : { bounds: grenzen(), fitBoundsOptions: { padding: 70, maxZoom: 15.2 }, pitch: 42, bearing: 0 })
   });
-  if (!klein) { karte.addControl(new m.NavigationControl({ visualizePitch: true }), 'top-right'); karte.scrollZoom.setWheelZoomRate(1 / 320); }
+  if (!klein) { karte.addControl(new m.NavigationControl({ showCompass: false }), 'top-right'); karte.scrollZoom.setWheelZoomRate(1 / 320); }
   else karte.scrollZoom.disable();   // kleine Karte: Mausrad rollt die Seite, Knöpfe und Doppelklick zoomen
   if (klein) karte.addControl(new m.NavigationControl({ showCompass: false }), 'top-right');
   const fahrt = o => (ruhig() ? { ...o, duration: 0 } : { duration: 1800, curve: 1.5, ...o });
+
+  const nadel = kompass(el, () => karte.easeTo(fahrt({ bearing: 0, duration: 700 }))), drehen = () => nadel(karte.getBearing()); karte.on('rotate', drehen); drehen();
 
   const pins = new Map();
   for (const o of O) {

@@ -223,8 +223,6 @@ html.d-ruhig .medien.spielt .md-punkt { animation: none; }
   border-radius: 999px; background: linear-gradient(180deg, #8b5cf6, #6d28d9); color: #fff;
   font-size: .76rem; font-weight: 700; line-height: 1; box-shadow: 0 2px 8px -2px #7c3aedaa;
 }
-.wb-knopf .sp-marke { position: absolute; top: .35rem; right: .45rem; margin: 0; }
-.wb-knopf { position: relative; }
 @media (prefers-reduced-motion: reduce) {
   .rechner.spick.sp-gross.waechst, .rechner.spick.sp-gross.schrumpft { animation: none; }
 }

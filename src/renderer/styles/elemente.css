@@ -73,6 +73,7 @@ input.rechts { text-align: right; font-variant-numeric: tabular-nums; }
 .liste.positionen textarea { width: 100%; resize: vertical; min-height: 2.6rem; }
 .liste.positionen tr.kommentar td { background: var(--lila-hauch); }
 .liste.positionen td:nth-child(8) { text-align: center; }
+.leisten-gruppe { display: flex; gap: .6rem; } @media (max-width: 700px) { .leisten-gruppe { flex-wrap: wrap; } }
 .aktionsleiste { position: sticky; bottom: 0; padding: .8rem 0; background: linear-gradient(to top, var(--grund) 70%, transparent); z-index: 2; }
 
 input[type=checkbox], input[type=radio] { width: auto; min-width: 0; padding: 0; border: 0; background: none; accent-color: var(--lila); inline-size: 1.15rem; block-size: 1.15rem; }
@@ -96,14 +97,8 @@ input.preis-brutto:focus { outline: 2px solid var(--brutto); outline-offset: 1px
 td.sp-netto[data-gp] { color: var(--netto); font-weight: 600; }
 .knopf.warnknopf { color: var(--rot); border-color: var(--rot); background: var(--rot-hauch); }
 
-/* Schwebende Kugel „Feste Sätze“ im Rechnungseditor (Jensi-Stil) */
-.satz-kugel { position: fixed; right: 1.6rem; bottom: 5.6rem; z-index: 30; display: flex; align-items: center; gap: .5rem; padding: .45rem .9rem .45rem .45rem;
-  border: 1px solid rgba(124,58,237,.35); border-radius: 999px; background: var(--leiste); color: var(--leiste-text); font: inherit; font-weight: 600; cursor: pointer;
-  box-shadow: var(--schatten-hoch); transition: transform var(--dauer) var(--kurve), box-shadow var(--dauer) var(--kurve); }
-.satz-kugel .kugel { width: 34px; height: 34px; }
-.satz-kugel:hover { transform: translateY(-2px); box-shadow: 0 0 0 4px rgba(124,58,237,.18), var(--schatten-hoch); }
-.satz-kugel:focus-visible { outline: 3px solid var(--lila); outline-offset: 3px; }
-.satz-panel { position: fixed; right: 1.6rem; bottom: 9.4rem; z-index: 31; width: min(520px, calc(100vw - 3.2rem)); max-height: min(70vh, 640px); overflow-y: auto;
+/* Fenster „Konditionen“ und „Scannen“: Lage und Breite setzt fensterlage.js (über dem Knopf, in der mittleren Spalte) */
+.satz-panel { position: fixed; z-index: 31; overflow-y: auto; box-sizing: border-box;
   background: var(--flaeche); color: var(--text); border: 1px solid var(--linie); border-radius: 18px; padding: 1rem 1.1rem; box-shadow: var(--schatten-hoch);
   animation: satzAuf var(--dauer) var(--kurve); }
 @keyframes satzAuf { from { opacity: 0; transform: translateY(8px) scale(.98); } }
@@ -118,7 +113,7 @@ td.sp-netto[data-gp] { color: var(--netto); font-weight: 600; }
 .satz-zeile:hover, .satz-zeile:focus-visible { border-color: var(--lila); background: var(--lila-hauch); outline: none; }
 .satz-tab input, .satz-tab select { width: 100%; }
 @media (prefers-reduced-motion: reduce) { .satz-panel { animation: none; } }
-@media print { .satz-kugel, .satz-panel { display: none; } }
+@media print { .satz-panel { display: none; } }
 input.preis-netto[readonly], input.preis-brutto[readonly] { border-style: dashed; cursor: default; }
 label.knopf.aus { opacity: .5; pointer-events: none; }
 .blaettern { display: flex; align-items: center; justify-content: space-between; gap: 1rem; } .blaettern-knoepfe { display: inline-flex; align-items: center; gap: .5rem; }
@@ -150,12 +145,9 @@ label.knopf.aus { opacity: .5; pointer-events: none; }
 .sichern-schritte li.feh { border-color: var(--rot); background: var(--rot-hauch); } .sichern-schritte li.feh small { color: var(--rot); }
 .sichern-balken { height: 6px; border-radius: 999px; background: var(--segment-grund); overflow: hidden; margin: .4rem 0 .8rem; }
 .sichern-balken i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--lila-tief), var(--lila)); transition: width .5s var(--kurve); }
-/* Scan-Kugel: gleiche Form wie „Sätze“, sitzt darüber */
-.scan-kugel { bottom: 9.4rem; }
-.scan-kugel .kugel { background: radial-gradient(circle at 32% 28%, #f1eaff 0, #c4b5fd 26%, #8b5cf6 58%, #4c1d95 100%); }
 .scan-zahl { display: inline-grid; place-items: center; min-width: 1.2rem; height: 1.2rem; margin-left: .3rem; padding: 0 .3rem; border-radius: 99px; background: var(--lila); color: #fff; font-size: .7rem; }
-.scan-panel { bottom: 13rem; }
 .scan-seiten { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: .6rem; margin: .4rem 0; max-height: 46vh; overflow-y: auto; }
+.scan-seiten > p { grid-column: 1 / -1; }
 .scan-seite { margin: 0; display: flex; flex-direction: column; gap: .25rem; }
 .scan-seite img { width: 100%; aspect-ratio: 210 / 297; object-fit: contain; background: #fff; border: 1px solid var(--linie); border-radius: 8px; }
 .scan-seite figcaption { display: flex; align-items: center; justify-content: space-between; font-size: .78rem; color: var(--text-leise); }
@@ -201,18 +193,12 @@ label.knopf.aus { opacity: .5; pointer-events: none; }
 .bt-mini i:nth-child(3) { top: 28px; width: 80%; background: var(--bt-farbe); opacity: .35; }
 .bt-paket { display: block; margin-top: .3rem; }
 
-/* Konditionen und Scannen: exakt gleich groß */
-.satz-kugel { min-width: 10.5rem; height: 46px; box-sizing: border-box; justify-content: flex-start; }
-.satz-kugel .satz-kugel-t { flex: 1; text-align: left; white-space: nowrap; }
 .stimm-natur { margin-bottom: 1rem; }
 .stimm-liste { display: grid; gap: .4rem; margin: .5rem 0; }
 .stimm-zeile { display: flex; align-items: center; gap: .6rem; } .stimm-zeile > span:first-child { min-width: 6rem; font-weight: 600; }
 .stimm-ok { color: #1e8449; font-size: .88rem; }
 .stimm-balken { height: 6px; border-radius: 3px; background: var(--segment-grund); overflow: hidden; } .stimm-balken i { display: block; height: 100%; width: 0; background: var(--lila); transition: width .2s; }
 
-/* Verwerfen-Kugel unter „Konditionen“ */
-.verwerfen-kugel { bottom: 1.8rem; }
-.verwerfen-kugel .kugel { background: radial-gradient(circle at 32% 28%, #ffe4e6 0, #fda4af 26%, #e11d48 60%, #7f1d1d 100%); }
 /* Vorläufige Rechnungsnummer: sanft schimmernd, damit man sieht, dass sie noch nicht fest ist */
 .nr-vorlaeufig { display: flex; flex-direction: column; gap: .15rem; padding: .5rem .75rem; border-radius: 10px; border: 1px dashed rgba(139,92,246,.6); background: var(--lila-hauch); }
 .nr-v-wert { display: inline-flex; align-items: center; gap: .5rem; font-weight: 600; font-variant-numeric: tabular-nums;
@@ -279,14 +265,18 @@ td.b-netto { color: var(--netto); } td.b-brutto { color: var(--brutto); font-wei
 
 /* Umschalter Netto/Brutto in der Kopfzeile: beide gleich groß, der aktive leuchtet */
 .kopf-knoepfe { align-items: center; }
-.sicht-schalter { position: relative; display: flex; align-items: center; gap: .35rem; margin-right: .3rem; }
-.sicht-knopf { height: 32px; width: 72px; padding: 0; font-size: .86rem; border-radius: 9px; font: inherit; font-weight: 700; cursor: pointer; line-height: 1; opacity: .62; transition: opacity .18s ease, box-shadow .18s ease; }
+.sicht-schalter { position: relative; box-sizing: border-box; display: flex; align-items: center; gap: 2px; height: 32px; padding: 2px; border-radius: 10px; border: 1px solid var(--linie); background: var(--segment-grund); }
+.sicht-knopf { box-sizing: border-box; height: 26px; width: 68px; padding: 0; border-radius: 7px; font: inherit; font-size: .86rem; font-weight: 700; cursor: pointer; line-height: 1; opacity: .62; transition: opacity .18s ease, box-shadow .18s ease; }
 .sicht-knopf.netto { color: var(--netto); background: var(--netto-hauch); border: 1px solid var(--netto-rand); }
 .sicht-knopf.brutto { color: var(--brutto); background: var(--brutto-hauch); border: 1px solid var(--brutto-rand); }
 .sicht-knopf:hover { opacity: 1; } .sicht-knopf:focus-visible { outline: 2px solid var(--lila); outline-offset: 2px; }
 .sicht-knopf.netto[aria-pressed="true"] { opacity: 1; color: #04130b; background: linear-gradient(180deg, #6ff0b0, #2fc47e); border-color: #b9ffdc; box-shadow: 0 0 0 2px rgba(95,227,161,.35), 0 0 18px rgba(95,227,161,.65); }
 .sicht-knopf.brutto[aria-pressed="true"] { opacity: 1; color: #1d1600; background: linear-gradient(180deg, #ffe681, #f3bf1d); border-color: #fff0b0; box-shadow: 0 0 0 2px rgba(255,216,77,.35), 0 0 18px rgba(255,216,77,.6); }
 .sicht-witz { position: absolute; top: 42px; right: 0; z-index: 50; width: 250px; padding: .7rem .9rem; border-radius: 12px; font-size: .86rem; line-height: 1.4; color: #1d1600; background: #ffe681; border: 1px solid #f3bf1d; box-shadow: 0 18px 40px -16px rgba(0,0,0,.6); }
+/* Der gewählte Knopf sagt im Klartext, was gilt. In schmalen Fenstern fehlt der Platz, dann steht nur Netto oder Brutto da. */
+.sicht-klar { display: none; }
+@media (min-width: 1701px), (min-width: 1360px) and (max-width: 1479px) { .sicht-knopf[aria-pressed="true"] { width: auto; padding: 0 14px; white-space: nowrap; }
+  .sicht-knopf[aria-pressed="true"] .sicht-kurz { display: none; } .sicht-knopf[aria-pressed="true"] .sicht-klar { display: inline; } }
 .sicht-witz[hidden] { display: none; }
 /* „Alles in Netto“ bzw. „alles in Brutto“: in den Listen steht nur die aktive Spalte */
 html.sicht-netto table.liste:not(.positionen) :is(td.b-brutto, th.sp-brutto), html.sicht-brutto table.liste:not(.positionen) :is(td.b-netto, th.sp-netto) { display: none; }
@@ -295,4 +285,4 @@ html.sicht-netto .bt-kachel.brutto, html.sicht-brutto .bt-kachel.netto { opacity
 html.sicht-netto .bt-kachel.netto { box-shadow: inset 0 0 0 2px var(--netto), 0 0 18px -4px var(--netto); } html.sicht-brutto .bt-kachel.brutto { box-shadow: inset 0 0 0 2px var(--brutto), 0 0 18px -4px var(--brutto); }
 :is(.preis-netto, .preis-brutto):read-only { opacity: .6; border-style: dashed; cursor: not-allowed; background: transparent; }
 .sicht-satz { margin: .5rem 0 0; font-size: .88rem; color: var(--text-leise); } .sicht-satz b.netto { color: var(--netto); } .sicht-satz b.brutto { color: var(--brutto); }
-@media (max-width: 1100px) { .fensterleiste .brotkrumen { flex-basis: 120px; } .sicht-schalter { margin-right: 0; } }
+@media (max-width: 1100px) {  }

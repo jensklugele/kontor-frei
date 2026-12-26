@@ -3,6 +3,7 @@
 import { esc } from './oberflaeche.js';
 import { paketSuche } from '../bereiche/steuerberater/paket-kern.js';
 import { schalterHtml, schalterAnbringen } from './sicht.js';
+import { jahresuhrAnbringen } from './jahresuhr.js';
 
 /* „Kunde 230“, „Kd-Nr. 230“ und „230“ meinen dasselbe */
 const suchtext = q => String(q || '').trim().toLowerCase().replace(/^(?:kundennummer|kunden-?nr\.?|kunde|kd\.?-?\s?nr\.?|kd\.?)\s*:?\s*(?=\S*\d\S*$)/, '');
@@ -26,9 +27,9 @@ export function suchtreffer(q, rechnungen, kunden, n = 8, pakete = new Map()) {
 
 export function kopfzeileAnbringen() {
   const leiste = document.getElementById('fensterleiste'); if (!leiste || leiste.querySelector('.kopf-suche')) return;
-  leiste.insertAdjacentHTML('beforeend', `<div class="kopf-suche" role="search"><svg class="kopf-lupe" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4 21 21"/></svg><input id="kopf-q" type="search" placeholder="Suchen: Kundennummer, Kunde, Rechnung, Objekt …" title="Suchen (Strg+K)" aria-label="Schnellsuche: Kundennummer, Kunde, Rechnung oder Objekt" aria-controls="kopf-treffer" autocomplete="off" spellcheck="false"><div class="kopf-treffer" id="kopf-treffer" role="listbox" hidden></div></div>
+  leiste.insertAdjacentHTML('beforeend', `<div class="kopf-suche" role="search"><svg class="kopf-lupe" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4 21 21"/></svg><input id="kopf-q" type="search" placeholder="Kunde, Rechnung, Objekt …" title="Suchen: Kundennummer, Kunde, Rechnung, Objekt (Strg+K)" aria-label="Schnellsuche: Kundennummer, Kunde, Rechnung oder Objekt" aria-controls="kopf-treffer" autocomplete="off" spellcheck="false"><div class="kopf-treffer" id="kopf-treffer" role="listbox" hidden></div></div>
     <div class="kopf-knoepfe">${schalterHtml}<button type="button" class="kopf-knopf haupt" id="kopf-neu" title="Neue Rechnung (Strg+N)">+ Neue Rechnung</button><button type="button" class="kopf-knopf kopf-konto" id="kopf-konto" title="Objekte, Verträge, Einnahmen und Karte"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 21V8l7-4v17M11 21h9V11l-9-3M7 11h1M7 15h1M14.5 14h2M14.5 17.5h2"/></svg><span>Kundenkonto</span></button></div>`);
-  schalterAnbringen(leiste);
+  schalterAnbringen(leiste); jahresuhrAnbringen();
   const q = leiste.querySelector('#kopf-q'), box = leiste.querySelector('#kopf-treffer');
   let abruf = null, zeit = 0, wahl = -1, T = [], lauf = 0, bereit = null;
   const holen = async () => {

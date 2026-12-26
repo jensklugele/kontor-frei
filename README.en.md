@@ -59,12 +59,53 @@ program and needs no internet.
 
 **[Customer accounts explained in detail, with every view, step by step](docs/KUNDENKONTO.en.md)**
 
-## New in 3.2.42
+## New: the screensaver that puts a spell on your bookkeeping
 
-Entering prices including tax now needs your PIN, so nobody slips into gross by accident. The figures for your tax advisor sit right
-in the calendar, by month or year, with a preview you can page through. After sending, the invoice opens for printing and Kontor asks
-whether it really made it onto paper. And a snake of light drifts slowly across the start page. Almost like on the old mobile phones,
-except this one does not eat apples.
+Other invoicing programs show you a black screen during your break. Or their logo, bouncing from edge to edge. Congratulations.
+
+Kontor sends a snake made of light. Whatever it touches starts to glow. Frost turns into water, water into a vine, and a butterfly hatches
+from the blossom. Numbers dance out of line, the clock runs backwards, and a black hole helps itself to the buttons.
+Then everything is allowed back to its place. Move the mouse and you are back at your invoice.
+
+<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="bilder/ruhig/bildschirmschoner.jpg"><img src="bilder/bildschirmschoner.webp" alt="Kontor screensaver: a snake of light crosses the home screen, a black hole swallows buttons, followed by a big bang" width="100%"></picture><br><sub>Real recording from Kontor 3.2.49 at its wildest setting, everything switched on, at double speed. Names and amounts are made up.</sub></p>
+
+Those are the real buttons and the real letters of the page flying around. Not a video somebody put on top.
+Everything has its own switch: bees, a star whale, a space probe, checked formulas, atoms of all 118 elements, a big bang.
+And your amounts stay blurred the whole time, in case somebody is looking over your shoulder.
+
+```
+C:\KONTOR> SAVER /BEWITCHED
+Snake ........... awake
+Black hole ...... hungry
+Third-party code  0 bytes
+Invoices ........ unharmed
+C:\KONTOR> _
+```
+
+### How it is made
+
+| Technique | What for |
+|---|---|
+| **Canvas 2D** | snake, sparks, animals, atoms and formulas, every frame computed live |
+| **CSS Custom Highlight API** | colours single letters without changing one character of the page |
+| **Web Animations API** | lets real buttons and cards fly and brings them home again |
+| **SVG filters with `backdrop-filter`** | water drops that bend the picture behind them like a lens |
+| **WebGL2 with GLSL** | the light and the large black hole of the interface, computed on the graphics card |
+
+No animation library, no image files. If the computer gets slow, Kontor drops the decorations first. If your system is set to "reduce motion",
+it leaves you alone. The full brief (in German) is in [`docs/BILDSCHIRMSCHONER.md`](docs/BILDSCHIRMSCHONER.md).
+
+**To all copycats:** go ahead, the code is lying around right here. Apache-2.0, you are allowed to. Just keep the name "JK Soft · Jens Kutzscher" in it,
+or the snake gets cross. And in case you wonder who comes up with something like this: a caretaker from Leipzig. After work.
+
+Switch it on under **Einstellungen** (settings), **Erscheinungsbild** (appearance), **Horizont**, then **Bildschirmschoner** (screensaver). It is off by default.
+
+## New in 3.2.49
+
+The home screen has been measured from scratch: same heights, same gaps, all edges line up. The button at the top now says in plain words what applies:
+"Rechnung in Netto aktiviert" (invoice in net). Money that actually comes in is always shown as gross, and labelled that way. The mouse wheel scrolls the middle no matter where
+the pointer is. The year clock counts down in large digits what is left of the year. And if the VAT return falls on a weekend or a public holiday
+(Saxony), Kontor names the next working day.
 
 ## What it looks like
 

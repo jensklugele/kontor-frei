@@ -199,11 +199,11 @@ export function zahlungseingaengeAnbringen(el, quelle) {
     $(`#${id}-bis`).textContent = `Fällig bis ${lang(e.bis)}`;
     betragZeigen(e.summe);
     $(`#${id}-unter`).innerHTML = (e.anzahl
-      ? `${e.anzahl} ${e.anzahl === 1 ? 'Rechnung wird' : 'Rechnungen werden'} in den nächsten ${e.zeitraum} Tagen fällig`
+      ? `${e.anzahl} ${e.anzahl === 1 ? 'Rechnung wird' : 'Rechnungen werden'} in den nächsten ${e.zeitraum} Tagen fällig · brutto`
       : `In den nächsten ${e.zeitraum} Tagen wird keine Rechnung fällig`)
       + (e.ueberfaellig.anzahl ? ` <span class="pille ueberfaellig">+ ${esc(eur(e.ueberfaellig.summe))} überfällig (${e.ueberfaellig.anzahl})</span>` : '');
     $(`#${id}-hinweis`).textContent = e.jahresrechnungen.anzahl
-      ? `Nicht enthalten: ${e.jahresrechnungen.anzahl} Jahresrechnungen mit monatlichen Abschlägen (zusammen ${eur(e.jahresrechnungen.summe)}).` : '';
+      ? `Nicht enthalten: ${e.jahresrechnungen.anzahl} Jahresrechnungen mit monatlichen Abschlägen (zusammen ${eur(e.jahresrechnungen.summe)} brutto).` : '';
     leisteZeichnen(e);
     listeZeichnen();
   }

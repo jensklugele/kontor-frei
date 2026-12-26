@@ -1,0 +1,40 @@
+/* Jahresuhr rechts neben „Kundenkonto“: klein, leuchtend, nicht störend */
+.jahresuhr { position: fixed; z-index: 6; top: 3px; right: 158px; -webkit-app-region: no-drag; app-region: no-drag; display: grid; justify-items: end; gap: 1px; padding: 2px 6px; border: 0; border-radius: 8px; background: none; color: var(--ju); font: inherit; cursor: pointer; opacity: .82; transition: opacity .3s ease; }
+.jahresuhr[hidden] { display: none; } .jahresuhr:is(:hover, :focus-visible, [aria-expanded=true], .deutsch) { opacity: 1; } .jahresuhr:focus-visible { outline: 2px solid var(--lila); outline-offset: 1px; }
+.jahresuhr svg { display: block; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.05; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 2.5px color-mix(in srgb, var(--ju) 75%, transparent)); } .jahresuhr svg circle { fill: currentColor; stroke: none; }
+.ju-name { position: relative; display: block; height: 10px; width: 100%; font-size: 8.5px; line-height: 10px; letter-spacing: .09em; } .ju-name i { position: absolute; right: 0; top: 0; font-style: normal; white-space: nowrap; transition: opacity .9s ease, filter .9s ease; }
+.ju-name i:last-child { opacity: 0; filter: blur(4px); } .jahresuhr.deutsch .ju-name i:first-child { opacity: 0; filter: blur(4px); } .jahresuhr.deutsch .ju-name i:last-child { opacity: 1; filter: none; }
+.ju-strich { display: flex; width: 100%; height: 2px; border-radius: 2px; overflow: hidden; } .ju-strich i { flex: 0 1 0; } .ju-strich i:nth-child(1) { background: #ff8fb1; min-width: 2px; } .ju-strich i:nth-child(2) { background: rgba(247, 201, 100, .55); } .ju-strich i:nth-child(3) { background: var(--ju); min-width: 2px; }
+/* auf hellem Grund dunkler, damit es lesbar bleibt */
+@media (prefers-color-scheme: light) { html:not(.horizont) .jahresuhr { color: color-mix(in srgb, var(--ju) 45%, #1b1030); } html:not(.horizont) .jahresuhr svg { filter: none; } }
+/* Fester Platz auf jeder Seite: links neben den Fensterknöpfen, über dem Monatsblick */
+html.os-mac .jahresuhr { right: 18px; }
+/* Mit Monatsblick: nimmt das ganze Feld über ihm ein, bis zu den Fensterknöpfen. Links der Name, daneben groß die Ziffern, darunter der Strich über die volle Breite. */
+@media (min-width: 1480px) {
+  .jahresuhr { left: calc(100vw - 380px); right: 146px; top: 2px; height: 37px; box-sizing: border-box; padding: 0 6px 0 12px; grid-template: minmax(0, 1fr) 3px / auto minmax(0, 1fr); align-items: center; justify-items: stretch; gap: 3px 12px; opacity: .92; }
+  html.horizont .jahresuhr { left: calc(100vw - 396px); }
+  html.os-mac .jahresuhr { right: 16px; }
+  .jahresuhr svg { width: 100% !important; height: 29px; } .jahresuhr svg { stroke-width: .95; }
+  .jahresuhr .ju-name { width: 44px; height: 24px; font-size: 10.5px; line-height: 12px; letter-spacing: .04em; text-align: left; } .jahresuhr .ju-name i { left: 0; right: auto; top: 0; white-space: normal; } .jahresuhr .ju-name i:first-child { width: 30px; }
+  .jahresuhr .ju-name i:last-child { font-size: 8.5px; line-height: 8px; }
+  .jahresuhr .ju-strich { grid-column: 1 / -1; height: 3px; }
+}
+@media (min-width: 1360px) and (max-width: 1479px) { body:has(.jahresuhr:not([hidden])) .fensterleiste { padding-right: 310px; } html.os-mac body:has(.jahresuhr:not([hidden])) .fensterleiste { padding-right: 170px; } }
+#s-hz + h3 { margin-top: 1.4rem; }
+@media (max-width: 1359px) { .jahresuhr { display: none; } } @media print { .jahresuhr, .ju-tafel, .jahreswechsel { display: none; } }
+.ju-tafel { position: fixed; z-index: 50; width: min(350px, calc(100vw - 24px)); box-sizing: border-box; padding: 1rem 1.1rem; border-radius: 16px; border: 1px solid var(--linie); background: var(--flaeche); color: var(--text); box-shadow: var(--schatten-hoch); }
+.ju-tafel h2 { margin: 0; font-family: var(--titel); font-weight: 500; font-size: 1.25rem; } .ju-tafel ul { list-style: none; margin: .8rem 0 0; padding: 0; display: grid; gap: .8rem; } .ju-tafel li { display: grid; grid-template-columns: 1fr auto; gap: .1rem .6rem; font-variant-numeric: tabular-nums; } .ju-tafel li > i, .ju-tafel li small { grid-column: 1 / -1; } .ju-tafel small { color: var(--text-leise); }
+.ju-tafel li > i { height: 5px; border-radius: 5px; background: var(--segment-grund); overflow: hidden; } .ju-tafel u { display: block; height: 100%; min-width: 2px; border-radius: 5px; background: #ff8fb1; } .ju-tafel .frei u { background: #f0c25e; } .ju-tafel .uebrig u { background: var(--ju); }
+/* Überraschung zum Jahreswechsel */
+.jahreswechsel { position: fixed; inset: 0; z-index: 9980; pointer-events: none; animation: jwAuf .8s ease both; background: radial-gradient(80% 70% at 50% 45%, rgba(8, 4, 18, .86), rgba(8, 4, 18, .45)); transition: opacity .6s ease; } .jahreswechsel.fort { opacity: 0; } @keyframes jwAuf { from { opacity: 0; } }
+.jahreswechsel canvas { width: 100%; height: 100%; display: block; } .jahreswechsel.dos { background: rgba(6, 4, 12, .93); } .jahreswechsel pre { margin: 12vh auto 0; width: min(640px, 86vw); font: 500 1.15rem/1.55 ui-monospace, 'Cascadia Mono', Consolas, monospace; color: #c4b5fd; text-shadow: 0 0 9px rgba(139, 92, 246, .7); white-space: pre-wrap; }
+.jw-ruhig { margin: 34vh 0 0; text-align: center; font: 500 9rem/1 var(--titel); color: #e4d9ff; }
+/* Wasser- und Glasoptik des Bildschirmschoners (schoner-glas.js) */
+#hz-glas { position: fixed; inset: 0; z-index: 39; pointer-events: none; overflow: hidden; } #hz-glas svg { position: absolute; } #hz-glas i { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
+.gl-tropfen { border-radius: 50%; backdrop-filter: url(#gl-linse) saturate(1.2) brightness(1.08); box-shadow: inset 0 0 0 .8px rgba(225, 215, 255, .5), inset 7px 9px 16px -9px rgba(255, 255, 255, .75), inset -9px -12px 22px -10px rgba(140, 105, 255, .6), 0 9px 26px -10px rgba(0, 0, 0, .7); }
+.gl-tropfen::after { content: ''; position: absolute; left: 21%; top: 14%; width: 26%; height: 13%; border-radius: 50%; transform: rotate(-28deg); background: radial-gradient(closest-side, rgba(255, 255, 255, .7), transparent); }
+.gl-wasser, .gl-hitze { backdrop-filter: url(#gl-wasser) blur(.6px); mask-image: radial-gradient(closest-side, #000 45%, transparent); } .gl-wasser { background: radial-gradient(closest-side, rgba(70, 150, 235, .13), transparent); } .gl-hitze { background: radial-gradient(closest-side, rgba(255, 130, 50, .08), transparent); }
+.schoner-extras { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1.1rem 1.6rem; margin: 1rem 0; }
+.schoner-extras fieldset { display: grid; gap: .5rem; align-content: start; margin: 0; padding: 0; border: 0; min-width: 0; } .schoner-extras legend { padding: 0; margin-bottom: .45rem; font-weight: 600; }
+.schoner-extras .ankreuz { margin: 0; } .schoner-extras em { margin-left: .3rem; padding: .05rem .4rem; border: 1px solid currentColor; border-radius: 99px; font-size: .7em; font-style: normal; opacity: .7; }
+@media print { #hz-glas { display: none; } }
