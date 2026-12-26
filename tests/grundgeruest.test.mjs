@@ -33,7 +33,7 @@ test('Keine privaten Schlüssel oder Zugangsdaten im Projekt', () => {
 test('Jeder Menüpunkt hat ein eigenes Modul', () => {
   const liste = lies('src/renderer/bereiche/liste.js');
   const ids = [...liste.matchAll(/from '\.\/([a-z]+)\/index\.js'/g)].map(m => m[1]);
-  assert.equal(ids.length, 14);
+  assert.equal(ids.length, 15);
   for (const id of ids) assert.match(lies(`src/renderer/bereiche/${id}/index.js`), new RegExp(`id: '${id}'`));
 });
 

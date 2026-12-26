@@ -161,7 +161,7 @@
       cols.forEach(([a, x, breite]) => a.filter(Boolean).forEach((s, i) => { if (s === 'Bankverbindung') doc.setFont('helvetica', 'bold');
         const t = String(s); doc.setFontSize(7); const w = doc.getTextWidth(t); if (w > breite) doc.setFontSize(Math.max(5.5, 7 * breite / w));
         doc.text(t, x, 270 + i * 3.1); doc.setFontSize(7); doc.setFont('helvetica', 'normal'); }));
-      doc.setTextColor(120); doc.text('Seite ' + page, R, 291, { align: 'right' }); doc.text((ST ? 'Stornorechnung ' : 'Rechnung ') + inv.nr, L, 291);
+      doc.setTextColor(120); doc.text('Seite ' + page, R, 291, { align: 'right' }); doc.text((ST ? 'Stornorechnung ' : 'Rechnung ') + (/^E-\d{8}-/.test(String(inv.nr || '')) ? 'Entwurf' : inv.nr), L, 291);
       if (inv.festgeschrieben && inv.festgeschrieben.hash) doc.text('festgeschrieben am ' + dmy(inv.festgeschrieben.am) + ' · Prüfsumme ' + String(inv.festgeschrieben.hash).slice(0, 16), 107.5, 291, { align: 'center' });
       doc.setTextColor(0);
     };
@@ -174,9 +174,11 @@
     doc.setDrawColor(160); doc.setLineWidth(0.2); doc.line(L, 49, L + 85, 49);
     doc.setFontSize(10.5); doc.setTextColor(0);
     (inv.empfaenger || []).slice(0, 6).forEach((s, i) => doc.text(String(s), L, 55 + i * 4.8));
+    // Entwürfe haben noch keine Rechnungsnummer: statt der langen vorläufigen Kennung steht „Entwurf“
+    const nrText = /^E-\d{8}-/.test(String(inv.nr || '')) ? 'Entwurf' : String(inv.nr);
     // Infoblock
-    const info = ST ? [['Storno-Nr.', inv.nr], ['Datum', dmy(inv.datum)], ['zu Rechnung', inv.bezug ? inv.bezug.nr : ''], ['vom', inv.bezug ? dmy(inv.bezug.datum) : ''], ['Leistungszeitraum', inv.von ? dmy(inv.von) + ' – ' + dmy(inv.bis) : ''], ['Kundennummer', inv.kdnr || ''], ['Ansprechpartner', firma.inhaber]]
-      : [['Rechnungs-Nr.', inv.nr], ['Rechnungsdatum', dmy(inv.datum)], ['Leistungszeitraum', inv.von ? dmy(inv.von) + ' – ' + dmy(inv.bis) : ''], ['Kundennummer', inv.kdnr || ''],
+    const info = ST ? [['Storno-Nr.', nrText], ['Datum', dmy(inv.datum)], ['zu Rechnung', inv.bezug ? inv.bezug.nr : ''], ['vom', inv.bezug ? dmy(inv.bezug.datum) : ''], ['Leistungszeitraum', inv.von ? dmy(inv.von) + ' – ' + dmy(inv.bis) : ''], ['Kundennummer', inv.kdnr || ''], ['Ansprechpartner', firma.inhaber]]
+      : [['Rechnungs-Nr.', nrText], ['Rechnungsdatum', dmy(inv.datum)], ['Leistungszeitraum', inv.von ? dmy(inv.von) + ' – ' + dmy(inv.bis) : ''], ['Kundennummer', inv.kdnr || ''],
       ['Zahlungsziel', tage + ' Tage'], [inv.abschlag ? '1. Abschlag fällig' : 'Fällig am', dmy(faellig)], ['Ansprechpartner', firma.inhaber]];
     doc.setFontSize(9);
     let iy = 50; info.forEach(([k, v], i) => { if (!v) return; doc.setTextColor(90); doc.text(k, 125, iy); doc.setTextColor(0); if (i === 0 || k === 'Leistungszeitraum') doc.setFont('helvetica', 'bold'); doc.text(String(v), R, iy, { align: 'right' }); doc.setFont('helvetica', 'normal'); iy += 4.8; });
@@ -197,12 +199,14 @@
       const zusatz = ganzJahr ? 'Januar bis Dezember ' + String(inv.von).slice(0, 4) : (ST && inv.bezug ? 'zu Rechnung ' + inv.bezug.nr : '');
       const obj = inv.objektadresse || inv.objekt || '';
       const c1 = L + 5, c2 = L + 58, c3 = L + 118;
+      /* Keine Spalte läuft in die nächste: zu breite Einträge werden kleiner gesetzt */
+      const passt = (t, gr, breite) => { doc.setFontSize(gr); const w = Math.max(...[].concat(t).map(z => doc.getTextWidth(String(z)))); if (w > breite) doc.setFontSize(Math.max(5.5, gr * breite / w)); };
       doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(90);
       doc.text(ST ? 'STORNO-NR.' : 'RECHNUNGS-NR.', c1, by + 5); doc.text('LEISTUNGSZEITRAUM', c2, by + 5); if (obj) doc.text('OBJEKT', c3, by + 5);
-      doc.setFont('helvetica', 'bold'); doc.setTextColor(...col); doc.setFontSize(15); doc.text(String(inv.nr), c1, by + 12 - (1 - Z) * 3);
-      doc.setTextColor(0); doc.setFontSize(zeitraum.length > 24 ? 11 : 12.5); if (zeitraum) doc.text(zeitraum, c2, by + 11.5 - (1 - Z) * 3);
+      doc.setFont('helvetica', 'bold'); doc.setTextColor(...col); passt(nrText, 15, c2 - c1 - 3); doc.text(nrText, c1, by + 12 - (1 - Z) * 3);
+      doc.setTextColor(0); passt(zeitraum, zeitraum.length > 24 ? 11 : 12.5, (obj ? c3 : R) - c2 - 3); if (zeitraum) doc.text(zeitraum, c2, by + 11.5 - (1 - Z) * 3);
       if (zusatz) { doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(...col); doc.text(zusatz, c2, by + 15.6 - (1 - Z) * 5); }
-      if (obj) { doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.setTextColor(0); const op = String(obj).split(/,\s*(?=\d{5}\s)/); const ol = (op.length > 1 ? op : doc.splitTextToSize(String(obj), R - c3 - 3)).slice(0, 2); doc.text(ol, c3, by + 10.5 - (1 - Z) * 3); }
+      if (obj) { doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.setTextColor(0); const op = String(obj).split(/,\s*(?=\d{5}\s)/); const ol = (op.length > 1 ? op : doc.splitTextToSize(String(obj), R - c3 - 3)).slice(0, 2); passt(ol, 9.5, R - c3 - 2); doc.text(ol, c3, by + 10.5 - (1 - Z) * 3); }
       doc.setTextColor(0); doc.setFontSize(10); y = by + bh + 5 * Z;
     }
     doc.setFont('helvetica', 'normal');

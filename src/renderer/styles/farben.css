@@ -41,5 +41,5 @@
 @media (prefers-reduced-motion: reduce) { :root { --dauer: 0ms; } }
 
 /* Netto/Brutto im Rechnungseditor klar unterscheidbar: Netto in Lila, Brutto in warmem Bernstein */
-:root { --netto: #6d28d9; --netto-hauch: #f3edff; --netto-rand: #c9b6f7; --brutto: #9a5b00; --brutto-hauch: #fff5e6; --brutto-rand: #f1cf98; }
-@media (prefers-color-scheme: dark) { :root { --netto: #c4b5fd; --netto-hauch: #2a2140; --netto-rand: #5b4791; --brutto: #ffc56b; --brutto-hauch: #33261a; --brutto-rand: #7a5a2c; } }
+:root { --netto: #0b6b3a; --netto-hauch: #e6f7ee; --netto-rand: #8fd3b0; --brutto: #7a5600; --brutto-hauch: #fff6d1; --brutto-rand: #e8c64a; }
+@media (prefers-color-scheme: dark) { :root { --netto: #5fe3a1; --netto-hauch: #10291f; --netto-rand: #2f7a55; --brutto: #ffd84d; --brutto-hauch: #332b10; --brutto-rand: #8a7420; } }

@@ -26,3 +26,10 @@ export function summen(liste, calc) {
 export function dateiname(inv) {
   return ((inv.art === 'storno' ? 'Storno_' : 'Rechnung_') + inv.nr + '_' + String(inv.objekt || '').replace(/[^A-Za-z0-9äöüÄÖÜß]+/g, '_')).slice(0, 90).replace(/_+$/, '');
 }
+
+/* Netto und Brutto immer gleich zeigen: links der kleinere, rechts der größere Betrag, jeder mit Klartext darunter. c aus HMS.calc, g = -1 bei Storno */
+export function betragsTafel(c, geld, { g = 1, monat = false } = {}) {
+  const kachel = (art, name, satz, v, m) => `<div class="bt-kachel ${art}"><span class="bt-name">${name}</span><b>${geld(g * v)}</b><small>${satz}</small>${m != null ? `<small class="bt-monat">je Monat ${geld(g * m)}</small>` : ''}</div>`;
+  const mon = monat && c.abschlag != null;
+  return `<div class="betragstafel" role="group" aria-label="Netto und Brutto">${kachel('netto', 'Netto', 'der kleinere Betrag, ohne Steuer', c.netto, mon ? c.netto / 12 : null)}<span class="bt-plus" aria-label="zuzüglich Umsatzsteuer">+ ${geld(g * c.ust)}<small>${c.satz} % fürs Finanzamt</small></span>${kachel('brutto', 'Brutto', g < 0 ? 'der größere Betrag, mit Steuer' : 'der größere Betrag, das zahlt der Kunde', c.brutto, mon ? c.abschlag : null)}</div>`;
+}

@@ -6,7 +6,7 @@ import { neueRechnung, heute, istEntwurfsId } from './schreiben.js';
 import { rechnungsdatei, vorschauZeichnen, stornoStempel, pdfsVerbinden, pdfBilder } from '../../kern/pdf.js';
 import { anlagen, hatNachtrag, hatPreisanpassung } from './anlagen.js';
 import { STUFEN, istUeberfaellig, faelligAm, naechsteStufe } from '../mahnungen/kern.js';
-import { STATUS, STL, ausZeile, jahre, filtern, summen, statusText, dateiname, sgn, istGesperrt } from './kern.js';
+import { STATUS, STL, betragsTafel, ausZeile, jahre, filtern, summen, statusText, dateiname, sgn, istGesperrt } from './kern.js';
 
 const F = { jahr: '', status: '', q: '' };
 let OFFEN = null;   // Nummer der geöffneten Rechnung
@@ -125,7 +125,7 @@ function liste(el, d) {
       <p class="blass" id="r-zahl" aria-live="polite"></p>
       <div class="knoepfe"><button type="button" class="knopf haupt" id="r-neu">+ Neue Rechnung</button><button type="button" class="knopf" id="r-zip">Angezeigte als ZIP</button><button type="button" class="knopf" id="r-sdruck" title="Alle per E-Mail versendeten Rechnungen, die noch nicht gedruckt sind, als ein PDF – ohne Anschreiben">Versendete drucken (${sammelOffen(d).length})</button><button type="button" class="knopf" id="r-alle" hidden>Alle Rechnungen anzeigen</button></div>
     </div>
-    <div class="karte tabellenrahmen"><table class="liste"><thead><tr><th scope="col">Nr.</th><th scope="col">Datum</th><th scope="col">Kunde / Objekt</th><th scope="col" class="zahl">Brutto</th><th scope="col">Status</th></tr></thead><tbody id="r-zeilen"></tbody></table></div>`;
+    <div class="karte tabellenrahmen"><table class="liste"><thead><tr><th scope="col">Nr.</th><th scope="col">Datum</th><th scope="col">Kunde / Objekt</th><th scope="col" class="zahl sp-netto"><span class="preismarke netto">Netto</span></th><th scope="col" class="zahl sp-brutto"><span class="preismarke brutto">Brutto</span></th><th scope="col">Status</th></tr></thead><tbody id="r-zeilen"></tbody></table></div>`;
   const zeichnen = () => {
     const L = filtern(d.liste, F); const s = summen(L, window.HMS.calc);
     el.querySelector('#r-zahl').textContent = `${L.length} Belege · netto ${EUR.format(s.netto)} · brutto ${EUR.format(s.brutto)}` + (s.entwuerfe ? ` · ${s.entwuerfe} Entwürfe noch nicht festgeschrieben` : '') + ((F.jahr || F.status || F.q) ? ` · gefiltert (${L.length} von ${d.liste.length})` : '');
@@ -133,7 +133,7 @@ function liste(el, d) {
     el.querySelector('#r-zeilen').innerHTML = L.map(i => `<tr class="klickbar" tabindex="0" data-nr="${esc(i.nr)}" aria-label="Rechnung ${esc(i.nr)} öffnen">
       <td>${istGesperrt(i) ? '<span title="festgeschrieben" aria-label="festgeschrieben">🔒</span> ' : ''}${istEntwurfsId(i.nr) ? '<span class="blass" title="Nummer wird beim Festschreiben vergeben">Entwurf</span>' : esc(i.nr)}${i.art === 'storno' ? `<br><span class="blass">Storno zu ${esc(i.bezug && i.bezug.nr)}</span>` : ''}${i.status === 'storniert' ? `<br><span class="hinweiszeile">STORNIERT${i.storniertDurch ? ' durch ' + esc(i.storniertDurch) : ''}</span>` : ''}</td>
       <td>${dmy(i.datum)}</td><td>${esc(i.objekt || '')}<br><span class="blass">${esc((i.empfaenger || [])[0] || '')}</span></td>
-      <td class="zahl">${EUR.format(sgn(i) * window.HMS.calc(i).brutto)}</td><td>${pille(i)}</td></tr>`).join('') || '<tr><td colspan="5" class="blass">Keine Rechnungen gefunden.</td></tr>';
+      <td class="zahl b-netto">${EUR.format(sgn(i) * window.HMS.calc(i).netto)}</td><td class="zahl b-brutto">${EUR.format(sgn(i) * window.HMS.calc(i).brutto)}</td><td>${pille(i)}</td></tr>`).join('') || '<tr><td colspan="6" class="blass">Keine Rechnungen gefunden.</td></tr>';
     el.querySelectorAll('tr.klickbar').forEach(tr => { const o = () => einzeln(el, d, tr.dataset.nr); tr.onclick = o; tr.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); o(); } }; });
   };
   zeichnen();
@@ -190,8 +190,8 @@ async function einzeln(el, d, nr) {
       ${(() => { let n = 0; return c.alle.map(p => p.typ === 'kommentar' ? `<tr><td></td><td colspan="4" class="blass">${esc(p.text)}</td></tr>`
         : `<tr><td>${++n}</td><td>${esc(p.text).replace(/\n/g, '<br>')}</td><td class="zahl">${esc(String(p.menge ?? ''))} ${esc(p.einheit || '')}</td><td class="zahl">${EUR.format(Number(p.ep) || 0)}</td><td class="zahl">${EUR.format(g * p.gp)}</td></tr>`).join(''); })()}
     </tbody></table>
-    <dl class="summen"><dt>Netto</dt><dd>${EUR.format(g * c.netto)}</dd><dt>USt ${c.satz} %</dt><dd>${EUR.format(g * c.ust)}</dd><dt class="gesamt">Brutto</dt><dd class="gesamt">${EUR.format(g * c.brutto)}</dd>
-      ${c.abschlag ? `<dt>Monatlicher Abschlag</dt><dd>${EUR.format(c.abschlag)}</dd>` : ''}
+    ${betragsTafel(c, v => EUR.format(v), { g, monat: true })}<dl class="summen">
+
       <dt>davon Arbeits- und Fahrtkosten (§ 35a EStG)</dt><dd>${EUR.format(g * a.brutto)}</dd></dl></div>
     <div class="knoepfe">
       <button type="button" class="knopf haupt" id="r-vorschau">Vorschau</button>

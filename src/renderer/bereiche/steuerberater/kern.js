@@ -26,10 +26,28 @@ export function monate(i) {
   return out;
 }
 /* Posten: Einzelrechnungen voll am Rechnungsdatum; Jahres-/Abschlagsrechnungen als monatliche Teilleistung (§ 13 Abs. 1 Nr. 1a S. 2 UStG) */
-export function posten(i, von, bis, calc, modus) {
+const istTeil = i => !!i && (i.abschlag === true || i.abschlag === 'true' || i.art === 'jahresrechnung') && monate(i).length > 1;
+/* Storno einer Jahresrechnung: folgt den Zwölfteln des Originals. Was bis zum Stornomonat schon als Teilleistung gelaufen ist,
+   wird im Stornomonat zusammen zurückgenommen (abgegebene Monate bleiben unverändert), danach läuft es Monat für Monat mit. */
+function stornoPosten(voll, i, von, bis, orig) {
+  const M = monate(orig), n = M.length, tb = r2(voll.b / n), tn = r2(voll.n / n), sm = String(i.datum).slice(0, 7);
+  const teil = k => (k === n - 1 ? { b: r2(voll.b - tb * (n - 1)), n: r2(voll.n - tn * (n - 1)) } : { b: tb, n: tn });
+  const G = [];
+  M.forEach((m, k) => {
+    const t = teil(k), ziel = m < sm ? sm : m; const da = G.find(g => g.m === ziel);
+    if (da) { da.b = r2(da.b + t.b); da.n = r2(da.n + t.n); da.zu = m; da.k2 = k + 1; } else G.push({ m: ziel, b: t.b, n: t.n, ab: m, zu: m, k1: k + 1, k2: k + 1 });
+  });
+  const mj = m => m.slice(5, 7) + '/' + m.slice(0, 4);
+  return G.map(g => ({ i, n: g.n, u: r2(g.b - g.n), b: g.b, satz: voll.satz, datum: g.m === sm ? voll.datum : g.m + '-01',
+    anteil: 'Storno Teilleistung ' + (g.k1 === g.k2 ? mj(g.ab) + ' (' + g.k1 + '/' + n + ')' : mj(g.ab) + ' bis ' + mj(g.zu) + ' (' + g.k1 + '–' + g.k2 + '/' + n + ')') }))
+    .filter(p => p.datum >= von && p.datum <= bis);
+}
+/* orig: bei einem Storno die stornierte Rechnung */
+export function posten(i, von, bis, calc, modus, orig) {
   const c = calc(i), g = sgn(i); const voll = { i, n: g * c.netto, u: g * c.ust, b: g * c.brutto, satz: c.satz, datum: String(i.datum).slice(0, 10), anteil: '' };
   if (modus === 'voll') return [voll];
-  const M = monate(i); const teil = (i.abschlag === true || i.abschlag === 'true' || i.art === 'jahresrechnung') && M.length > 1;
+  if (i.art === 'storno' && istTeil(orig)) return stornoPosten(voll, i, von, bis, orig);
+  const M = monate(i); const teil = i.art !== 'storno' && istTeil(i);
   if (!teil) { const d = String(i.datum).slice(0, 10); return d >= von && d <= bis ? [voll] : []; }
   const n = M.length; const tb = r2(voll.b / n), tn = r2(voll.n / n); const out = [];
   M.forEach((m, k) => {
@@ -43,7 +61,9 @@ const nrSort = (a, b) => String(a).localeCompare(String(b), 'de', { numeric: tru
 export function daten(liste, von, bis, calc) {
   const inZ = d => d && String(d).slice(0, 10) >= von && String(d).slice(0, 10) <= bis;
   const fest = liste.filter(i => i.status && i.status !== 'entwurf');
-  const R = fest.flatMap(i => posten(i, von, bis, calc)).sort((a, b) => a.datum.localeCompare(b.datum) || nrSort(a.i.nr, b.i.nr));
+  const nachNr = new Map(fest.map(i => [String(i.nr), i]));
+  const orig = i => (i.art === 'storno' && i.bezug ? nachNr.get(String(i.bezug.nr || i.bezug)) : undefined);
+  const R = fest.flatMap(i => posten(i, von, bis, calc, undefined, orig(i))).sort((a, b) => a.datum.localeCompare(b.datum) || nrSort(a.i.nr, b.i.nr));
   const belege = fest.filter(i => inZ(i.datum)).sort((a, b) => nrSort(a.nr, b.nr));
   const Z = fest.filter(i => inZ(i.bezahltAm) && i.art !== 'storno').map(i => ({ ...posten(i, von, bis, calc, 'voll')[0], datum: String(i.bezahltAm).slice(0, 10) })).sort((a, b) => a.datum.localeCompare(b.datum));
   const storniert = new Set(fest.filter(i => i.art === 'storno' && i.bezug).map(i => String(i.bezug.nr || i.bezug)));
@@ -61,7 +81,7 @@ export function liesmich({ firmaName, titel, von, bis, art, fehlt }) {
 ${titel} (${dmy(von)} bis ${dmy(bis)}), erstellt am ${new Date().toLocaleString('de-DE')} mit Kontor.
 
 01_…pdf                     Übersicht zum Ausdrucken: Summen, Umsatzsteuer nach Steuersatz, Ausgangsbuch, Zahlungen, offene Posten
-02_Rechnungsausgangsbuch     Umsätze nach Leistungsmonat: Einzelrechnungen zum Rechnungsdatum, Jahresrechnungen als monatliche Teilleistung (1/12, Spalte „Anteil“); Stornos negativ
+02_Rechnungsausgangsbuch     Umsätze nach Leistungsmonat: Einzelrechnungen zum Rechnungsdatum, Jahresrechnungen als monatliche Teilleistung (1/12, Spalte „Anteil“); Stornos negativ und in derselben Aufteilung
 03_Zahlungseingaenge         Rechnungen, deren vollständige Zahlung im Zeitraum erfasst wurde (Zahlungsdatum)
 04_Offene_Posten             zum Stichtag ${dmy(bis)} noch nicht vollständig bezahlte Rechnungen
 ${art === 'jahr' ? '05_DATEV_…csv               DATEV-Buchungsstapel (EXTF 700) für das Wirtschaftsjahr – direkt in DATEV importierbar\n' : ''}Belege_PDF/                 die im Zeitraum ausgestellten Rechnungen als PDF/A-3 mit eingebetteter E-Rechnung (ZUGFeRD/Factur-X, Profil EN 16931)

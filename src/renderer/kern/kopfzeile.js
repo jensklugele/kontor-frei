@@ -1,6 +1,7 @@
 // Kopfzeile oben (statt Browser-/Windows-Leiste): Brotkrumen links, Schnellsuche in der Mitte, Neue Rechnung rechts (Sichern sitzt im Banner neben dem Schloss und im Bereich Sicherung).
 // Schnellsuche (Strg+K): Rechnungen (Nr., Objekt, Empfänger, Betreff) und Kunden (Name, Kd-Nr., Objekte, Verwaltung).
 import { esc } from './oberflaeche.js';
+import { schalterHtml, schalterAnbringen } from './sicht.js';
 
 /* „Kunde 230“, „Kd-Nr. 230“ und „230“ meinen dasselbe */
 const suchtext = q => String(q || '').trim().toLowerCase().replace(/^(?:kundennummer|kunden-?nr\.?|kunde|kd\.?-?\s?nr\.?|kd\.?)\s*:?\s*(?=\S*\d\S*$)/, '');
@@ -24,7 +25,8 @@ export function suchtreffer(q, rechnungen, kunden, n = 8) {
 export function kopfzeileAnbringen() {
   const leiste = document.getElementById('fensterleiste'); if (!leiste || leiste.querySelector('.kopf-suche')) return;
   leiste.insertAdjacentHTML('beforeend', `<div class="kopf-suche" role="search"><svg class="kopf-lupe" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4 21 21"/></svg><input id="kopf-q" type="search" placeholder="Suchen: Kundennummer, Kunde, Rechnung, Objekt …" title="Suchen (Strg+K)" aria-label="Schnellsuche: Kundennummer, Kunde, Rechnung oder Objekt" aria-controls="kopf-treffer" autocomplete="off" spellcheck="false"><div class="kopf-treffer" id="kopf-treffer" role="listbox" hidden></div></div>
-    <div class="kopf-knoepfe"><button type="button" class="kopf-knopf haupt" id="kopf-neu" title="Neue Rechnung (Strg+N)">+ Neue Rechnung</button></div>`);
+    <div class="kopf-knoepfe">${schalterHtml}<button type="button" class="kopf-knopf haupt" id="kopf-neu" title="Neue Rechnung (Strg+N)">+ Neue Rechnung</button></div>`);
+  schalterAnbringen(leiste);
   const q = leiste.querySelector('#kopf-q'), box = leiste.querySelector('#kopf-treffer');
   let abruf = null, zeit = 0, wahl = -1, T = [], lauf = 0, bereit = null;
   const holen = async () => {

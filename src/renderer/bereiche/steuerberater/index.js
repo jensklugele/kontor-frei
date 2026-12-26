@@ -9,7 +9,7 @@ import { zeitraum, monatVorschlag, daten, csv, KOPF, zeile, liesmich } from './k
 import { uebersichtPdf } from './pdf.js';
 import './steuerberater.css';
 
-async function laden() {
+export async function laden() {
   const [zeilen, firma, kunden] = await Promise.all([
     db.abfrage('select nr, status, art, doc, festgeschrieben_am from rechnung.rechnungen'),
     db.abfrage('select doc from rechnung.firma where id = 1').then(r => (r[0] || {}).doc || {}),
@@ -43,7 +43,7 @@ export async function bauen(art, wert, d) {
   return { art, ...Z, D, pdf, teile, belegBlob, fehlt };
 }
 
-async function paketSpeichern(art, wert, d) {
+export async function paketSpeichern(art, wert, d) {
   meldung('Erzeuge Steuerberater-Paket …'); const P = await bauen(art, wert, d); const z = new window.JSZip();
   P.teile.forEach(t => z.file(t.name, t.data));
   if (P.belegBlob) { const zb = await window.JSZip.loadAsync(P.belegBlob); for (const [n, f] of Object.entries(zb.files)) if (!f.dir) z.file(n, await f.async('uint8array')); }

@@ -4,7 +4,7 @@ html.horizont { color-scheme: dark;
   --text: #f6f3fc; --text-leise: #c0b8d1; --linie: rgba(214,200,255,.15); --lila-hauch: #2b1d49; --lila-tief: #cbb8ff;
   --feld-grund: #150f20; --feld-text: #f6f3fc; --feld-rand: #4a3f61; --rot: #ff8f9a; --rot-hauch: #4a1f2b;
   --segment-grund: #231a33; --zeile-hover: rgba(167,139,250,.12);
-  --netto: #cbb8ff; --netto-hauch: #2a2140; --netto-rand: #5b4791; --brutto: #ffc56b; --brutto-hauch: #33261a; --brutto-rand: #7a5a2c;
+  --netto: #5fe3a1; --netto-hauch: #10291f; --netto-rand: #2f7a55; --brutto: #ffd84d; --brutto-hauch: #332b10; --brutto-rand: #8a7420;
   --hz-glas: linear-gradient(165deg, rgba(40,28,66,.80), rgba(15,10,26,.86) 60%, rgba(22,14,40,.84));
   --hz-kante: inset 0 1px 0 rgba(255,255,255,.17), inset 0 0 0 1px rgba(196,170,255,.10), inset 0 -18px 34px -26px rgba(139,92,246,.55);
   --schatten: 0 18px 40px -18px rgba(0,0,0,.85); --schatten-hoch: 0 26px 60px -20px rgba(0,0,0,.9); --radius: 18px; }

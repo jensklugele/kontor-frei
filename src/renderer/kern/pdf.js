@@ -51,14 +51,14 @@ export async function stornoStempel(bytes, inv) {
   const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib; const d = await PDFDocument.load(bytes);
   const f = await d.embedFont(StandardFonts.HelveticaBold); const f2 = await d.embedFont(StandardFonts.Helvetica);
   const st = inv.storniertDurch || ''; const am = inv.storniertAm ? new Date(inv.storniertAm).toLocaleDateString('de-DE') + ' um ' + new Date(inv.storniertAm).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr' : '';
-  const rot = rgb(0.80, 0.07, 0.12);
+  const farbe = rgb(0, 0, 0);   // Storno-Schriftzug immer schwarz-weiß
   for (const p of d.getPages()) {
     const { width: w, height: h } = p.getSize(); const t = 'STORNIERT'; const gr = Math.min(w, h) * 0.17; const tb = f.widthOfTextAtSize(t, gr);
     const cx = w / 2, cy = h / 2, a = Math.PI / 180 * 30; const x = cx - (tb / 2) * Math.cos(a) + (gr * 0.35) * Math.sin(a), y = cy - (tb / 2) * Math.sin(a) - (gr * 0.35) * Math.cos(a);
-    p.drawText(t, { x, y, size: gr, font: f, color: rot, rotate: degrees(30), opacity: 0.28 });
+    p.drawText(t, { x, y, size: gr, font: f, color: farbe, rotate: degrees(30), opacity: 0.28 });
     const zeile = (st ? 'Storniert durch Stornorechnung ' + st : 'Storniert') + (am ? ' am ' + am : ''); const zs = 11; const zb = f2.widthOfTextAtSize(zeile, zs);
-    p.drawRectangle({ x: w - zb - 46, y: h - 58, width: zb + 24, height: 26, borderColor: rot, borderWidth: 1.6, color: rgb(1, 1, 1), opacity: 0.92, borderOpacity: 1 });
-    p.drawText(zeile, { x: w - zb - 34, y: h - 49, size: zs, font: f2, color: rot });
+    p.drawRectangle({ x: w - zb - 46, y: h - 58, width: zb + 24, height: 26, borderColor: farbe, borderWidth: 1.6, color: rgb(1, 1, 1), opacity: 0.92, borderOpacity: 1 });
+    p.drawText(zeile, { x: w - zb - 34, y: h - 49, size: zs, font: f2, color: farbe });
   }
   return await d.save();
 }

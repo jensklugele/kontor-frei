@@ -6,6 +6,19 @@ import { lichtshow } from '../../kern/effekte.js';
 
 const kb = n => (n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
 let LAEUFT = false;
+const pause = ms => new Promise(r => setTimeout(r, ms));
+/* Das fertige Fenster fliegt in den Knopf, von dem aus gesichert wurde, und ist dann weg */
+async function einfliegen(e, von) {
+  const d = e.querySelector('.dialog'); const ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (von && von.isConnected && d.animate && !ruhig) {
+    const a = d.getBoundingClientRect(), b = von.getBoundingClientRect();
+    const x = b.left + b.width / 2 - (a.left + a.width / 2), y = b.top + b.height / 2 - (a.top + a.height / 2);
+    e.animate([{ backgroundColor: getComputedStyle(e).backgroundColor }, { backgroundColor: 'rgba(0,0,0,0)', backdropFilter: 'blur(0)' }], { duration: 900, fill: 'forwards' });
+    await d.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${x * .15}px, ${y * .15}px) scale(.8)`, opacity: 1, offset: .35 }, { transform: `translate(${x}px, ${y}px) scale(.04)`, opacity: .2 }], { duration: 900, easing: 'cubic-bezier(.5,0,.75,.4)', fill: 'forwards' }).finished.catch(() => {});
+    if (von.isConnected) von.animate([{ transform: 'scale(1)', filter: 'brightness(1)' }, { transform: 'scale(1.12)', filter: 'brightness(1.6)' }, { transform: 'scale(1)', filter: 'brightness(1)' }], { duration: 420, easing: 'ease-out' });
+  }
+  e.remove();
+}
 
 export async function allesSichern({ aus = false, von = null } = {}) {
   if (LAEUFT) return; LAEUFT = true;
@@ -38,8 +51,8 @@ export async function allesSichern({ aus = false, von = null } = {}) {
   }
   h.textContent = fehler ? 'Sicherung mit Hinweisen' : 'Alles gesichert ✓'; b.disabled = false; b.textContent = 'Fertig'; b.onclick = zu; b.focus();
   e.addEventListener('keydown', ev => { if (ev.key === 'Escape') zu(); });
-  /* Vom Knopf im Banner aus schließt sich das Fenster nach „Gesichert“ von selbst, aber nur, wenn nichts übersprungen wurde und niemand gerade darin liest */
-  if (von && !fehler && mitServer) Promise.resolve(danach).then(gut => { if (gut && !e.matches(':hover')) zu(); });
+  /* Alles in Ordnung: kurz stehen lassen, dann fliegt das Fenster von selbst in den Knopf. Bei Fehlern bleibt es offen, damit nichts untergeht. */
+  if (!fehler) { b.textContent = 'Geprüft ✓'; await Promise.resolve(danach).catch(() => {}); await pause(1400); if (e.isConnected) await einfliegen(e, von); }
 }
 
 /* Server-Einstellungen (Adresse + Zugangsschlüssel) als Karte für „Sicherung“ */

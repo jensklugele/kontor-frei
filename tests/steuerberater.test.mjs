@@ -40,3 +40,20 @@ test('CSV und Vermerke', () => {
   assert.equal(vermerk(L[2]), 'storniert durch ST-2026-1');
   assert.equal(csv([['a;b', 'x"y']]), '\uFEFF"a;b";"x""y"');
 });
+
+test('Storno einer Jahresrechnung folgt den Zwölfteln des Originals', () => {
+  const J = { nr: '2027-1', jahr: 2027, datum: '2027-01-02', von: '2027-01-01', bis: '2027-12-31', art: 'jahresrechnung', abschlag: true, status: 'storniert', storniertDurch: 'ST-2027-1', ustSatz: 19, positionen: [{ text: 'P', menge: 12, ep: 510.01 }] };
+  const S = (datum, abschlag = false) => ({ ...J, nr: 'ST-2027-1', datum, art: 'storno', abschlag, status: 'offen', storniertDurch: undefined, bezug: { nr: '2027-1' } });
+  const N = { ...J, nr: '2027-2', status: 'versendet', storniertDurch: undefined };
+  const summe = (L, m) => Math.round(daten(L, m + '-01', m + '-31', calc).sR.b * 100);
+  const voll = Math.round(calc(J).brutto * 100), teil = Math.round(calc(J).brutto / 12 * 100);
+  for (const a of [false, true]) for (const d of ['2027-01-02', '2026-12-26']) for (let m = 1; m <= 12; m++) {
+    const w = '2027-' + String(m).padStart(2, '0'); assert.equal(summe([J, S(d, a)], w), 0, w + ' Paar hebt sich auf'); assert.equal(summe([J, S(d, a), N], w), summe([N], w));
+  }
+  // Storno mitten im Jahr: frühere Monate bleiben stehen, der Stornomonat nimmt sie zusammen zurück
+  assert.equal(summe([J, S('2027-04-15')], '2027-02'), teil); assert.equal(summe([J, S('2027-04-15')], '2027-04'), -3 * teil); assert.equal(summe([J, S('2027-04-15')], '2027-05'), 0);
+  // Storno erst im Folgejahr: alles im Stornomonat
+  assert.equal(summe([J, S('2028-02-01')], '2028-02'), -voll);
+  const R = daten([J, S('2027-04-15')], '2027-01-01', '2027-12-31', calc).R; assert.equal(Math.round(R.reduce((s, p) => s + p.b, 0) * 100), 0); assert.equal(Math.round(R.reduce((s, p) => s + p.u, 0) * 100), 0);
+  assert.ok(R.some(p => p.anteil === 'Storno Teilleistung 01/2027 bis 04/2027 (1–4/12)'));
+});

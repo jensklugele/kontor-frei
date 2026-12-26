@@ -125,7 +125,7 @@ async function formular(el, d) {
       </div>
     </form>
     ${neu ? '' : `<h2 class="unter">Rechnungen (${rechnungen.length})</h2>
-    <div class="karte tabellenrahmen"><table class="liste"><tbody>${rechnungen.map(r => `<tr class="klickbar" data-nr="${esc(r.nr)}" title="Rechnung öffnen"><td>${esc(r.nr)}</td><td>${esc(r.doc.objekt || '')}</td><td class="zahl">${EUR.format(bruttoVon(r.doc))}</td><td><span class="pille ${r.status === 'bezahlt' ? 'bezahlt' : 'offen'}">${esc(STL[r.status] || r.status)}</span></td></tr>`).join('') || '<tr><td class="blass">Noch keine</td></tr>'}</tbody></table></div>`}`;
+    <div class="karte tabellenrahmen"><table class="liste"><thead><tr><th scope="col">Nr.</th><th scope="col">Objekt</th><th scope="col" class="zahl sp-netto"><span class="preismarke netto">Netto</span></th><th scope="col" class="zahl sp-brutto"><span class="preismarke brutto">Brutto</span></th><th scope="col">Status</th></tr></thead><tbody>${rechnungen.map(r => `<tr class="klickbar" data-nr="${esc(r.nr)}" title="Rechnung öffnen"><td>${esc(r.nr)}</td><td>${esc(r.doc.objekt || '')}</td><td class="zahl b-netto">${EUR.format(window.HMS ? window.HMS.calc(r.doc).netto : 0)}</td><td class="zahl b-brutto">${EUR.format(bruttoVon(r.doc))}</td><td><span class="pille ${r.status === 'bezahlt' ? 'bezahlt' : 'offen'}">${esc(STL[r.status] || r.status)}</span></td></tr>`).join('') || '<tr><td colspan="5" class="blass">Noch keine</td></tr>'}</tbody></table></div>`}`;
 
   el.querySelector('#k-zur').onclick = e => { e.preventDefault(); BEARBEITEN = null; liste(el, d); };
   const kre = el.querySelector('#k-re'); if (kre) kre.onclick = () => import('../rechnungen/index.js').then(m => m.neueRechnungOeffnen(K.kdnr + ' – ' + K.name));

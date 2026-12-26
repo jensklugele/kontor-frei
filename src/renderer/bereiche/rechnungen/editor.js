@@ -2,7 +2,8 @@
 import { esc, EUR, meldung, fehlertext, db, frage } from '../../kern/oberflaeche.js';
 import { rechnungsdatei, vorschauZeichnen } from '../../kern/pdf.js';
 import { EINHEITEN, heute, nrFuer, stornoNr, zaehlerNach, entwurfsId, istEntwurfsId, naechsteFeste, ustFuer, kat, positionAusProdukt, pruefen, zeitraumOrdnen, nummerGueltig, alsEntwurf, stornoAus, kopieAlsEntwurf } from './schreiben.js';
-import { dateiname } from './kern.js';
+import { betragsTafel, dateiname } from './kern.js';
+import { sicht, beiSicht, steuerMerken } from '../../kern/sicht.js';
 import { nachrechnen } from './saetze.js';
 import { alsJahresrechnung, alsEinzelrechnung, jahrNachfuehren, jahrHinweis, eigeneTexte, monate, monatsZeile } from './jahr.js';
 import { anwenden, nachAenderung, vorschauHtml } from '../../kern/format.js';
@@ -73,7 +74,7 @@ export async function festschreiben(E, k, { rueckfrage = true } = {}) {
   /* Die echte Rechnungsnummer wird erst jetzt vergeben: die nächste freie nach der höchsten festgeschriebenen */
   let ziel = null, vor = null;
   if (E.art !== 'storno') { try { vor = await voraussichtlicheNr(E, k); ziel = vor.nr; } catch (e) { meldung('Rechnungsnummer konnte nicht ermittelt werden: ' + fehlertext(e), true); return false; } }
-  if (rueckfrage && !await frage('Rechnung festschreiben?', `Die Rechnung erhält jetzt die Nummer ${ziel || E.nr} und wird festgeschrieben. Danach ist sie unveränderbar – Korrekturen sind nur noch per Storno möglich.`, { ja: 'Festschreiben' })) return false;
+  if (rueckfrage && !await frage('Rechnung festschreiben?', `Die Rechnung erhält jetzt die Nummer ${ziel || E.nr} und wird festgeschrieben. Betrag: netto ${EUR.format(window.HMS.calc(E).netto)}, brutto ${EUR.format(window.HMS.calc(E).brutto)}. Danach ist sie unveränderbar – Korrekturen sind nur noch per Storno möglich.`, { ja: 'Festschreiben' })) return false;
   if (ziel && ziel !== (E._orig || E.nr)) {
     const belegt = vor.zeilen.find(z => z.nr === ziel && z.status === 'entwurf');
     if (belegt) { /* ein anderer Entwurf trug diese Nummer noch – er bekommt einen vorläufigen Namen */
@@ -165,8 +166,9 @@ export function editorZeigen(el, E, k, { zurueck, oeffnen }) {
     </div></div>
     <div class="karte"><h2 class="unter">Positionen</h2>
       <div class="tabellenrahmen"><table class="liste positionen"><colgroup><col class="sp-nr"><col><col class="sp-menge"><col class="sp-einheit"><col class="sp-preis"><col class="sp-preis"><col class="sp-gesamt"><col class="sp-mat"><col class="sp-weg"></colgroup>
-        <thead><tr><th scope="col">#</th><th scope="col">Beschreibung</th><th scope="col" class="zahl">Menge</th><th scope="col">Einheit</th><th scope="col" class="zahl sp-netto" title="Einzelpreis netto in Euro"><span class="preismarke netto">Netto €</span></th><th scope="col" class="zahl sp-brutto" title="Einzelpreis brutto in Euro – Eingabe rechnet den Nettopreis aus"><span class="preismarke brutto">Brutto €</span></th><th scope="col" class="zahl sp-netto"><span class="preismarke netto" title="Gesamtpreis netto">Gesamt</span></th><th scope="col" title="Material – zählt nicht zu den Arbeitskosten nach § 35a EStG">Mat.</th><th scope="col"><span class="unsichtbar">Entfernen</span></th></tr></thead>
+        <thead><tr><th scope="col">#</th><th scope="col">Beschreibung</th><th scope="col" class="zahl">Menge</th><th scope="col">Einheit</th><th scope="col" class="zahl sp-netto" title="Einzelpreis netto in Euro"><span class="preismarke netto">Netto €</span><small class="sp-hilfe">weniger</small></th><th scope="col" class="zahl sp-brutto" title="Einzelpreis brutto in Euro – Eingabe rechnet den Nettopreis aus"><span class="preismarke brutto">Brutto €</span><small class="sp-hilfe">mehr</small></th><th scope="col" class="zahl sp-netto"><span class="preismarke netto" id="e-gesamt">Gesamt</span></th><th scope="col" title="Material – zählt nicht zu den Arbeitskosten nach § 35a EStG">Mat.</th><th scope="col"><span class="unsichtbar">Entfernen</span></th></tr></thead>
         <tbody id="e-pos"></tbody></table></div>
+      <p class="sicht-satz" id="e-sicht" role="status"></p>
       <datalist id="e-einh">${EINHEITEN.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
       <div class="filterzeile">
         <label class="feld breit"><span>Produkt hinzufügen</span><select id="e-prod"><option value="">– Produkt wählen –</option>${k.produkte.map(b => `<option value="${esc(b.id)}">${esc(b.text)} (${b.ep ? EUR.format(b.ep) : 'Preis frei'} / ${esc(b.einheit)})</option>`).join('')}</select></label>
@@ -174,9 +176,10 @@ export function editorZeigen(el, E, k, { zurueck, oeffnen }) {
         <button type="button" class="knopf" id="e-leer">+ Leere Position</button>
         <button type="button" class="knopf" id="e-kom">+ Kommentar</button>
       </div>
-      <dl class="summen" id="e-summen" aria-live="polite"></dl>
+      <div id="e-tafel" aria-live="polite"></div>
+      <dl class="summen" id="e-summen"></dl>
       <label class="ankreuz"><input type="checkbox" id="e-ab" ${E.abschlag ? 'checked' : ''}> Zahlung in 12 monatlichen Abschlägen</label>
-      <p class="blass">Preise netto · Umsatzsteuer ${E.ustSatz == null ? 19 : E.ustSatz} % wird automatisch berechnet.</p>
+      <p class="blass">Umsatzsteuer ${E.ustSatz == null ? 19 : E.ustSatz} % wird automatisch berechnet.</p>
       <div class="felder">
         <label class="feld breit"><span>Zusätzlicher Hinweis auf der Rechnung (optional)</span><textarea id="e-hin" rows="2" title="Text markieren, dann oben formatieren (Strg+B/I/U)">${esc(E.hinweis || '')}</textarea><div class="fmt-vorschau" data-fv-feld="hinweis" ${Array.isArray(E.hinweisFmt) && E.hinweisFmt.length ? '' : 'hidden'}>${vorschauHtml(E.hinweis || '', E.hinweisFmt)}</div></label>
         <label class="feld breit"><span>Kleiner Hinweis (klein und grau gedruckt, optional)</span><input id="e-fn" value="${esc(E.fussnote || '')}" title="Text markieren, dann oben formatieren (Strg+B/I/U)"><div class="fmt-vorschau" data-fv-feld="fussnote" ${Array.isArray(E.fussnoteFmt) && E.fussnoteFmt.length ? '' : 'hidden'}>${vorschauHtml(E.fussnote || '', E.fussnoteFmt)}</div></label>
@@ -208,8 +211,21 @@ export function editorZeigen(el, E, k, { zurueck, oeffnen }) {
   };
   const summen = () => {
     const c = window.HMS.calc(E); const a = window.HMS.arbeitskosten(E);
-    $('#e-summen').innerHTML = `<dt>Netto</dt><dd>${EUR.format(c.netto)}</dd><dt>USt ${c.satz} %</dt><dd>${EUR.format(c.ust)}</dd><dt class="gesamt">Brutto</dt><dd class="gesamt">${EUR.format(c.brutto)}</dd>${c.abschlag != null ? `<dt>Abschlag / Monat</dt><dd>${EUR.format(c.abschlag)}</dd>` : ''}<dt>davon Arbeitskosten § 35a (brutto)</dt><dd>${EUR.format(a.brutto)}</dd>`;
+    steuerMerken($('#e-tafel'), c); $('#e-tafel').innerHTML = betragsTafel(c, v => EUR.format(v), { monat: true });
+    $('#e-summen').innerHTML = `<dt>davon Arbeitskosten § 35a (brutto)</dt><dd>${EUR.format(a.brutto)}</dd>`;
   };
+  /* Eingeben geht nur in der aktiven Ansicht (Knöpfe Netto/Brutto oben): das andere Preisfeld rechnet mit und ist gesperrt */
+  const gesamt = P => EUR.format(r2((Number(P.ep) || 0) * (Number(P.menge) || 0) * (sicht() === 'brutto' ? 1 + satz() / 100 : 1)));
+  const sperren = () => {
+    const brutto = sicht() === 'brutto'; const name = brutto ? 'Brutto' : 'Netto';
+    el.querySelector('#e-sicht').innerHTML = `Du gibst gerade <b class="${brutto ? 'brutto' : 'netto'}">${name}</b> ein. ${brutto ? 'Netto' : 'Brutto'} rechnet mit und ist gesperrt. Umschalten oben mit den Knöpfen Netto und Brutto.`;
+    el.querySelector('#e-gesamt').textContent = 'Gesamt'; el.querySelector('#e-gesamt').title = 'Gesamtpreis ' + name.toLowerCase(); el.querySelector('#e-gesamt').className = 'preismarke ' + (brutto ? 'brutto' : 'netto');
+    $('#e-pos').querySelectorAll('tr[data-i]').forEach(tr => { const P = E.positionen[+tr.dataset.i]; if (!P || P.typ === 'kommentar') return;
+      for (const [w, an] of [['[data-k=ep]', !brutto], ['[data-epb]', brutto]]) { const f = tr.querySelector(w); if (!f) continue; f.readOnly = !an || !!P.prozent; f.tabIndex = f.readOnly ? -1 : 0;
+        f.title = P.prozent ? 'Wird aus den Positionen berechnet (Prozent-Zuschlag/Rabatt)' : an ? 'Hier eingeben' : `Gesperrt, rechnet mit. Zum Eingeben oben auf ${brutto ? 'Netto' : 'Brutto'} umschalten.`; }
+      const g = tr.querySelector('[data-gp]'); if (g) { g.textContent = gesamt(P); g.className = 'zahl ' + (brutto ? 'sp-brutto' : 'sp-netto'); } });
+  };
+  beiSicht(el.querySelector('#e-pos'), () => sperren());
   const zeilen = () => {
     let n = 0; nachrechnen(E, window.HMS.istMaterial);
     $('#e-pos').innerHTML = E.positionen.map((p, i) => p.typ === 'kommentar'
@@ -224,7 +240,7 @@ export function editorZeigen(el, E, k, { zurueck, oeffnen }) {
           <td><button type="button" class="knopf klein" data-weg aria-label="Position ${n} entfernen">✕</button></td></tr>`).join('')
       || '<tr><td colspan="9" class="blass">Noch keine Positionen – Produkt wählen oder leere Position hinzufügen.</td></tr>';
     $('#e-pos').querySelectorAll('tr[data-i]').forEach(tr => { if (E.positionen[+tr.dataset.i].prozent) tr.querySelectorAll('[data-k=ep],[data-epb],[data-k=menge]').forEach(x => { x.readOnly = true; x.title = 'Wird aus den Positionen berechnet (Prozent-Zuschlag/Rabatt)'; }); });
-    summen();
+    sperren(); summen();
   };
   /* Rechnungsart: zwei Knöpfe. Jahresrechnung setzt Zeitraum, Texte, Monatsmengen und Abschläge in einem Zug (jahr.js) */
   const artZeigen = () => {
@@ -301,9 +317,9 @@ export function editorZeigen(el, E, k, { zurueck, oeffnen }) {
     else if (f.dataset.k === 'menge' || f.dataset.k === 'ep') { P[f.dataset.k] = zahl(f.value); if (f.dataset.k === 'ep') tr.querySelector('[data-epb]').value = komma(r2(P.ep * (1 + satz() / 100))); }
     else if (f.dataset.k === 'einheit') P.einheit = f.value;
     else if (f.hasAttribute('data-epb')) { P.ep = r2(zahl(f.value) / (1 + satz() / 100)); tr.querySelector('[data-k=ep]').value = komma(P.ep); }
-    const gp = tr.querySelector('[data-gp]'); if (gp) gp.textContent = EUR.format(r2((Number(P.ep) || 0) * (Number(P.menge) || 0)));
+    const gp = tr.querySelector('[data-gp]'); if (gp) gp.textContent = gesamt(P);
     nachrechnen(E, window.HMS.istMaterial).forEach(i => { const z = $('#e-pos').querySelector(`tr[data-i="${i}"]`); if (!z) return; const Q = E.positionen[i];
-      z.querySelector('[data-k=ep]').value = komma(Q.ep); z.querySelector('[data-epb]').value = komma(r2(Q.ep * (1 + satz() / 100))); z.querySelector('[data-gp]').textContent = EUR.format(Q.ep); });
+      z.querySelector('[data-k=ep]').value = komma(Q.ep); z.querySelector('[data-epb]').value = komma(r2(Q.ep * (1 + satz() / 100))); z.querySelector('[data-gp]').textContent = gesamt(Q); });
     summen();
   });
   $('#e-pos').addEventListener('change', ev => { if (ev.target.hasAttribute('data-mat')) { const P = E.positionen[+ev.target.closest('tr').dataset.i]; P.material = ev.target.checked; zeilen(); } });

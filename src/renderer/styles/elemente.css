@@ -265,3 +265,34 @@ label.knopf.aus { opacity: .5; pointer-events: none; }
 .art-wahl button.an { border-color: var(--lila); background: var(--lila-hauch); box-shadow: inset 0 0 0 1px var(--lila); }
 .art-wahl button:focus-visible { outline: 2px solid var(--lila); outline-offset: 2px; }
 .art-hinweis { margin: .8rem 0 0; } .art-hinweis.warnung { font-weight: 600; }
+
+/* Netto und Brutto auf einen Blick: der größere Betrag ist auch größer gesetzt */
+.betragstafel { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: .7rem 1rem; margin: .9rem 0 .6rem; font-variant-numeric: tabular-nums; }
+.bt-kachel { display: grid; gap: .1rem; padding: .6rem 1rem; border-radius: 12px; min-width: 12rem; }
+.bt-kachel.netto { background: var(--netto-hauch); box-shadow: inset 0 0 0 1px var(--netto-rand); } .bt-kachel.netto :is(.bt-name, b) { color: var(--netto); }
+.bt-kachel.brutto { background: var(--brutto-hauch); box-shadow: inset 0 0 0 2px var(--brutto-rand); } .bt-kachel.brutto :is(.bt-name, b) { color: var(--brutto); }
+.bt-name { font-weight: 700; font-size: .85rem; } .bt-kachel small { color: var(--text-leise); font-size: .78rem; } .bt-kachel .bt-monat { color: var(--text); font-weight: 600; }
+.bt-kachel.netto b { font-size: 1.05rem; } .bt-kachel.brutto b { font-size: 1.5rem; }
+.bt-plus { color: var(--text-leise); text-align: center; font-size: .9rem; } .bt-plus small { display: block; font-size: .74rem; }
+.sp-hilfe { display: block; font-weight: 400; font-size: .7rem; color: var(--text-leise); }
+td.b-netto { color: var(--netto); } td.b-brutto { color: var(--brutto); font-weight: 700; }
+
+/* Umschalter Netto/Brutto in der Kopfzeile: kleiner Knopf = kleinerer Betrag, großer Knopf = größerer Betrag; der aktive leuchtet */
+.kopf-knoepfe { align-items: center; }
+.sicht-schalter { position: relative; display: flex; align-items: center; gap: .35rem; margin-right: .3rem; }
+.sicht-knopf { border-radius: 9px; font: inherit; font-weight: 700; cursor: pointer; line-height: 1; opacity: .62; transition: opacity .18s ease, box-shadow .18s ease; }
+.sicht-knopf.netto { height: 25px; padding: 0 .6rem; font-size: .76rem; color: var(--netto); background: var(--netto-hauch); border: 1px solid var(--netto-rand); }
+.sicht-knopf.brutto { height: 34px; padding: 0 1rem; font-size: 1.02rem; color: var(--brutto); background: var(--brutto-hauch); border: 1px solid var(--brutto-rand); }
+.sicht-knopf:hover { opacity: 1; } .sicht-knopf:focus-visible { outline: 2px solid var(--lila); outline-offset: 2px; }
+.sicht-knopf.netto[aria-pressed="true"] { opacity: 1; color: #04130b; background: linear-gradient(180deg, #6ff0b0, #2fc47e); border-color: #b9ffdc; box-shadow: 0 0 0 2px rgba(95,227,161,.35), 0 0 18px rgba(95,227,161,.65); }
+.sicht-knopf.brutto[aria-pressed="true"] { opacity: 1; color: #1d1600; background: linear-gradient(180deg, #ffe681, #f3bf1d); border-color: #fff0b0; box-shadow: 0 0 0 2px rgba(255,216,77,.35), 0 0 18px rgba(255,216,77,.6); }
+.sicht-witz { position: absolute; top: 42px; right: 0; z-index: 50; width: 250px; padding: .7rem .9rem; border-radius: 12px; font-size: .86rem; line-height: 1.4; color: #1d1600; background: #ffe681; border: 1px solid #f3bf1d; box-shadow: 0 18px 40px -16px rgba(0,0,0,.6); }
+.sicht-witz[hidden] { display: none; }
+/* „Alles in Netto“ bzw. „alles in Brutto“: in den Listen steht nur die aktive Spalte */
+html.sicht-netto table.liste:not(.positionen) :is(td.b-brutto, th.sp-brutto), html.sicht-brutto table.liste:not(.positionen) :is(td.b-netto, th.sp-netto) { display: none; }
+html.sicht-netto td.b-netto { font-weight: 700; }
+html.sicht-netto .bt-kachel.brutto, html.sicht-brutto .bt-kachel.netto { opacity: .7; }
+html.sicht-netto .bt-kachel.netto { box-shadow: inset 0 0 0 2px var(--netto), 0 0 18px -4px var(--netto); } html.sicht-brutto .bt-kachel.brutto { box-shadow: inset 0 0 0 2px var(--brutto), 0 0 18px -4px var(--brutto); }
+:is(.preis-netto, .preis-brutto):read-only { opacity: .6; border-style: dashed; cursor: not-allowed; background: transparent; }
+.sicht-satz { margin: .5rem 0 0; font-size: .88rem; color: var(--text-leise); } .sicht-satz b.netto { color: var(--netto); } .sicht-satz b.brutto { color: var(--brutto); }
+@media (max-width: 1100px) { .fensterleiste .brotkrumen { flex-basis: 120px; } .sicht-schalter { margin-right: 0; } }

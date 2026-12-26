@@ -119,7 +119,7 @@ export default {
         if (ort) $('#d-st').textContent = f.zeilen + ' Buchungszeilen exportiert' + (probe ? ' (Probe, inkl. Entwürfe – nicht buchen!)' : '') + ': ' + ort;
       } catch (e) { meldung(fehlertext(e), true); }
     };
-    $('#s-alles').onclick = () => import('./allessichern.js').then(m => m.allesSichern());
+    $('#s-alles').onclick = () => import('./allessichern.js').then(m => m.allesSichern({ von: $('#s-alles') }));
     import('./allessichern.js').then(m => m.serverKarte($('#s-server'), meldung)).catch(() => {});
     $('#s-stb').onclick = () => import('../steuerberater/index.js').then(m => m.stbDialog()); $('#d-dl').onclick = () => dl(false); $('#d-probe').onclick = () => dl(true);
   }
