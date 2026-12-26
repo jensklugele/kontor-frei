@@ -1,7 +1,7 @@
 {
   "name": "kontor",
   "productName": "Kontor",
-  "version": "3.2.40",
+  "version": "3.2.41",
   "private": true,
   "description": "Kontor – Rechnungsprogramm für Handwerk und Dienstleister (GoBD, E-Rechnung). JK Soft · Jens Kutzscher, Leipzig.",
   "author": {
@@ -69,9 +69,14 @@
   },
   "devDependencies": {
     "@electric-sql/pglite-socket": "^0.3.4",
+    "@mapbox/vector-tile": "3.0.0",
     "electron": "^45.7.0",
     "electron-builder": "^26.18.0",
-    "vite": "^8.4.4"
+    "geojson-vt": "5.0.4",
+    "maplibre-gl": "6.23.1",
+    "pbf": "5.2.1",
+    "vite": "^8.4.4",
+    "vt-pbf": "3.1.3"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",

@@ -41,6 +41,7 @@ This repository is the **free edition**: the complete source code, but without m
 | **Works offline** | Local copy of your data, write drafts without a connection, sync when you are back online. Invoice numbers are only assigned online, never twice. |
 | **Everything at a glance** | Expected payments, reminders with the legal background explained, bank statement matching, reports, time tracking. |
 | **Net or gross, never mixed up** | One switch at the top: net is green, gross is yellow. The other field is calculated for you and locked. And in gross view Kontor tells you how much the tax office takes. |
+| **Customer accounts with a 3D map** | One account per building: client, property manager, contract, income, invoices and open points. The map ships with the program and needs no internet. Leipzig and Taucha are included. |
 | **File archive** | Ready-made packages per month and year, documents in number order, cancellation and replacement invoice as a traceable chain. |
 | **For the tax adviser** | Monthly and yearly packages, DATEV export, year-end closing with a lock on the cut-off date. |
 | **Jensi helps** | The purple orb at the bottom right explains every step and gives guided tours (F1). |

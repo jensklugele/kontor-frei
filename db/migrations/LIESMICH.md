@@ -12,6 +12,7 @@ Eingespielte Migrationen stehen in der Tabelle `rechnung.schema_migrationen` (mi
 | 0006 | sicherung_vollstaendig | neu in 3.0: Sicherung enthält auch Jahresabschlüsse, Kontoauszüge, Arbeitszeiten (Wiederherstellung ebenso) | ja | ja |
 | 0005 | zahlungsstatus | neu in 3.0: Zahlung abhaken/zurücknehmen mit Protokoll (Übersicht „Erwartete Zahlungseingänge“) | ja | ja |
 | 0010 | leistungszeitraum_sprache | neu in 3.2.28: Entwürfe von unterwegs bekommen nie mehr einen vertauschten Leistungszeitraum | nein | ja |
+| 0011 | kundenkonto | neu in 3.2.41: Objektakten und Vertragsdateien (Kundenkonto), Sicherung und Wiederherstellung nehmen sie mit | ja | ja |
 | 0007 | spickzettel | neu in 3.2: Spickzettel (Notizen per Diktat, beim Festschreiben abgehakt) | ja | ja |
 
 Kopfzeilen:

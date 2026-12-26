@@ -14,3 +14,10 @@ Das Programm wird kostenlos und ohne Gewähr zur Verfügung gestellt.
 Es ersetzt keine steuerliche oder rechtliche Beratung.
 
 Herausgeber: JK Soft · Softwareentwicklung Jens Kutzscher, Leipzig.
+
+Bestandteile anderer:
+Kartendaten im Bereich „Kundenkonto“: © OpenStreetMap-Mitwirkende, Open Database License (ODbL) 1.0,
+https://www.openstreetmap.org/copyright – Auszug für Leipzig und Taucha, vereinfacht mit tools/karte-bauen.mjs.
+Fehlende Gebäudehöhen sind geschätzt.
+Kartendarstellung: MapLibre GL JS, Copyright MapLibre contributors und Mapbox, BSD-3-Clause.
+Kacheln lesen: @mapbox/vector-tile (BSD-3-Clause), pbf (BSD-3-Clause).

@@ -1,0 +1,100 @@
+/* Kundenkonto: ruhige Flächen, Lila nur dort, wo es um die eigenen Objekte geht. Farben aus farben.css. */
+.kk { container-type: inline-size; }
+.kk-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem 1rem; margin-bottom: 1rem; }
+.kk-kopf h1 { margin: 0; }
+.kk-abstand { flex: 1; }
+.kk-reiter { display: flex; gap: 3px; padding: 3px; border-radius: 12px; background: var(--segment-grund); }
+.kk-reiter button { padding: .4rem .95rem; border: 0; border-radius: 9px; background: none; color: var(--text); font: inherit; font-size: .9rem; cursor: pointer; }
+.kk-reiter [aria-selected="true"] { background: linear-gradient(180deg, #8b5cf6, #6d28d9); color: #fff; font-weight: 600; }
+.kk-jahr { margin-left: auto; color: var(--text-leise); font-size: .88rem; }
+.kk-jahr select { width: auto; margin-left: .35rem; }
+.kk-info { margin: 0 0 1rem; padding: .7rem 1rem; border-radius: 12px; border: 1px solid var(--linie); background: var(--lila-hauch); color: var(--text); font-size: .92rem; }
+.kk-zahlen { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .8rem; margin-bottom: 1rem; }
+.kk-zahlen > * { display: flex; flex-direction: column; gap: .2rem; min-width: 0; padding: .85rem 1rem; text-align: left; font: inherit; color: var(--text); background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--radius); box-shadow: var(--schatten); }
+.kk-zahlen > button { cursor: pointer; } .kk-zahlen > button:hover { border-color: var(--lila); }
+.kk-zahlen small, .kk-zahlen i { color: var(--text-leise); font-size: .8rem; font-style: normal; }
+.kk-zahlen b { font-size: 1.35rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.kk-std input { width: 100%; max-width: 8rem; height: 32px; font-size: 1.05rem; }
+/* Karte */
+.kk-gross { position: relative; height: clamp(320px, 56vh, 620px); border-radius: var(--radius); overflow: hidden; border: 1px solid var(--linie); background: var(--flaeche); box-shadow: var(--schatten); }
+.kk-klein { position: relative; height: 290px; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--linie); background: var(--flaeche); box-shadow: var(--schatten); }
+.kk-gross > .blass, .kk-klein > .blass, .kk-ohnelage { margin: 0; height: 100%; display: grid; place-items: center; color: var(--text-leise); }
+.kk-klein:has(.kk-ohnelage) { height: 90px; }
+.kk-lage { margin: .5rem 0 1rem; }
+.kk-lage:empty { margin: 1rem 0 0; }
+.kk-karte .kk-kfeld { position: absolute; inset: 0; font: inherit; }
+.kk-kfeld canvas { outline: none; }
+.kk-kflach { width: 100%; height: 100%; display: block; }
+.kk-kpunkt { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; fill: #8b5cf6; stroke: #fff; stroke-width: 1.6; cursor: pointer; }
+.kk-kpunkt.an { width: 26px; height: 26px; margin: -13px 0 0 -13px; fill: #6d28d9; }
+.kk-kquelle { position: absolute; left: 0; bottom: 0; z-index: 3; margin: 0; padding: .15rem .55rem; font-size: .7rem; border-top-right-radius: 8px; color: #3b3748; background: rgba(255,255,255,.78); }
+.kk-karte.dunkel .kk-kquelle { color: #cfc6e2; background: rgba(13,9,22,.72); }
+.kk-kknoepfe { position: absolute; left: 12px; top: 12px; z-index: 3; display: flex; gap: 6px; }
+.kk-kknoepfe button { height: 32px; padding: 0 .85rem; border-radius: 10px; border: 1px solid rgba(80,60,120,.18); background: rgba(255,255,255,.9); color: #2b2438; font: inherit; font-size: .82rem; font-weight: 600; cursor: pointer; box-shadow: 0 4px 14px -6px rgba(20,10,40,.4); }
+.kk-karte.dunkel .kk-kknoepfe button { background: rgba(28,20,44,.9); border-color: rgba(190,165,255,.28); color: #ece6f8; }
+.kk-kknoepfe button:hover { border-color: #8b5cf6; }
+.kk-karte .maplibregl-ctrl-group { border-radius: 10px; overflow: hidden; }
+.kk-karte.dunkel .maplibregl-ctrl-group { background: rgba(28,20,44,.92); box-shadow: 0 0 0 1px rgba(190,165,255,.28); }
+.kk-karte.dunkel .maplibregl-ctrl-group button + button { border-top-color: rgba(190,165,255,.2); }
+.kk-karte.dunkel .maplibregl-ctrl-icon { filter: invert(1) hue-rotate(180deg); }
+.kk-pin { display: flex; flex-direction: column-reverse; align-items: center; gap: 4px; padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+.kk-pin i { width: 15px; height: 15px; border-radius: 50% 50% 50% 4px; transform: rotate(-45deg); background: linear-gradient(135deg, #a78bfa, #6d28d9); border: 2px solid #fff; box-shadow: 0 3px 8px -2px rgba(30,10,70,.65); transition: width .2s ease, height .2s ease; }
+.kk-pin span { display: none; padding: .18rem .55rem; border-radius: 8px; background: #1a1329; color: #f3eeff; font-size: .76rem; font-weight: 600; white-space: nowrap; box-shadow: 0 6px 18px -8px rgba(0,0,0,.7); }
+.kk-pin:is(:hover, :focus-visible, .an) { z-index: 5; }
+.kk-pin:is(:hover, :focus-visible, .an) span, .kk-karte.nah .kk-pin span { display: block; }
+.kk-pin:is(:hover, :focus-visible, .an) i { width: 20px; height: 20px; }
+.kk-pin:focus-visible { outline: none; } .kk-pin:focus-visible i { box-shadow: 0 0 0 3px #c4b5fd; }
+.kk-unterkarte { margin: .5rem .2rem 1rem; font-size: .88rem; color: var(--text-leise); }
+.kk-unterkarte a { color: var(--lila-tief); margin-left: .5rem; }
+.kk-setzhinweis { position: absolute; left: 10px; top: 10px; z-index: 4; display: flex; align-items: center; gap: .7rem; margin: 0; padding: .4rem .5rem .4rem .9rem; border-radius: 12px; background: #1a1329; color: #f3eeff; font-size: .88rem; }
+.kk-ktafel { position: absolute; right: 12px; bottom: 12px; z-index: 4; display: grid; gap: .3rem; justify-items: start; width: min(290px, calc(100% - 24px)); padding: .9rem 1rem; border-radius: 14px; background: var(--flaeche); color: var(--text); border: 1px solid var(--linie); box-shadow: var(--schatten-hoch); }
+.kk-ktafel small { color: var(--text-leise); } .kk-ktafel div { display: flex; gap: .5rem; margin-top: .4rem; }
+/* Liste */
+.kk-zeile { display: grid; grid-template-columns: 2.2rem minmax(0, 1fr) auto 110px 9.5rem; align-items: center; gap: .9rem; width: 100%; padding: .6rem .5rem; border: 0; border-top: 1px solid var(--linie); background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.kk-zeile:hover, .kk-zeile:focus-visible { background: var(--zeile-hover); outline: none; }
+.kk-rang { text-align: right; color: var(--text-leise); font-variant-numeric: tabular-nums; }
+.kk-wer b, .kk-wer small, .kk-geld b, .kk-geld small { display: block; }
+.kk-wer b { font-weight: 600; }
+.kk-wer small { color: var(--text-leise); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kk-geld { text-align: right; font-variant-numeric: tabular-nums; } .kk-geld small { color: var(--text-leise); font-size: .76rem; }
+.kk-marken { display: flex; gap: .4rem; flex-wrap: wrap; justify-content: flex-end; }
+.kk-stufe, .kk-achtung { padding: .16rem .6rem; border-radius: 999px; font-size: .76rem; font-weight: 600; white-space: nowrap; border: 1px solid var(--linie); color: var(--text-leise); }
+.kk-stufe.stark { color: #17693a; background: #e0f3e6; border-color: transparent; } .kk-stufe.solide { color: var(--lila-tief); background: var(--lila-hauch); border-color: transparent; } .kk-stufe.schwach { color: #8a5200; background: #fdf0d9; border-color: transparent; }
+.kk-achtung { color: var(--rot); border-color: currentColor; }
+.kk-balken meter { display: block; width: 100%; height: 6px; -webkit-appearance: none; appearance: none; background: none; border: 0; }
+.kk-balken meter::-webkit-meter-bar { height: 6px; border: 0; border-radius: 3px; background: var(--segment-grund); }
+.kk-balken meter::-webkit-meter-optimum-value { border-radius: 3px; background: linear-gradient(90deg, #8b5cf6, #6d28d9); }
+/* Konto */
+.kk-spalten { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.kk-spalten .werte dd { min-width: 0; overflow-wrap: anywhere; }
+.kk-werte { grid-template-columns: minmax(8rem, 13rem) 1fr; }
+.kk-leist tfoot td { font-weight: 600; border-bottom: 0; }
+.kk-punkte ul { margin: 0; padding-left: 1.1rem; } .kk-punkte li { margin: .35rem 0; }
+.kk-regeln { list-style: none; margin: 0 0 .8rem; padding: 0; }
+.kk-regeln li { display: grid; grid-template-columns: 1.1rem 12rem 1fr; gap: .5rem; padding: .4rem 0; border-bottom: 1px solid var(--linie); }
+.kk-regeln li::before { content: '–'; color: var(--text-leise); font-weight: 700; } .kk-regeln li.kk-gut::before { content: '✓'; color: #2e9e5b; } .kk-regeln li.kk-schwach::before { content: '!'; color: #d08a1d; }
+.kk-regeln span { color: var(--text-leise); }
+.kk-link { padding: 0; border: 0; background: none; color: var(--lila-tief); font: inherit; text-align: left; cursor: pointer; } .kk-link:hover { text-decoration: underline; }
+.kk-dateien { list-style: none; margin: 0; padding: 0; }
+.kk-dateien button, .kk-dateien .fehlt, .kk-re button { display: grid; width: 100%; padding: .5rem .3rem; border: 0; border-bottom: 1px solid var(--linie); background: none; color: var(--text); font: inherit; text-align: left; }
+.kk-dateien button, .kk-re button { cursor: pointer; } .kk-dateien button:hover, .kk-re button:hover { background: var(--zeile-hover); }
+.kk-dateien b, .kk-re b { font-weight: 600; font-size: .92rem; overflow-wrap: anywhere; } .kk-dateien small, .kk-re small { color: var(--text-leise); } .kk-dateien .fehlt b { font-weight: 500; }
+.kk-re { max-height: 22rem; overflow-y: auto; } .kk-re button { grid-template-columns: 1fr auto; } .kk-re span { grid-row: 1 / span 2; grid-column: 2; align-self: center; font-variant-numeric: tabular-nums; }
+.kk-vw { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 1rem; } .kk-vw .karte { margin: 0; } .kk-vw dd { overflow-wrap: anywhere; min-width: 0; }
+.kk-vwgeld { margin: 0; }
+.kk-chips { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .9rem; }
+.kk-chips button { padding: .28rem .7rem; border-radius: 999px; border: 1px solid var(--linie); background: var(--lila-hauch); color: var(--text); font: inherit; font-size: .84rem; cursor: pointer; } .kk-chips button:hover { border-color: var(--lila); }
+/* Dateien und Formular */
+.kk-tafel { min-width: 760px; }
+#kk-fund:not(:empty) { margin-top: 1rem; }
+.kk-fund { max-height: 46vh; overflow-y: auto; border: 1px solid var(--linie); border-radius: 12px; }
+.kk-fund label { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .8rem; align-items: center; padding: .45rem .8rem; border-bottom: 1px solid var(--linie); }
+.kk-fund b, .kk-fund small { display: block; } .kk-fund b { font-weight: 500; overflow-wrap: anywhere; } .kk-fund :is(small, i) { color: var(--text-leise); font-size: .82rem; font-style: normal; } .kk-fund .ausgewertet i { color: var(--lila-tief); }
+.dialog.kk-datei { width: min(100%, 980px); } .kk-dkopf { display: flex; align-items: center; gap: .6rem; position: sticky; top: calc(-1 * clamp(1.2rem, 3vw, 2.2rem)); z-index: 2; padding: .6rem 0; background: var(--flaeche); } .kk-dkopf h2 { flex: 1; margin: 0; font-size: 1.1rem; overflow-wrap: anywhere; }
+.kk-word { width: 100%; white-space: pre-wrap; padding: 1.2rem; border-radius: 8px; background: var(--flaeche); }
+.dialog.kk-form { width: min(100%, 860px); } .kk-form h3 { margin: 1.1rem 0 .6rem; font-size: .95rem; }
+@media (prefers-color-scheme: dark) { .kk-stufe.stark { color: #8be0ac; background: #17351f; } .kk-stufe.schwach { color: #ffcf85; background: #3a2a12; } }
+html.horizont .kk-stufe.stark { color: #8be0ac; background: #17351f; } html.horizont .kk-stufe.schwach { color: #ffcf85; background: #3a2a12; }
+@container (max-width: 900px) { .kk-spalten { grid-template-columns: minmax(0, 1fr); } .kk-spalten > :last-child { order: -1; } .kk-zeile { grid-template-columns: 1.8rem minmax(0, 1fr) auto 8.5rem; } .kk-balken { display: none; } }
+@container (max-width: 620px) { .kk-zeile { grid-template-columns: 1.6rem minmax(0, 1fr) 8rem; } .kk-marken { grid-column: 2 / -1; justify-content: flex-start; } .kk-regeln li { grid-template-columns: 1.1rem 1fr; } .kk-regeln span { grid-column: 2; } }
+@media (prefers-reduced-motion: reduce) { .kk-pin i { transition: none; } }

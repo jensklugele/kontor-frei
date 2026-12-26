@@ -1,4 +1,4 @@
-// Kopfzeile oben (statt Browser-/Windows-Leiste): Brotkrumen links, Schnellsuche in der Mitte, Neue Rechnung rechts (Sichern sitzt im Banner neben dem Schloss und im Bereich Sicherung).
+// Kopfzeile oben (statt Browser-/Windows-Leiste): Brotkrumen links, Schnellsuche in der Mitte, Neue Rechnung und Kundenkonto rechts (Sichern sitzt im Banner neben dem Schloss und im Bereich Sicherung).
 // Schnellsuche (Strg+K): Rechnungen (Nr., Objekt, Empfänger, Betreff) und Kunden (Name, Kd-Nr., Objekte, Verwaltung).
 import { esc } from './oberflaeche.js';
 import { schalterHtml, schalterAnbringen } from './sicht.js';
@@ -25,7 +25,7 @@ export function suchtreffer(q, rechnungen, kunden, n = 8) {
 export function kopfzeileAnbringen() {
   const leiste = document.getElementById('fensterleiste'); if (!leiste || leiste.querySelector('.kopf-suche')) return;
   leiste.insertAdjacentHTML('beforeend', `<div class="kopf-suche" role="search"><svg class="kopf-lupe" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4 21 21"/></svg><input id="kopf-q" type="search" placeholder="Suchen: Kundennummer, Kunde, Rechnung, Objekt …" title="Suchen (Strg+K)" aria-label="Schnellsuche: Kundennummer, Kunde, Rechnung oder Objekt" aria-controls="kopf-treffer" autocomplete="off" spellcheck="false"><div class="kopf-treffer" id="kopf-treffer" role="listbox" hidden></div></div>
-    <div class="kopf-knoepfe">${schalterHtml}<button type="button" class="kopf-knopf haupt" id="kopf-neu" title="Neue Rechnung (Strg+N)">+ Neue Rechnung</button></div>`);
+    <div class="kopf-knoepfe">${schalterHtml}<button type="button" class="kopf-knopf haupt" id="kopf-neu" title="Neue Rechnung (Strg+N)">+ Neue Rechnung</button><button type="button" class="kopf-knopf kopf-konto" id="kopf-konto" title="Objekte, Verträge, Einnahmen und Karte"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 21V8l7-4v17M11 21h9V11l-9-3M7 11h1M7 15h1M14.5 14h2M14.5 17.5h2"/></svg><span>Kundenkonto</span></button></div>`);
   schalterAnbringen(leiste);
   const q = leiste.querySelector('#kopf-q'), box = leiste.querySelector('#kopf-treffer');
   let abruf = null, zeit = 0, wahl = -1, T = [], lauf = 0, bereit = null;
@@ -68,6 +68,7 @@ export function kopfzeileAnbringen() {
   };
   q.onblur = () => setTimeout(zu, 150); q.onfocus = () => { abruf = null; if (q.value.trim()) q.oninput(); };
   leiste.querySelector('#kopf-neu').onclick = () => import('../bereiche/rechnungen/index.js').then(m => m.neueRechnungOeffnen());
+  leiste.querySelector('#kopf-konto').onclick = () => import('../bereiche/kundenkonto/index.js').then(m => m.kontoOeffnen(''));
   document.addEventListener('keydown', ev => {
     if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && ev.key.toLowerCase() === 'k') { ev.preventDefault(); q.focus(); q.select(); }
     else if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && !ev.shiftKey && ev.key.toLowerCase() === 'n' && !ev.target.closest('input,textarea,[contenteditable]')) { ev.preventDefault(); leiste.querySelector('#kopf-neu').click(); }

@@ -62,6 +62,24 @@ export function demoRechnungen() {
   return liste;
 }
 
+/* Kundenkonto: vier erfundene Häuser mit Jahresrechnung, Vertrag und Lage. Die Punkte auf der Karte sind frei gewählt und gehören keinem Kunden. */
+const OBJEKTE = [
+  { titel: 'Lindenallee 12', kunde: 1, lat: 51.33935, lon: 12.37190, preis: [['Hausmeisterdienst', 95], ['Treppenhausreinigung', 140], ['Gartenpflege', 60], ['Winterdienst', 25]],
+    vertrag: { unterschrift: 'beide', unterschriftText: 'beide Seiten, 12.11.' + (J - 1), winter: 'einsatz', winterText: '38,00 € je Einsatz, dazu 20,00 € Bereitschaft im Monat von November bis März', preisanpassung: 'ja', preisanpassungText: 'mit vier Wochen Ankündigung', kuendigungMonate: 3, kuendigungText: '3 Monate zum Monatsende', extras: 'extra', extrasText: 'nach Aufwand, nach Absprache' } },
+  { titel: 'Birkenweg 4', kunde: 0, lat: 51.32905, lon: 12.37040, preis: [['Hausmeisterdienst', 80], ['Mülltonnen bereitstellen', 45]],
+    vertrag: { monatNetto: 131, unterschrift: 'fehlt', unterschriftText: 'nur von uns unterschrieben', winter: 'pauschal', winterText: 'im Preis enthalten, auch Streugut', preisanpassung: 'nein', kuendigungMonate: 6, kuendigungText: '6 Monate zum Monatsende', extras: 'enthalten' }, punkte: ['Die Unterschrift des Kunden fehlt auf dem Vertrag.'] },
+  { titel: 'Gartenstraße 8', kunde: 2, lat: 51.33360, lon: 12.39560, preis: [['Gartenpflege', 90]], vertrag: null },
+  { titel: 'Rosenhof 21', kunde: 0, lat: 51.33095, lon: 12.38395, preis: [['Hausmeisterdienst', 160], ['Treppenhausreinigung', 210], ['Winterdienst', 40]],
+    vertrag: { ende: (J + 1) + '-12-31', unterschrift: 'beide', winter: 'pauschal', winterText: 'im Preis enthalten', preisanpassung: 'ja', preisanpassungText: 'einmal im Jahr', kuendigungMonate: 3, kuendigungText: '3 Monate zum Jahresende', extras: 'extra' } }
+];
+export function demoKonten() {
+  return OBJEKTE.map((o, i) => { const k = KUNDEN[o.kunde], monat = o.preis.reduce((s, p) => s + p[1], 0);
+    const r = { ...rechnung(`${J + 1}-${2001 + i}`, J + 1, 1, 2, k, o.preis.map(([text, ep]) => ({ text, menge: 12, einheit: 'Monat', ep })), 'entwurf', 'Jahresrechnung für Hausbetreuung'), art: 'jahresrechnung', abschlag: true, objekt: o.titel, von: `${J + 1}-01-01`, bis: `${J + 1}-12-31` };
+    const doc = { titel: o.titel, adresse: `${o.titel}, ${k.plz} ${k.ort}`, lat: o.lat, lon: o.lon, ansprechpartner: o.kunde ? '' : 'Max Mustermann', telefon: o.kunde ? '' : '0170 0000000', demo: true, punkte: o.punkte || [],
+      ...(o.vertrag ? { vertrag: { vorhanden: true, mit: k.name, beginn: `${J - 1}-12-01`, laufzeit: o.vertrag.ende ? 'fest bis zum Ende' : 'unbefristet', monatNetto: monat, abrechnung: 'Jahresrechnung mit monatlichen Abschlägen', ...o.vertrag } } : {}) };
+    return { rechnung: r, akte: { id: 'demo-' + (i + 1), kdnr: k.kdnr, doc } }; });
+}
+
 export async function istLeer() {
   try { const r = await db.abfrage('select (select count(*) from rechnung.rechnungen)::int r, (select count(*) from rechnung.kunden)::int k'); return r[0].r === 0 && r[0].k === 0; }
   catch (e) { return false; }
@@ -81,6 +99,11 @@ export async function beispieldatenEinspielen({ firma = true } = {}) {
   for (const k of KUNDEN) await db.abfrage("select rechnung.speichern('kunden', $1, $2::jsonb)", [k.kdnr, JSON.stringify({ ...k, demo: true })]);
   for (const p of PRODUKTE) await db.abfrage("select rechnung.speichern('bausteine', $1, $2::jsonb)", [p.id, JSON.stringify({ ...p, demo: true })]);
   for (const r of demoRechnungen()) await db.abfrage("select rechnung.speichern('rechnungen', $1, $2::jsonb)", [r.nr, JSON.stringify(r)]);
+  const akten = (await db.abfrage("select to_regclass('rechnung.objektakten') is not null as da").catch(() => [{}]))[0].da;
+  for (const x of demoKonten()) {
+    await db.abfrage("select rechnung.speichern('rechnungen', $1, $2::jsonb)", [x.rechnung.nr, JSON.stringify(x.rechnung)]);
+    if (akten) await db.abfrage('insert into rechnung.objektakten(id, kdnr, doc) values ($1, $2, $3::jsonb) on conflict (id) do nothing', [x.akte.id, x.akte.kdnr, JSON.stringify(x.akte.doc)]);
+  }
   return true;
 }
 

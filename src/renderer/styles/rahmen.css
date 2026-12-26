@@ -131,6 +131,11 @@ html.horizont .kopf-lupe { stroke: #b79cff; }
 .kopf-knopf { height: 32px; padding: 0 .8rem; border-radius: 9px; border: 1px solid var(--linie); background: var(--flaeche); color: var(--text); font: inherit; font-size: .82rem; font-weight: 600; cursor: pointer; transition: border-color .18s ease, transform .18s ease; }
 .kopf-knopf:hover { border-color: var(--lila); transform: translateY(-1px); }
 .kopf-knopf.haupt { background: linear-gradient(180deg, #8b5cf6, #6d28d9); border-color: transparent; color: #fff; }
+.kopf-knopf.kopf-konto { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-width: 176px; border-color: rgba(167,139,250,.55); background: linear-gradient(145deg, #1e1733, #0d0a16 60%, #171127); color: #e4d9ff; }
+.kopf-konto svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 1760px) { .kopf-knopf.kopf-konto { min-width: 0; } }
+@media (max-width: 1700px) { .kopf-knopf.kopf-konto { padding: 0 .7rem; } .kopf-konto span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+@media (min-width: 1101px) and (max-width: 1300px) { .fensterleiste .brotkrumen { flex-basis: 185px; } }
 .kopf-knopf:focus-visible { outline: 2px solid var(--lila); outline-offset: 2px; }
 
 /* Keine sichtbaren Scrollleisten – Scrollen mit Mausrad, Touchpad und Tastatur bleibt */
