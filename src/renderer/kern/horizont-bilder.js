@@ -153,6 +153,10 @@ void main(){
     float gr=smoothstep(0.,.22,z)*(1.-smoothstep(.66,.80,z)); gr=pow(gr,1.4); float dunkel=smoothstep(0.,.14,z)*(1.-smoothstep(.80,.93,z)); 
     aus=vec4(aus.rgb*(1.-dunkel*.95)+vec3(.010,.005,.024)*dunkel,mix(aus.a,1.,dunkel*.95)); licht.rgb*=1.-dunkel;
     if(gr>.004){ vec4 b=singularitaet(vec2(q.x,-q.y)*2.05/gr,t); aus.rgb=aus.rgb*(1.-b.a)+film(b.rgb*.95); aus.a=max(aus.a,b.a); licht.rgb+=b.rgb*.16; }
+    /* Das Fadengewebe zwirbelt als Spirale ins Loch: vierzehn feine Fäden, die nach innen laufen */
+    float zw=smoothstep(.10,.34,z)*(1.-smoothstep(.62,.76,z)); if(zw>.004&&l>.02&&l<1.25){ float lw=log(l),dreh=(atan(q.y,q.x)+2.3*lw+t*1.5)*14./6.28318; float n=mod(floor(dreh),14.); float d=abs(fract(dreh)-.5)*6.28318/14.*l*e/2.51;
+      vec3 f=n==3.||n==10.?vec3(1.,.66,.26):mix(vec3(.42,.16,1.),vec3(.86,.30,1.),.5+.5*sin(n*1.7)); float zieht=.35+.65*smoothstep(.35,.8,ns(vec2(n*7.3,lw*2.2+t*1.4)));
+      licht.rgb+=zw*zieht*mix(f,vec3(1.),.22)*(exp(-d*d*1.8)*.85+exp(-d*.45)*.10)*smoothstep(1.25,.55,l)*smoothstep(.10,.24,l); }
     float bl=exp(-pow((z-.805)*26.,2.)); vec3 g=(vec3(1.)*exp(-l*l*900.)*3.+vec3(.72,.50,1.)*exp(-l*15.)*1.5+vec3(.75,.55,1.)*exp(-abs(q.y)*220.)*exp(-abs(q.x)*4.)*1.4)*bl;
     float w=max(z-.80,0.)*8.; float wr=exp(-abs(l-w)*90.)+.3*exp(-abs(l-w)*18.); g+=vec3(.55,.32,1.)*wr*step(.80,z)*smoothstep(1.,.86,z)*1.2; licht.rgb+=g*2.2; }
 }
@@ -170,8 +174,8 @@ void main(){ vec2 u=gl_FragCoord.xy/res; vec4 k=texture(q,u); vec3 li=texelFetch
   else { li=1.-exp(-li*1.15); float a=max(li.r,max(li.g,li.b)); vec3 c=k.rgb+li*(1.-k.rgb*.8); aus=vec4(min(c,vec3(1.)),clamp(max(k.a,a),0.,1.)); }
 }
 `;
-export const HELD = `uniform vec2 ort; uniform float gross,faden,sk;
-void main(){ vec2 p=(gl_FragCoord.xy-ort)/gross; vec4 b=singularitaet(p*1.55,t*.8); vec3 c=film(b.rgb*(mode>.5&&mode<1.5?.8:.92)); 
+export const HELD = `uniform vec2 ort; uniform float gross,faden,sk,nah;
+void main(){ vec2 p=(gl_FragCoord.xy-ort)/gross; vec4 b=vec4(0.); if(nah>0.)b=singularitaet(p*1.55,t*.8)*nah; /* nah: 0 = Loch fort, 1 = ganz da */ vec3 c=film(b.rgb*(mode>.5&&mode<1.5?.8:.92)); 
   float u=gl_FragCoord.x/res.x; float m=smoothstep(.16,.66,u); vec2 e=min(gl_FragCoord.xy,res-gl_FragCoord.xy)/res.y; m*=smoothstep(0.,.05,e.y); float a=max(b.a*.92,max(c.r,c.b)); aus=vec4(c*m,clamp(a,0.,1.)*m);
   /* Server-Animation: feine Lichtfäden ziehen langsam und verdreht durchs Banner, hinter dem schwarzen Loch hindurch */
   if(faden>0.){ vec2 s=res/sk,P=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y)/sk; float x=P.x/s.x,kopf=mix(-.10,1.55,faden),hin=kopf-x; float da=smoothstep(0.,.10,hin)*smoothstep(.62,.12,hin); vec3 li=vec3(0.);

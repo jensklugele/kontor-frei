@@ -256,3 +256,12 @@ label.knopf.aus { opacity: .5; pointer-events: none; }
   .brotkrumen .heim, .kopf-knopf, .haus-knopf { min-height: 44px; }
   .jensi-x, .md-stern, .re-los, .film-zu { min-width: 44px; min-height: 44px; }
 }
+
+/* Rechnungsart: zwei klare Knöpfe oben im Entwurf */
+.art-wahl { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .7rem; max-width: 640px; }
+.art-wahl button { text-align: left; padding: .7rem 1rem; border-radius: 12px; border: 1px solid var(--linie); background: var(--flaeche); color: var(--text); font: inherit; cursor: pointer; transition: border-color .18s ease, background .18s ease; }
+.art-wahl b, .art-wahl small { display: block; } .art-wahl b { font-size: 1.05rem; } .art-wahl small { color: var(--text-leise); margin-top: .15rem; }
+.art-wahl button:hover { border-color: var(--lila); }
+.art-wahl button.an { border-color: var(--lila); background: var(--lila-hauch); box-shadow: inset 0 0 0 1px var(--lila); }
+.art-wahl button:focus-visible { outline: 2px solid var(--lila); outline-offset: 2px; }
+.art-hinweis { margin: .8rem 0 0; } .art-hinweis.warnung { font-weight: 600; }

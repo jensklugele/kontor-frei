@@ -1,4 +1,4 @@
-// Kopfzeile oben (statt Browser-/Windows-Leiste): Brotkrumen links, Schnellsuche in der Mitte, Neue Rechnung und Sichern rechts.
+// Kopfzeile oben (statt Browser-/Windows-Leiste): Brotkrumen links, Schnellsuche in der Mitte, Neue Rechnung rechts (Sichern sitzt im Banner neben dem Schloss und im Bereich Sicherung).
 // Schnellsuche (Strg+K): Rechnungen (Nr., Objekt, Empfänger, Betreff) und Kunden (Name, Kd-Nr., Objekte, Verwaltung).
 import { esc } from './oberflaeche.js';
 
@@ -24,7 +24,7 @@ export function suchtreffer(q, rechnungen, kunden, n = 8) {
 export function kopfzeileAnbringen() {
   const leiste = document.getElementById('fensterleiste'); if (!leiste || leiste.querySelector('.kopf-suche')) return;
   leiste.insertAdjacentHTML('beforeend', `<div class="kopf-suche" role="search"><svg class="kopf-lupe" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4 21 21"/></svg><input id="kopf-q" type="search" placeholder="Suchen: Kundennummer, Kunde, Rechnung, Objekt …" title="Suchen (Strg+K)" aria-label="Schnellsuche: Kundennummer, Kunde, Rechnung oder Objekt" aria-controls="kopf-treffer" autocomplete="off" spellcheck="false"><div class="kopf-treffer" id="kopf-treffer" role="listbox" hidden></div></div>
-    <div class="kopf-knoepfe"><button type="button" class="kopf-knopf haupt" id="kopf-neu" title="Neue Rechnung (Strg+N)">+ Neue Rechnung</button><button type="button" class="kopf-knopf" id="kopf-sichern" title="Server, dieser PC und GoBD-Prüfung">Sichern</button></div>`);
+    <div class="kopf-knoepfe"><button type="button" class="kopf-knopf haupt" id="kopf-neu" title="Neue Rechnung (Strg+N)">+ Neue Rechnung</button></div>`);
   const q = leiste.querySelector('#kopf-q'), box = leiste.querySelector('#kopf-treffer');
   let abruf = null, zeit = 0, wahl = -1, T = [], lauf = 0, bereit = null;
   const holen = async () => {
@@ -66,7 +66,6 @@ export function kopfzeileAnbringen() {
   };
   q.onblur = () => setTimeout(zu, 150); q.onfocus = () => { abruf = null; if (q.value.trim()) q.oninput(); };
   leiste.querySelector('#kopf-neu').onclick = () => import('../bereiche/rechnungen/index.js').then(m => m.neueRechnungOeffnen());
-  leiste.querySelector('#kopf-sichern').onclick = () => import('../bereiche/sicherung/allessichern.js').then(m => m.allesSichern());
   document.addEventListener('keydown', ev => {
     if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && ev.key.toLowerCase() === 'k') { ev.preventDefault(); q.focus(); q.select(); }
     else if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && !ev.shiftKey && ev.key.toLowerCase() === 'n' && !ev.target.closest('input,textarea,[contenteditable]')) { ev.preventDefault(); leiste.querySelector('#kopf-neu').click(); }

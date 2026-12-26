@@ -49,9 +49,10 @@ Kundendaten. Kontor startet leer, oder mit erfundenen Beispieldaten zum Ausprobi
 
 ## So sieht es aus
 
-**Neu: die Oberfläche „Horizont“.** Schwarz und Lila, dunkles Glas, Leisten aus einem Guss. Im schmalen Banner dreht sich
-ein kleines schwarzes Loch. Beim Start zieht es das Kontor-Zeichen hinein, danach wandert das Zeichen in die Ecke oben links
-und bleibt dort. Beim Arbeiten steht alles ruhig. Jeder Bereich hat seine feste Farbe und leuchtet, wenn man
+**Neu: die Oberfläche „Horizont“.** Schwarz und Lila, dunkles Glas, Leisten aus einem Guss. Beim Start zieht ein kleines
+schwarzes Loch das Kontor-Zeichen hinein und verschwindet wieder. Es kommt nur zurück, wenn man auf „Daten sichern“ klickt:
+Dann wächst es aus dem Knopf, und am Ende steht dort „Gesichert“, aber erst, wenn die Daten wirklich gesichert sind.
+Menü, rechte Leiste und die obere Zeile mit dem Häuschen stehen fest, nur die Mitte bewegt sich. Beim Arbeiten steht alles ruhig. Jeder Bereich hat seine feste Farbe und leuchtet, wenn man
 gerade darin ist. Spricht Kontor mit dem Server, ziehen feine Lichtfäden durchs Banner. Die Suche oben findet Kunden, Rechnungen und Objekte, eine Kundennummer steht immer ganz oben.
 
 <p align="center"><img src="bilder/horizont-start.jpg" alt="Kontor mit der Oberfläche Horizont, Startseite" width="100%"></p>

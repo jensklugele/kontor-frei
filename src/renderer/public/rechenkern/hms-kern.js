@@ -183,7 +183,7 @@
     // Überschrift
     let y = 93 - (1 - Z) * 8;
     doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.setTextColor(...col);
-    const titel = ST ? 'Stornorechnung' : inv.art === 'jahresrechnung' ? (firma.titelJahresrechnung || 'Jahresrechnung für Hausmeistertätigkeiten') : (inv.betreff || 'Rechnung');
+    const titel = ST ? 'Stornorechnung' : inv.art === 'jahresrechnung' ? (/^Jahresrechnung/.test(inv.betreff || '') ? inv.betreff : firma.titelJahresrechnung || 'Jahresrechnung für Hausmeistertätigkeiten') : (inv.betreff || 'Rechnung');
     if (!ST && inv.art !== 'jahresrechnung' && inv.betreff && Array.isArray(inv.betreffFmt) && inv.betreffFmt.length) { const sB = (s) => setSt({ ...(s || {}), b: 1 }); const ls = richWrap(doc, inv.betreff, inv.betreffFmt, W, sB); richDraw(doc, ls, L, y, 5.6, sB, col); y += zeilenSumme(ls) * 5.6; }
     else { const tl = doc.splitTextToSize(titel, W); doc.text(tl, L, y, TH === 'elegant' ? { charSpace: 0.25 } : {}); y += tl.length * 5.6; }
     doc.setTextColor(0); doc.setFontSize(10);

@@ -45,8 +45,9 @@ This repository is the **free edition**: the complete source code, but without m
 
 ## What it looks like
 
-**New: the "Horizont" look.** Black and purple, dark glass, one consistent set of panels. A small black hole turns in the slim
-banner. On startup it pulls the Kontor mark in, then the mark travels to the top left corner and stays there. While you work,
+**New: the "Horizont" look.** Black and purple, dark glass, one consistent set of panels. On startup a small black hole
+pulls the Kontor mark in and fades away. It only returns when you click "back up data": it grows out of the button, and the
+word "saved" appears only once your data really is. Menu, right panel and top row with the home button stay in place, only the middle scrolls. While you work,
 everything stays calm. Each area has its own fixed color and
 lights up while you are in it. When Kontor talks to the server, fine threads of light drift through the banner. The search bar at the top finds customers, invoices and properties, and an exact customer number always comes first.
 

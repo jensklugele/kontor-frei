@@ -59,7 +59,7 @@
 /* Die Knopfreihe bleibt eine Reihe – auch im schmalen Fenster (Mac). Rechner steht immer neben Medien. */
 .st-leiste { display: flex; flex-wrap: nowrap; align-items: center; gap: .35rem; margin: .35rem 0 .15rem; min-width: 0; }
 .st-leiste .medknopf { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* Rechts in der Reihe stehen die beiden Systemknöpfe: sperren und beenden – bündig mit der Kante des Banners darunter. */
+/* Rechts in der Reihe stehen die drei Systemknöpfe: sichern, sperren und beenden – bündig mit der Kante des Banners darunter. */
 .st-system { margin-left: auto; display: inline-flex; align-items: center; gap: .35rem; flex: none; padding-left: .6rem; }
 .st-leiste .st-system .medknopf { flex: none; padding: .42rem .6rem; line-height: 0; font-size: 1rem; }
 .st-leiste .st-system .medknopf svg { vertical-align: -4px; margin: 0; }
@@ -167,6 +167,12 @@ html.d-ruhig .st-az.laeuft .az-lauf::before, html.d-ruhig .medfeier .siegel { an
   .st-monatsblick .mb-trend.gut, .st-monatsblick .mb-zahlt.gut { color: #6ee7b7; } .st-monatsblick .mb-trend.schlecht, .st-monatsblick .mb-zahlt.schlecht { color: #fca5a5; } .st-monatsblick .mb-zahlt.mittel { color: #fcd34d; }
 }
 .st-haupt { min-width: 0; }
+/* Feste rechte Leiste: passt sich der Fensterhöhe an (passendMachen in kern/konsole.js), rollt nicht */
+.rahmen > .st-monatsblick { overflow: clip; }
+.rahmen > .st-monatsblick > * { zoom: var(--mb-z, 1); flex: none; }
+.rahmen > .st-monatsblick > .mb-slot.belegt { zoom: 1; }
+.st-monatsblick.mb-eng .klein.blass:not(h3 *) { display: none; }
+.st-monatsblick.mb-eng2 .mb-kunden .mb-ring { display: none; } .st-monatsblick.mb-eng2 .mb-kunden { grid-template-columns: minmax(0, 1fr); }
 .st-monatsblick { margin: 0; display: flex; flex-direction: column; gap: .95rem;
   background: linear-gradient(170deg, color-mix(in srgb, var(--lila) 7%, var(--flaeche)), var(--flaeche) 45%); }
 .mb-kopf { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
@@ -253,6 +259,12 @@ html.d-ruhig .st-az.laeuft .az-lauf::before, html.d-ruhig .medfeier .siegel { an
 .wb-knopf.wb-jetzt svg { stroke: #fff; }
 .wb-knopf.wb-jetzt::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.28) 50%, transparent 70%); transform: translateX(-120%); animation: wbGlanz 5s ease-in-out infinite; pointer-events: none; }
 .wb-knopf.wb-jetzt:hover { background: linear-gradient(135deg, #b69dfc 0%, #8b5cf6 50%, #6d28d9 100%); box-shadow: 0 8px 24px -8px rgba(124,58,237,1), inset 0 1px 0 rgba(255,255,255,.3); }
+/* Daten sichern: Form wie das Schloss daneben, in Kontor-Lila */
+#st-sichern { color: #a78bfa; border-color: #a78bfa55; box-shadow: 0 0 0 1px #a78bfa22, 0 6px 18px -10px #a78bfa66; }
+#st-sichern svg { width: 18px; height: 18px; fill: none; stroke: #a78bfa; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+#st-sichern:hover { color: #ddd6fe; background: #a78bfa1f; border-color: #a78bfa99; box-shadow: 0 0 0 1px #a78bfa44, 0 10px 26px -10px #a78bfaaa; }
+#st-sichern:hover svg { stroke: #ddd6fe; }
+#st-sichern:active { transform: scale(.97); }
 /* „Sichern & aus“ oben neben dem Schloss: ruhig im Ruhezustand, glüht beim Darüberfahren langsam hoch,
    und beim Klick knallt das Rot. Gleiche Größe und Form wie das Schloss daneben. */
 #st-aus { color: #fb7185; border-color: rgba(244,63,94,.3); background: rgba(244,63,94,.07);

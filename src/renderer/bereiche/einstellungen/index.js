@@ -63,7 +63,7 @@ function zeichnen(el, f, jahre, nurLesen) {
       </tbody></table></div><div id="s-box" class="pdfbox" hidden></div></div>
     <div class="karte"><h2 class="unter">Zahlung und Überschrift</h2><div class="felder">
       <label class="feld"><span>Zahlungsziel (Tage)</span><input id="s-ziel" type="number" min="0" value="${esc(f.zahlungszielTage ?? 14)}"></label>
-      <label class="feld breit"><span>Überschrift aller Jahresrechnungen</span><input id="s-titel" value="${esc(f.titelJahresrechnung || '')}"></label>
+      <label class="feld breit"><span>Überschrift von Jahresrechnungen, deren Betreff nicht mit „Jahresrechnung“ beginnt</span><input id="s-titel" value="${esc(f.titelJahresrechnung || '')}"></label>
     </div><p class="blass">Jede Rechnung bekommt automatisch einen GiroCode zum Bezahlen und ist immer eine E-Rechnung (ZUGFeRD/XRechnung).</p></div>
     <div class="karte"><h2 class="unter">E-Mail-Versand der Rechnungen</h2><p class="blass">Von dieser Adresse gehen Rechnungen, Mahnungen und Steuerberater-Unterlagen raus. Im Server-Betrieb versendet der Kontor-Server; im Betrieb „Lokal auf diesem Rechner“ sendet Kontor direkt über den Postausgangsserver (IONOS: smtp.ionos.de, Port 465).</p>
       <div class="felder">${VERSANDFELDER.map(fld).join('')}</div>

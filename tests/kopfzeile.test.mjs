@@ -33,3 +33,9 @@ test('die Kopfzeile schneidet die Trefferliste nicht ab', async () => {
   const css = await (await import('node:fs/promises')).readFile(new URL('../src/renderer/styles/rahmen.css', import.meta.url), 'utf8');
   for (const [, regel] of css.matchAll(/\.fensterleiste \{([^}]*)\}/g)) assert.doesNotMatch(regel, /contain:[^;]*(paint|strict|content)|overflow:\s*(hidden|clip)/);
 });
+test('ein Haus oben links auf jeder Seite, gleich breit davor, damit die Suche nicht springt', async () => {
+  const fs = await import('node:fs/promises'), lies = p => fs.readFile(new URL('../src/renderer/' + p, import.meta.url), 'utf8');
+  const a = await lies('kern/app.js'), k = a.slice(a.indexOf('function krumen'), a.indexOf("window.addEventListener('kontor:krume'"));
+  assert.doesNotMatch(k, /hidden = true/); assert.equal(k.match(/class="heim"/g).length, 1); assert.match(k, /Übersicht/);
+  assert.match(await lies('styles/rahmen.css'), /\.fensterleiste \.brotkrumen \{ flex: 0 0 225px/);
+});

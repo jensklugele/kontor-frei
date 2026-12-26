@@ -4,6 +4,7 @@ import { rechnungsdatei, vorschauZeichnen } from '../../kern/pdf.js';
 import { EINHEITEN, heute, nrFuer, stornoNr, zaehlerNach, entwurfsId, istEntwurfsId, naechsteFeste, ustFuer, kat, positionAusProdukt, pruefen, zeitraumOrdnen, nummerGueltig, alsEntwurf, stornoAus, kopieAlsEntwurf } from './schreiben.js';
 import { dateiname } from './kern.js';
 import { nachrechnen } from './saetze.js';
+import { alsJahresrechnung, alsEinzelrechnung, jahrNachfuehren, jahrHinweis, eigeneTexte, monate, monatsZeile } from './jahr.js';
 import { anwenden, nachAenderung, vorschauHtml } from '../../kern/format.js';
 
 /* Rechtsklick-Menü/Tastatur → Formatierung des markierten Texts in der aktiven Position */
@@ -138,10 +139,12 @@ export function editorZeigen(el, E, k, { zurueck, oeffnen }) {
     <h1>${E._neu ? 'Neue Rechnung' : ST ? 'Stornorechnung ' + esc(E.nr) : 'Rechnung' + (istEntwurfsId(E.nr) ? '' : ' ' + esc(E.nr))} <span class="pille entwurf">Entwurf</span></h1>
     <p class="blass">Entwurf – frei bearbeitbar. Erst mit „Festschreiben“ wird die Rechnung endgültig (GoBD).</p>
     <form id="e-form" novalidate>
+    ${ST ? '<input type="hidden" id="e-art" value="storno">' : `<div class="karte art-karte"><h2 class="unter" id="e-art-t">Was für eine Rechnung?</h2><input type="hidden" id="e-art" value="${E.art === 'jahresrechnung' ? 'jahresrechnung' : 'einzelrechnung'}">
+      <div class="art-wahl" role="radiogroup" aria-labelledby="e-art-t"><button type="button" role="radio" data-art="einzelrechnung"><b>Einzelrechnung</b><small>eine Leistung oder ein Monat</small></button><button type="button" role="radio" data-art="jahresrechnung"><b>Jahresrechnung</b><small>ganzes Jahr, oder ab deinem Beginn bis 31.12.</small></button></div>
+      <p class="art-hinweis" id="e-art-h" role="status" hidden></p></div>`}
     <div class="karte"><div class="felder">
       ${ST ? `<label class="feld"><span>Rechnungsnummer</span><input id="e-nr" value="${esc(E.nr)}" autocomplete="off"></label>` : `<div class="feld"><span>Rechnungsnummer</span><div class="nr-vorlaeufig" id="e-nr-v" role="status" aria-live="polite"><span class="nr-v-wert"><span class="nr-v-punkt" aria-hidden="true"></span><span id="e-nr-vt">wird ermittelt …</span></span><small>Endgültig erst beim Festschreiben</small></div><input id="e-nr" type="hidden" value="${esc(E.nr)}"></div>`}
       <label class="feld"><span>Rechnungsdatum</span><input id="e-datum" type="date" value="${esc(E.datum)}"></label>
-      <label class="feld"><span>Art</span><select id="e-art" ${ST ? 'disabled' : ''}>${ST ? '<option>Stornorechnung</option>' : `<option value="einzelrechnung" ${E.art !== 'jahresrechnung' ? 'selected' : ''}>Einzelrechnung</option><option value="jahresrechnung" ${E.art === 'jahresrechnung' ? 'selected' : ''}>Jahresrechnung</option>`}</select></label>
     </div></div>
     <div class="karte"><h2 class="unter">Empfänger</h2><div class="felder">
       <label class="feld breit"><span>Kunde wählen (übernimmt Anschrift und E-Mail)</span><input id="e-kunde" list="e-kl" autocomplete="off" placeholder="Name, Kd-Nr. oder Objekt" value="${E.kdnr ? esc(E.kdnr + ' – ' + ((k.kunden.get(String(E.kdnr)) || {}).name || '')) : ''}">
@@ -223,7 +226,34 @@ export function editorZeigen(el, E, k, { zurueck, oeffnen }) {
     $('#e-pos').querySelectorAll('tr[data-i]').forEach(tr => { if (E.positionen[+tr.dataset.i].prozent) tr.querySelectorAll('[data-k=ep],[data-epb],[data-k=menge]').forEach(x => { x.readOnly = true; x.title = 'Wird aus den Positionen berechnet (Prozent-Zuschlag/Rabatt)'; }); });
     summen();
   };
-  zeilen();
+  /* Rechnungsart: zwei Knöpfe. Jahresrechnung setzt Zeitraum, Texte, Monatsmengen und Abschläge in einem Zug (jahr.js) */
+  const artZeigen = () => {
+    if (ST) return; $('#e-art').value = E.art === 'jahresrechnung' ? 'jahresrechnung' : 'einzelrechnung';
+    el.querySelectorAll('[data-art]').forEach(b => { const an = b.dataset.art === $('#e-art').value; b.classList.toggle('an', an); b.setAttribute('aria-checked', an); b.tabIndex = an ? 0 : -1; });
+    const h = jahrHinweis(E), p = $('#e-art-h'); p.hidden = !h; if (!h) return;
+    p.classList.toggle('warnung', h.warnung); p.textContent = h.text;
+    if (h.teil) { const b = document.createElement('button'); b.type = 'button'; b.className = 'knopf klein'; b.textContent = 'Ganzes Jahr ab 1. Januar'; b.onclick = () => { lesen(); alsJahresrechnung(E, k.firma, { behalten: eigeneTexte(E, k.firma), ganzesJahr: true }); artFelder(); }; p.append(' ', b); }
+  };
+  const artFelder = () => {
+    $('#e-von').value = E.von || ''; $('#e-bis').value = E.bis || ''; $('#e-bis').min = E.von || ''; $('#e-bet').value = E.betreff || ''; $('#e-einl').value = E.einleitung || ''; $('#e-ab').checked = !!E.abschlag;
+    for (const f of ['betreff', 'einleitung']) { const v = el.querySelector(`[data-fv-feld="${f}"]`), a = E[f + 'Fmt'], an = Array.isArray(a) && a.length > 0; if (v) { v.hidden = !an; v.innerHTML = an ? vorschauHtml(E[f] || '', a) : ''; } }
+    E.ustSatz = ustFuer(k.firma, E.bis || E.von || E.datum); zeilen(); artZeigen();
+  };
+  const artWechseln = async art => {
+    lesen(); if (E.art === art) return;
+    if (art === 'jahresrechnung') {
+      let behalten = eigeneTexte(E, k.firma);
+      if (behalten.length) { const was = behalten.length > 1 ? 'Betreff und Einleitung' : behalten[0] === 'betreff' ? 'den Betreff' : 'die Einleitung';
+        if (await frage('Eigenen Text ersetzen?', `Du hast ${was} selbst geschrieben. Soll Kontor das durch den üblichen Text einer Jahresrechnung ersetzen? Beim Zurückwechseln kommt dein Text wieder.`, { ja: 'Ersetzen', nein: 'Meinen Text behalten' })) behalten = []; }
+      alsJahresrechnung(E, k.firma, { behalten });
+    } else alsEinzelrechnung(E);
+    artFelder();
+  };
+  if (!ST) { const W = el.querySelector('.art-wahl');
+    W.onclick = ev => { const b = ev.target.closest('[data-art]'); if (b) artWechseln(b.dataset.art); };
+    W.onkeydown = ev => { if (!/^Arrow/.test(ev.key)) return; ev.preventDefault(); const b = [...W.children].find(x => x !== document.activeElement); b.focus(); artWechseln(b.dataset.art); }; }
+  const mitMonaten = p => { const m = monate(E.von, E.bis); if (E.art === 'jahresrechnung' && m.ganz && monatsZeile(p) && Number(p.menge) === 1) p.menge = m.anzahl; return p; };
+  zeilen(); artZeigen();
   saetzeAnbringen(el, k, p => { E.positionen.push(p); zeilen(); });
   scanKugelAnbringen(el, E);
   /* Voraussichtliche Nummer anzeigen (ändert sich mit dem Jahr des Rechnungsdatums) */
@@ -278,7 +308,7 @@ export function editorZeigen(el, E, k, { zurueck, oeffnen }) {
   });
   $('#e-pos').addEventListener('change', ev => { if (ev.target.hasAttribute('data-mat')) { const P = E.positionen[+ev.target.closest('tr').dataset.i]; P.material = ev.target.checked; zeilen(); } });
   $('#e-pos').addEventListener('click', ev => { if (ev.target.closest('[data-weg]')) { E.positionen.splice(+ev.target.closest('tr').dataset.i, 1); zeilen(); } });
-  $('#e-prod').onchange = e => { const b = k.produkte.find(x => x.id === e.target.value); if (b) { E.positionen.push(positionAusProdukt(b)); zeilen(); } e.target.value = ''; };
+  $('#e-prod').onchange = e => { const b = k.produkte.find(x => x.id === e.target.value); if (b) { E.positionen.push(mitMonaten(positionAusProdukt(b))); zeilen(); } e.target.value = ''; };
   $('#e-neuprod').onclick = async () => {
     const st = await db.status(); if (st.nurLesen) { meldung('Die Datenbank ist nur zum Lesen geöffnet.', true); return; }
     const e = document.createElement('div'); e.className = 'ebene';
@@ -305,7 +335,7 @@ export function editorZeigen(el, E, k, { zurueck, oeffnen }) {
   };
   $('#e-leer').onclick = () => { E.positionen.push({ text: '', menge: 1, einheit: 'pauschal', ep: 0 }); zeilen(); const t = [...el.querySelectorAll('#e-pos textarea')].pop(); if (t) t.focus(); };
   $('#e-kom').onclick = () => { E.positionen.push({ typ: 'kommentar', text: '', menge: 0, ep: 0, einheit: '' }); zeilen(); const t = [...el.querySelectorAll('#e-pos textarea')].pop(); if (t) t.focus(); };
-  $('#e-ab').onchange = () => { E.abschlag = $('#e-ab').checked; summen(); };
+  $('#e-ab').onchange = () => { lesen(); if (jahrNachfuehren(E, { von: E.von, bis: E.bis })) artFelder(); else summen(); };
   $('#e-kunde').onchange = () => {
     const kd = String($('#e-kunde').value).split(' – ')[0].trim(); const x = k.kunden.get(kd); if (!x) return;
     E.kdnr = kd; E.empfaenger = [...(x.adresse || [])]; E.email = x.email || ''; if ((x.objekte || []).length === 1) E.objekt = x.objekte[0];
@@ -320,7 +350,7 @@ export function editorZeigen(el, E, k, { zurueck, oeffnen }) {
     }
     b.min = v.value || '';
   };
-  ['#e-von', '#e-bis', '#e-datum'].forEach(s => $(s).addEventListener('change', () => { if (s !== '#e-datum') zeitraumPruefen(s); lesen(); if (!ST) { E.ustSatz = ustFuer(k.firma, E.bis || E.von || E.datum); summen(); } }));
+  ['#e-von', '#e-bis', '#e-datum'].forEach(s => $(s).addEventListener('change', () => { const vorher = { von: E.von, bis: E.bis }; if (s !== '#e-datum') zeitraumPruefen(s); lesen(); if (s !== '#e-datum' && jahrNachfuehren(E, vorher)) { artFelder(); return; } if (!ST) { artZeigen(); E.ustSatz = ustFuer(k.firma, E.bis || E.von || E.datum); summen(); } }));
   if (getauscht) meldung('Leistungszeitraum war vertauscht und wurde richtiggestellt – bitte prüfen und speichern.');
 
   $('#e-zur').onclick = e => { e.preventDefault(); zurueck(); };

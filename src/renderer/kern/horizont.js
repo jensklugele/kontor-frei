@@ -1,5 +1,6 @@
-// Kontor – Oberfläche „Horizont“: schmales Banner mit Seide und schwarzem Loch, ruhiger Hintergrund, Glas-Leisten mit Laserkanten.
+// Kontor – Oberfläche „Horizont“: schmales Banner mit Seide, ruhiger Hintergrund, Glas-Leisten mit Laserkanten.
 // Beim Programmstart zieht das schwarze Loch das räumliche K hinein, danach wandert es nach oben links und bleibt dort (reise()).
+// Das Loch im Banner verblasst danach. Beim Sichern von Hand wächst es groß aus dem Knopf und wird wieder zum Knopf (singularitaet()).
 // Große Bewegung nur zu besonderen Momenten (Start, Speichern, Sichern), sonst ruhig. Beschreibung: docs/GRAFIK.md
 // Grundsatz: Das hier ist Schmuck. Geht etwas schief, schaltet es sich ab, und Kontor läuft klassisch weiter.
 import { GEMEINSAM, GRUND, LICHT, AB, MIX, HELD, ZEICHEN } from './horizont-bilder.js';
@@ -95,7 +96,7 @@ export function einschalten() {
   try {
     document.body.prepend(cG); document.body.append(cL);
     B = {
-      G: einfach(cG, GRUND, false), K: einfach(cK, ZEICHEN, true), H: null, L: null, cH, cL, cK, cW, fadenAb: 0, reise: null, gereist: false, sog: 0,
+      G: einfach(cG, GRUND, false), K: einfach(cK, ZEICHEN, true), H: null, L: null, cH, cL, cK, cW, fadenAb: 0, reise: null, gereist: false, sog: 0, nah: 0, leer: true,
       w: wahl(), sk: Math.min(devicePixelRatio || 1, 2), faellig: true, zeit: 14, zeitG: 14, zeitL: 14, startAb: 0, startet: false, wende: 0, wendeAb: 0, glanz: 0,
       zugAb: 0, loch: null, letzt: 0, wach: false, scroll: 0, ohneLaser: false, lang: 0, zahl: 0, m: { x: .5, y: .4, zx: .5, zy: .4 }, ab: new AbortController()
     };
@@ -109,7 +110,7 @@ export function ausschalten() {
   WURZEL.classList.remove('horizont', 'hz-start', 'hz-vorn', 'hz-unterwegs');
   document.querySelectorAll('#hz-grund, #hz-licht, .hz-loch, .hz-wellen, .hz-k').forEach(c => c.remove());
   document.querySelectorAll('.hz-held').forEach(e => e.classList.remove('hz-held'));
-  if (b) { b.ab.abort(); for (const x of [b.G, b.K, b.H, b.L]) if (x) { const v = x.gl.getExtension('WEBGL_lose_context'); if (v) v.loseContext(); } dunkelMerken(false); }
+  if (b) { if (b.loch) lochWeg(b, b.loch, false); b.ab.abort(); for (const x of [b.G, b.K, b.H, b.L]) if (x) { const v = x.gl.getExtension('WEBGL_lose_context'); if (v) v.loseContext(); } dunkelMerken(false); }
 }
 /* Horizont ist immer dunkel. Die vorherige Wahl (Automatisch/Hell/Dunkel) kommt beim Zurückwechseln wieder. */
 const DUNKEL = 'kontor-horizont-vorher';
@@ -161,11 +162,13 @@ function malenK() {
 const LOCH_X = .74;   // Platz des schwarzen Lochs im Banner: zwischen den Knöpfen und den beiden Systemknöpfen
 function malenH() {
   const c = B.cH; if (!c.isConnected) return; const r = c.getBoundingClientRect(); if (!sichtbar(r)) return;
+  if (!B.nah && !B.fadenAb) { if (!B.leer) { const g = B.H.gl; g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); B.leer = true; } return; }   // in Ruhe ist das Banner frei, es wird nichts gemalt
   if (!B.H) B.H = einfach(c, HELD, true);
+  B.leer = false;
   const f = B.sk, X = B.H, g = X.gl; groesse(c, f); allgemein(X, B.zeit, .4, .35);
   g.uniform2f(X.u('ort'), r.width * LOCH_X * f, r.height * .5 * f); g.uniform1f(X.u('gross'), r.height * 1.3 * (1 + .22 * B.sog) * f);
   let faden = 0; if (B.fadenAb) { faden = (performance.now() - B.fadenAb) / FADEN_MS; if (faden >= 1) faden = B.fadenAb = 0; else faden = Math.max(.001, faden); }
-  g.uniform1f(X.u('faden'), faden); g.uniform1f(X.u('sk'), f);
+  g.uniform1f(X.u('faden'), faden); g.uniform1f(X.u('nah'), weich(B.nah)); g.uniform1f(X.u('sk'), f);
   g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); g.drawArrays(g.TRIANGLES, 0, 3);
 }
 const kacheln = () => document.querySelectorAll('#ansicht :is(' + KARTEN + '), .seitenleiste, .rahmen > .st-monatsblick:not([hidden])');
@@ -181,9 +184,13 @@ function malenL(dt, jetzt) {
   if (!B.L) B.L = lichtflaeche(B.cL);
   const X = B.L, g = X.gl, R = [], F = []; let z = 0, zug = 0;
   if (B.loch) {
-    const l = B.loch;                                  // wächst, wartet auf das Ende der Sicherung, zieht sich dann zusammen und blitzt
-    l.z = l.ende ? l.z + dt / 3.9 : Math.min(.5, l.z + dt / 5.2); z = l.z;
-    if (z >= 1) { z = 0; B.loch = null; vorn(false); if (B.cK.isConnected && !B.reise) B.wendeAb = jetzt; }
+    const l = B.loch; dt = Math.min(.25, (jetzt - (l.letzt || jetzt)) / 1000); l.letzt = jetzt;   // echte Zeit, damit der Ablauf auch auf langsamen Rechnern gleich lang dauert
+    // wächst, wartet auf das Ende der Sicherung, zieht sich dann zusammen und blitzt
+    if (l.zurueck) l.z -= dt / 2.4;                     // nicht alles gesichert: still zurück in den Knopf, ohne Blitz
+    else l.z = l.ende ? l.z + dt / 3.9 : Math.min(.5, l.z + dt / 5.2);
+    z = Math.max(0, l.z); worteFliegen(l, dt);
+    if (l.ende && z >= .8) gesichertZeigen(l);
+    if (z >= 1 || z <= 0) { const gut = z >= 1; z = 0; if (gut && B.cK.isConnected && !B.reise) B.wendeAb = jetzt; if (gut) { B.loch = null; vorn(false); } else lochWeg(B, l, false); }
   }
   if (B.zugAb) { zug = (jetzt - B.zugAb) / 1900; if (zug >= 1) { zug = 0; B.zugAb = 0; if (!B.loch) vorn(false); } }
   const laser = B.ohneLaser || document.querySelector('.ebene') ? 0 : B.w.laser;
@@ -199,12 +206,12 @@ function malenL(dt, jetzt) {
   g.uniform1f(X.u('sk'), X.cv.width / Math.max(1, X.cv.clientWidth)); g.uniform1f(X.u('laser'), laser);
   g.uniform1i(X.u('nR'), R.length / 4); g.uniform1i(X.u('nL'), 0); g.uniform1i(X.u('nS'), 0);
   if (R.length) { g.uniform4fv(X.u('R'), R); g.uniform4fv(X.u('F'), F); }
-  g.uniform1f(X.u('zug'), zug); g.uniform4f(X.u('loch'), innerWidth / 2, innerHeight * .4, z, 0);
+  g.uniform1f(X.u('zug'), zug); const o = B.loch ? lochOrt(B.loch.von, z, B.loch.zurueck) : mitte(); g.uniform4f(X.u('loch'), o.x, o.y, z, 0);
   g.drawArrays(g.TRIANGLES, 0, 3); X.ende(FARBWELTEN[B.w.farbe], z);
 }
 
 /* ---------- Takt: höchstens 30 Bilder je Sekunde, nur solange das Fenster vorn ist ---------- */
-const moment = () => B.startet || B.loch || B.zugAb || B.wendeAb || B.reise;
+const moment = () => B.startet || B.loch || B.zugAb || B.wendeAb || B.reise || B.nah > 0;
 const lebt = () => !!B && !document.hidden && (moment() || B.faellig || (!reduziert() && document.hasFocus()));
 function los() { if (!lebt()) { if (B && !document.hidden) requestAnimationFrame(() => { if (B) stand(); }); return; } if (B.wach) return; B.wach = true; B.letzt = performance.now(); requestAnimationFrame(takt); }
 function stand() { try { if (B.faellig) malenG(); malenK(); malenH(); } catch (e) { console.warn('Horizont:', e.message); ausschalten(); } }
@@ -218,6 +225,7 @@ function takt(n) {
       if (!reduziert()) { B.zeitG += dt * 2.2; B.faellig = true; } else { B.wende = 0; B.glanz = 0; }
     } else if (B.wendeAb) { const w = Math.min(1, (n - B.wendeAb) / 2600); B.wende = w < 1 ? Math.PI * 2 * weich(w) : 0; B.glanz = w < 1 ? (1.7 - w * 3.4) || .001 : 0; if (w >= 1) B.wendeAb = 0; }
     if (B.reise) reisen(n);
+    B.nah = naehe(B.nah, dt, !!B.reise);
     if (B.faellig) malenG();
     if (!B.startet) {
       const ruht = n - B.scroll > 160, zeigen = B.loch || B.zugAb || (ruht && document.hasFocus() && !reduziert());
@@ -233,6 +241,8 @@ function takt(n) {
     if (B.zahl >= 30) { if (B.lang / B.zahl > 46) { if (B.sk > .75) { B.sk = Math.max(.75, B.sk * .8); B.faellig = true; } else if (!moment()) B.ohneLaser = true; } B.lang = B.zahl = 0; }
   } catch (e) { console.warn('Horizont:', e.message); ausschalten(); }
 }
+/* Das Loch im Banner kommt mit der Reise des Zeichens und verblasst danach ruhig. */
+export const naehe = (w, dt, da) => Math.max(0, Math.min(1, w + (da ? dt / .5 : -dt / 1.8)));
 function vorn(an) { WURZEL.classList.toggle('hz-vorn', an); }
 
 /* ---------- Die besonderen Momente ---------- */
@@ -287,11 +297,53 @@ function datenHoeren() {
   if (window.kontor && window.kontor.beiDatenbank) window.kontor.beiDatenbank(n => { if (n > 0) serverFaeden(); });
 }
 export function faedenZiehen() { if (!B || reduziert() || B.loch || document.hidden) return; B.zugAb = performance.now(); vorn(true); los(); }
-/* Liefert die Funktion, die das schwarze Loch zusammenfallen lässt (erst nach mindestens 2,2 Sekunden). */
-export function singularitaet() {
-  if (!B || reduziert()) return () => {};
-  const l = B.loch = { z: 0, ende: false }, ab = performance.now(); vorn(true); los();
-  return () => setTimeout(() => { l.ende = true; setTimeout(() => { if (B && B.loch === l) { B.loch = null; vorn(false); } }, 6000); }, Math.max(0, 2200 - (performance.now() - ab)));
+/* Sichern von Hand: Das Loch wächst aus dem Knopf, die beteiligten Ziele und das Fadengewebe werden hineingezogen, solange gesichert wird.
+   Ist wirklich alles gesichert, bleibt ein Lichtpunkt mit dem Wort „Gesichert“, der wieder zum Knopf wird. */
+const mitte = () => ({ x: innerWidth / 2, y: innerHeight * .4 });
+function lochOrt(knopf, z, zurueck) {
+  const m = mitte(), r = knopf && knopf.isConnected ? knopf.getBoundingClientRect() : null; if (!r || !r.width) return m;
+  const w = weich(Math.min(1, z / (zurueck ? .4 : .3))), a = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  return { x: a.x + (m.x - a.x) * w, y: a.y + (m.y - a.y) * w };
+}
+/* Weg eines Schriftzugs ins Loch, w von 0 bis 1: Abstand (in Anteilen der Fensterhöhe), Winkel, Größe, Sichtbarkeit. Ohne DOM, damit es sich prüfen lässt. */
+export function strudel(w, start) {
+  const k = 1 - w * w * w; return { r: .62 * k, winkel: start + w * w * 5.2, gross: .12 + .88 * k, sicht: w <= 0 || w >= 1 ? 0 : Math.min(1, w * 5, (1 - w) * 8) };
+}
+const FLUG = 3.1, ABSTAND = .75;
+function worteFliegen(l, dt) {
+  l.s += dt; const m = mitte();
+  l.worte.forEach((e, i) => {
+    const p = strudel(Math.max(0, Math.min(1, (l.s - .7 - i * ABSTAND) / FLUG)), i % 2 ? -.35 : Math.PI + .35);
+    e.style.opacity = l.zurueck ? 0 : p.sicht; e.style.transform = `translate(-50%, -50%) translate(${(m.x + Math.cos(p.winkel) * p.r * innerHeight).toFixed(1)}px, ${(m.y + Math.sin(p.winkel) * p.r * innerHeight * .55).toFixed(1)}px) scale(${p.gross.toFixed(3)})`;
+  });
+}
+const schmuck = (klasse, text = '') => { const e = document.createElement('div'); e.className = klasse; e.setAttribute('aria-hidden', 'true'); const s = document.createElement('span'); s.textContent = text; e.append(s); document.body.append(e); return e; };
+/* Wird erst nach geglückter Sicherung aufgerufen */
+function gesichertZeigen(l) {
+  if (l.punkt) return; const m = mitte(), e = l.punkt = schmuck('hz-gesichert', 'Gesichert'); e.style.left = m.x + 'px'; e.style.top = m.y + 'px';
+  setTimeout(() => {
+    const r = l.von && l.von.isConnected ? l.von.getBoundingClientRect() : null;
+    e.classList.add('heim'); if (r && r.width) e.style.transform = `translate(${r.left + r.width / 2 - m.x}px, ${r.top + r.height / 2 - m.y}px)`;
+    setTimeout(() => lochWeg(B, l, true), 700);
+  }, 1700);
+}
+function lochWeg(b, l, gut) {
+  if (l.fertig) return; l.fertig = true;
+  if (b && b.loch === l) { b.loch = null; vorn(false); }
+  l.worte.forEach(e => e.remove()); if (l.punkt) l.punkt.remove();
+  if (l.von) { l.von.classList.remove('hz-verschluckt'); if (gut) { l.von.classList.add('hz-zurueck'); setTimeout(() => l.von.classList.remove('hz-zurueck'), 1200); } }
+  l.melden(gut);
+}
+/* Liefert die Funktion, die das Loch beendet (es bleibt mindestens so lange, bis alle Schriftzüge verschwunden sind).
+   Mit false (es gab Fehler) zieht es sich nur zurück: kein Blitz, kein „Gesichert“. Sie liefert ein Versprechen: true, sobald „Gesichert“ gezeigt wurde. */
+export function singularitaet({ von = null, ziele = [] } = {}) {
+  if (!B || reduziert()) return () => Promise.resolve(false);
+  if (B.loch) lochWeg(B, B.loch, false);
+  let melden; const danach = new Promise(r => { melden = r; });
+  const l = B.loch = { z: .001, s: 0, ende: false, zurueck: false, von, punkt: null, fertig: false, melden, worte: ziele.map(t => schmuck('hz-ziel', t)) }, ab = performance.now();
+  if (von) von.classList.add('hz-verschluckt'); vorn(true); los();
+  const dauer = ziele.length ? (.7 + (ziele.length - 1) * ABSTAND + FLUG) * 1000 : 2200;
+  return (gut = true) => { setTimeout(() => { if (gut) l.ende = true; else l.zurueck = true; setTimeout(() => lochWeg(B, l, false), 9000); }, gut ? Math.max(0, dauer - (performance.now() - ab)) : 0); return danach; };
 }
 /* Nur für Prüfungen */
 export const pruefen = () => B && { sk: B.sk, faellig: B.faellig, ohneLaser: B.ohneLaser, startet: B.startet, wach: B.wach, loch: B.loch && B.loch.z, zug: !!B.zugAb,

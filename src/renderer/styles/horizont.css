@@ -82,6 +82,20 @@ html.horizont #splash .hz-k { display: block; width: min(38vh, 340px); height: m
 html.horizont #splash .sp-name { font: 600 3rem/1 var(--titel); }
 html.horizont #splash :is(.sp-sub, .sp-slogan, .sp-ver, .sp-schritte li, .sp-db) { text-shadow: 0 1px 10px #000, 0 0 3px #000; }
 
+/* Sichern: Knopf wird vom Loch verschluckt, Schriftzüge fliegen hinein, zuletzt „Gesichert“ */
+html.horizont .hz-verschluckt { opacity: 0; }
+html.horizont .hz-zurueck { animation: hzZurueck 1.1s ease-out; }
+@keyframes hzZurueck { from { opacity: 0; box-shadow: 0 0 30px 10px rgba(196,165,255,.9); } }
+.hz-ziel, .hz-gesichert { position: fixed; z-index: 9999; pointer-events: none; }
+.hz-ziel { left: 0; top: 0; opacity: 0; font: 600 2.7rem/1 var(--titel); letter-spacing: .06em; color: #efe7ff; text-shadow: 0 0 18px rgba(167,139,250,.9), 0 0 3px #000; white-space: nowrap; will-change: transform; }
+.hz-gesichert { width: 0; height: 0; transition: transform .7s cubic-bezier(.6,0,.3,1); }
+.hz-gesichert::before { content: ''; position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%; background: #fff; box-shadow: 0 0 12px 4px rgba(214,190,255,.95), 0 0 44px 14px rgba(139,92,246,.6); }
+.hz-gesichert span { position: absolute; top: 26px; left: 0; transform: translateX(-50%); font: 600 2.4rem/1.2 var(--titel); color: #fff; text-shadow: 0 0 20px rgba(167,139,250,.95), 0 0 4px #000; animation: hzWort .5s ease-out both; }
+.hz-gesichert::after { content: ''; position: absolute; z-index: -1; left: -380px; top: -170px; width: 760px; height: 400px; background: radial-gradient(closest-side, rgba(7,4,14,.97) 35%, rgba(7,4,14,.8) 60%, transparent); transition: opacity .35s ease; }
+.hz-gesichert.heim::after { opacity: 0; }
+.hz-gesichert.heim span { opacity: 0; animation: none; }
+@keyframes hzWort { from { opacity: 0; } }
+
 /* Sichern: der Fortschritt steht unten, damit das schwarze Loch frei bleibt */
 html.horizont .ebene:has(.sichern-hud) { place-items: end center; padding-bottom: 5vh; background: none; backdrop-filter: none; }
 html.horizont .sichern-hud { background: rgba(16,11,27,.985); border: 1px solid rgba(190,165,255,.24); }

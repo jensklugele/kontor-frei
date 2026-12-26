@@ -30,3 +30,25 @@ test('Nichts kreiselt: Laserkanten stehen, die Server-Animation sind Lichtfäden
   const b = lies('kern/horizont-bilder.js'), z = b.slice(b.indexOf('/* F: Eckradius'), b.indexOf('for(int i=0;i<nL;i++)'));
   assert.doesNotMatch(z, /[^a-z]t\*|schweif|kopf/); assert.match(b.slice(b.indexOf('export const HELD')), /faden>0/); assert.match(lies('kern/horizont.js'), /kontor:server/);
 });
+test('Schwarzes Loch im Banner: kommt mit der Reise, verblasst danach und malt in Ruhe nicht', () => {
+  const q = lies('kern/horizont.js');
+  const naehe = new Function('return ' + q.match(/export const naehe = (.*);/)[1])();
+  let w = 0; for (let i = 0; i < 30; i++) w = naehe(w, 1 / 30, true); assert.equal(w, 1);
+  let alt = w; for (let i = 0; i < 90; i++) { w = naehe(w, 1 / 30, false); assert.ok(w <= alt && alt - w < .05); alt = w; } assert.equal(w, 0);
+  const h = q.slice(q.indexOf('function malenH'), q.indexOf('const kacheln')); assert.ok(h.indexOf('!B.nah && !B.fadenAb') < h.indexOf('drawArrays'));
+});
+test('Daten sichern: eigener Knopf neben dem Schloss nutzt die vorhandene Sicherung', () => {
+  const s = lies('bereiche/start/index.js'), i = s.indexOf('id="st-sichern"');
+  assert.ok(i > 0 && i < s.indexOf('id="st-sperren"')); assert.match(s, /id="st-sichern" aria-label="Daten sichern" title="Daten sichern/); assert.match(s, /allesSichern\(\{ von: si \}\)/);
+});
+test('„Gesichert“ gibt es nur ohne Fehler, hinein fliegen nur beteiligte Ziele', () => {
+  const a = lies('bereiche/sicherung/allessichern.js'), h = lies('kern/horizont.js');
+  assert.match(a, /show\.stop\(!fehler\)/); assert.match(a, /mitServer && 'IONOS', st\.art === 'server' && !st\.offline && 'Supabase'/);
+  assert.match(h, /if \(gut\) l\.ende = true; else l\.zurueck = true;/); assert.match(h, /if \(l\.ende && z >= \.8\) gesichertZeigen\(l\);/); assert.equal(h.match(/gesichertZeigen\(/g).length, 2);
+  const strudel = new Function(h.slice(h.indexOf('export function strudel'), h.indexOf('const FLUG')).replace('export ', '') + 'return strudel;')();
+  let v = strudel(.001, 0); for (let w = .01; w < 1; w += .01) { const p = strudel(w, 0); assert.ok(p.r <= v.r && p.gross <= v.gross); v = p; } assert.ok(v.r < .03); assert.equal(strudel(1, 0).sicht, 0);
+});
+test('Das linke Menü steht fest: kein Rollen, die Zeilen geben bei niedrigem Fenster nach', () => {
+  const css = lies('styles/rahmen.css');
+  assert.doesNotMatch(css, /^nav \{[^}]*overflow/m); assert.match(css, /\.seitenleiste nav \{ min-height: 0; overflow: clip; \}/); assert.match(css, /flex: 0 1 var\(--zeile, 41px\); min-height: 0/);
+});

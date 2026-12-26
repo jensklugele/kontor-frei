@@ -32,15 +32,16 @@ function gleiterAnbringen() {
   ul.addEventListener('focusout', () => { if (!ul.matches(':hover')) g.classList.remove('an'); });
 }
 
-/* Brotkrumen: Startseite › Bereich › (z. B. Rechnungsnummer). Alt+Pos1 führt immer zur Startseite. */
+/* Oben links steht auf jeder Seite an derselben Stelle das eine Haus, dahinter wo man gerade ist.
+   Brotkrumen: Startseite › Bereich › (z. B. Rechnungsnummer). Alt+Pos1 führt immer zur Startseite. */
 const HAUS = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-6h4v6"/></svg>';
 function krumen(b, extra) {
   const n = $('#brotkrumen'); if (!n) return;
-  if (b.id === 'start') { n.hidden = true; n.innerHTML = ''; return; }
   const e = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   n.hidden = false;
   n.innerHTML = `<a href="#start" class="heim" title="Zur Startseite (Alt + Pos1)">${HAUS}<span>Start</span></a><span class="trenner" aria-hidden="true">›</span>`
-    + (extra ? `<a href="#${b.id}" data-krume-bereich>${e(b.titel)}</a><span class="trenner" aria-hidden="true">›</span><span aria-current="page">${e(extra)}</span>` : `<span aria-current="page">${e(b.titel)}</span>`);
+    + (b.id === 'start' ? '<span aria-current="page">Übersicht</span>' : extra ? `<a href="#${b.id}" data-krume-bereich>${e(b.titel)}</a><span class="trenner" aria-hidden="true">›</span><span aria-current="page">${e(extra)}</span>` : `<span aria-current="page">${e(b.titel)}</span>`);
+  if (b.id === 'start') n.querySelector('.heim').onclick = ev => { ev.preventDefault(); $('#inhalt').scrollTo({ top: 0 }); };   // schon zu Hause: nur nach oben
   const a = n.querySelector('[data-krume-bereich]'); if (a) a.onclick = ev => { if (location.hash === '#' + b.id) { ev.preventDefault(); window.dispatchEvent(new HashChangeEvent('hashchange')); } };
 }
 window.addEventListener('kontor:krume', ev => { const id = (location.hash || '#start').slice(1); const b = BEREICHE.find(x => x.id === id) || BEREICHE[0]; krumen(b, ev.detail || ''); });

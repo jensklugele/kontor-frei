@@ -84,12 +84,11 @@ export function datenbankEffekte() {
 }
 
 /* ---------- Lichtshow beim Sichern: lila Streifen kreuz und quer, leuchtender Rand ---------- */
-export function lichtshow() {
+export function lichtshow({ von = null, ziele = [] } = {}) {
   const red = reduziert();
   if (horizontAktiv() && !red) {
-    let ende = null, aus = false;
-    import('./horizont.js').then(m => { ende = m.singularitaet(); if (aus) ende(); }).catch(() => {});
-    return { stop() { if (aus) return; aus = true; if (ende) ende(); } };
+    const ende = import('./horizont.js').then(m => m.singularitaet({ von, ziele })).catch(() => () => false);
+    return { stop: (gut = true) => ende.then(f => f(gut)) };   // Versprechen: true, sobald „Gesichert“ zu sehen war
   }
   const w = document.createElement('div'); w.className = 'k-show'; w.setAttribute('aria-hidden', 'true');
   const c = document.createElement('canvas'); w.append(c);
