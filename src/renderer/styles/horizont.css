@@ -54,6 +54,13 @@ html.horizont .st-az.laeuft .az-lauf::before { background: #a78bfa; }
 html.horizont .wb-knopf svg, html.horizont .medknopf.mit-symbol .sym-rechner { stroke: #b79cff; }
 @keyframes hzLampe { 50% { opacity: .45; } }
 
+/* Wo man gerade ist, leuchtet der Rand: beständig, nichts läuft. Vier Farben wie bei den Kacheln, je Bereich immer dieselbe. */
+html.horizont #ansicht :is(.karte, .werkbank) { --rand: 139,92,246; border-color: rgba(var(--rand),.34); transition: border-color .25s ease, box-shadow .25s ease; transform: none; }
+html.horizont #ansicht :is(#st-az, .zahlkarte) { --rand: 34,197,94; }
+html.horizont #ansicht :is(#st-erledigen, #st-kalender) { --rand: 250,204,21; }
+html.horizont #ansicht #st-zuletzt { --rand: 244,63,94; }
+html.horizont #ansicht :is(.karte, .werkbank):is(:hover, :focus-within):not(:has(.karte:hover)):not(.st-monatsblick) { border-color: rgba(var(--rand),.95); box-shadow: 0 0 0 1px rgba(var(--rand),.4), 0 0 26px -4px rgba(var(--rand),.6), var(--hz-kante); }
+
 /* Startseite: schmales Banner – Seide, schwarzes Loch, Begrüßung und Knöpfe */
 html.horizont .st-kopf.hz-held { position: relative; overflow: hidden; border-radius: var(--radius); padding: 18px 20px; margin-bottom: var(--hz-luft); background: #0b0716; }
 html.horizont .st-kopf.hz-held > div { position: relative; z-index: 1; display: grid; grid-template-columns: auto 1fr; column-gap: 18px; row-gap: 12px; align-items: baseline; }

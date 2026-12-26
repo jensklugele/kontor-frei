@@ -26,3 +26,7 @@ test('Reise des Zeichens: vor dem Loch, hinein, dann ohne Sprung genau in die Ec
   assert.ok(v.fertig && Math.hypot(v.x - ziel.x, v.y - ziel.y) < 1 && Math.abs(v.g - ziel.g) < 1);
   assert.ok(bahn(2.5, loch, ziel).g < 2);   // vom Loch verschluckt
 });
+test('Nichts kreiselt: Laserkanten stehen, die Server-Animation sind Lichtfäden im Banner', () => {
+  const b = lies('kern/horizont-bilder.js'), z = b.slice(b.indexOf('/* F: Eckradius'), b.indexOf('for(int i=0;i<nL;i++)'));
+  assert.doesNotMatch(z, /[^a-z]t\*|schweif|kopf/); assert.match(b.slice(b.indexOf('export const HELD')), /faden>0/); assert.match(lies('kern/horizont.js'), /kontor:server/);
+});

@@ -47,7 +47,8 @@ This repository is the **free edition**: the complete source code, but without m
 
 **New: the "Horizont" look.** Black and purple, dark glass, one consistent set of panels. A small black hole turns in the slim
 banner. On startup it pulls the Kontor mark in, then the mark travels to the top left corner and stays there. While you work,
-everything stays calm. Color only appears under the mouse.
+everything stays calm. Each area has its own fixed color and
+lights up while you are in it. When Kontor talks to the server, fine threads of light drift through the banner.
 
 <p align="center"><img src="bilder/horizont-start.jpg" alt="Kontor with the Horizont look, home screen" width="100%"></p>
 

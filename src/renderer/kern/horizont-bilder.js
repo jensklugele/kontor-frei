@@ -122,13 +122,12 @@ float kasten(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return min(max(q.x,q.y),0.
 float rundweg(vec2 q,vec2 b){vec2 v=abs(q)/b;vec2 e=q/max(max(v.x,v.y),1e-3); if(v.y>=v.x)return q.y<0.?e.x+b.x:2.*b.x+2.*b.y+b.x-e.x; return q.x>0.?2.*b.x+e.y+b.y:4.*b.x+2.*b.y+b.y-e.y;}
 void main(){
   vec2 P=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y)/sk; vec3 li=vec3(0.); vec4 k=vec4(0.);
-  if(laser>0.)for(int i=0;i<nR;i++){ vec2 q=P-R[i].xy,b=R[i].zw; float d=kasten(q,b,F[i].x); if(abs(d)>34.)continue; float U=4.*(b.x+b.y),s=rundweg(q,b);
-    /* F: Eckradius, Schnellrunde (0 = keine, sonst Weg 0..1), Grundhelligkeit, Maus darüber. Ohne Maus und ohne Runde steht die Kante still. */
-    float schnell=step(1e-4,F[i].y),kopf=mix(fract(t*150./U),F[i].y,schnell)*U; float hin=mod(kopf-s,U),vor=U-hin; float hoch=F[i].w;
-    float schweif=(exp(-hin/mix(190.,420.,schnell))+exp(-vor/7.))*mix(hoch,sin(3.1416*clamp(F[i].y,0.,1.))*1.3,schnell);
+  if(laser>0.)for(int i=0;i<nR;i++){ vec2 q=P-R[i].xy,b=R[i].zw; float d=kasten(q,b,F[i].x); if(abs(d)>34.)continue; float s=rundweg(q,b);
+    /* F: Eckradius, frei, Grundhelligkeit, Betonung. Die Kante steht immer still, unter der Maus wird sie nur heller. */
+    float hoch=F[i].w;
     vec3 f=mix(vec3(.50,.26,1.),vec3(.88,.22,.86),.5+.5*sin(s*.006+R[i].x*.01));
     float kern=exp(-d*d*2.2),hof=exp(-abs(d)/2.6)*.30; hof*=smoothstep(34.,18.,abs(d));
-    li+=laser*(f*(kern*.24+hof*.10)*(1.+hoch*1.2)*F[i].z + schweif*(mix(f,vec3(1.,.93,1.),.70)*kern*4.6+f*hof*2.6)); }
+    li+=laser*(f*(kern*.24+hof*.10)*(1.+hoch*2.4)*F[i].z); }
   for(int i=0;i<nL;i++){ vec2 q=(P-L[i].xy)/L[i].z; float l=length(q),h=L[i].w; if(l>7.)continue; vec3 f=C[i]; float r=L[i].z*sk;
     float ab=clamp((1.-l)*r+.5,0.,1.); if(ab>0.){ float ring=smoothstep(.72,.80,l); vec3 g=f*(.10+.05*(1.-l)); g+=f*h*(1.25-.75*l*l)+mix(f,vec3(1.),.75)*h*exp(-l*l*5.)*.9;
       vec2 gl=q-vec2(-.24,-.34); g+=vec3(.85)*exp(-dot(gl*vec2(1.,1.7),gl*vec2(1.,1.7))*26.)*(.42+.3*h);
@@ -171,9 +170,17 @@ void main(){ vec2 u=gl_FragCoord.xy/res; vec4 k=texture(q,u); vec3 li=texelFetch
   else { li=1.-exp(-li*1.15); float a=max(li.r,max(li.g,li.b)); vec3 c=k.rgb+li*(1.-k.rgb*.8); aus=vec4(min(c,vec3(1.)),clamp(max(k.a,a),0.,1.)); }
 }
 `;
-export const HELD = `uniform vec2 ort; uniform float gross;
-void main(){ vec2 p=(gl_FragCoord.xy-ort)/gross; vec4 b=singularitaet(p*1.55,t*.16); vec3 c=film(b.rgb*(mode>.5&&mode<1.5?.8:.92)); 
-  float u=gl_FragCoord.x/res.x; float m=smoothstep(.16,.66,u); vec2 e=min(gl_FragCoord.xy,res-gl_FragCoord.xy)/res.y; m*=smoothstep(0.,.05,e.y); float a=max(b.a*.92,max(c.r,c.b)); aus=vec4(c*m,clamp(a,0.,1.)*m); }
+export const HELD = `uniform vec2 ort; uniform float gross,faden,sk;
+void main(){ vec2 p=(gl_FragCoord.xy-ort)/gross; vec4 b=singularitaet(p*1.55,t*.8); vec3 c=film(b.rgb*(mode>.5&&mode<1.5?.8:.92)); 
+  float u=gl_FragCoord.x/res.x; float m=smoothstep(.16,.66,u); vec2 e=min(gl_FragCoord.xy,res-gl_FragCoord.xy)/res.y; m*=smoothstep(0.,.05,e.y); float a=max(b.a*.92,max(c.r,c.b)); aus=vec4(c*m,clamp(a,0.,1.)*m);
+  /* Server-Animation: feine Lichtfäden ziehen langsam und verdreht durchs Banner, hinter dem schwarzen Loch hindurch */
+  if(faden>0.){ vec2 s=res/sk,P=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y)/sk; float x=P.x/s.x,kopf=mix(-.10,1.55,faden),hin=kopf-x; float da=smoothstep(0.,.10,hin)*smoothstep(.62,.12,hin); vec3 li=vec3(0.);
+    float mitte=.50+.10*sin(x*5.+.6),amp=.13+.16*(.5+.5*sin(x*3.1+faden*2.));
+    for(int j=0;j<18;j++){ float J=float(j); float w=x*9.-faden*5.+J*.349; float F=(P.y/s.y-mitte-amp*sin(w)*(.78+.22*sin(J*2.4)))*s.y; float d=abs(F)/max(length(vec2(dFdx(F),dFdy(F))),1e-4)/sk;
+      vec3 f=j%6==3?vec3(1.,.66,.26):mix(vec3(.42,.16,1.),vec3(.86,.30,1.),.5+.5*sin(J*1.7)); float spitze=exp(-max(hin,0.)*14.);
+      li+=da*mix(f,vec3(1.),.18+.55*spitze)*exp(-d*d*2.2)*(.30+.55*(.5+.5*cos(w))+.7*spitze); }
+    li=min(li,vec3(1.))*(1.-.85*clamp(b.a*m,0.,1.)); aus.rgb+=li; aus.a=clamp(max(aus.a,max(li.r,max(li.g,li.b))),0.,1.); }
+}
 `;
 export const ZEICHEN = `uniform vec2 dreh;
 float strecke(vec2 p,vec2 a,vec2 b){vec2 q=p-a,s=b-a;return length(q-s*clamp(dot(q,s)/dot(s,s),0.,1.));}

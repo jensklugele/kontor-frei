@@ -95,9 +95,9 @@ export function einschalten() {
   try {
     document.body.prepend(cG); document.body.append(cL);
     B = {
-      G: einfach(cG, GRUND, false), K: einfach(cK, ZEICHEN, true), H: null, L: null, cH, cL, cK, cW, rundeAb: 0, reise: null, gereist: false, sog: 0,
+      G: einfach(cG, GRUND, false), K: einfach(cK, ZEICHEN, true), H: null, L: null, cH, cL, cK, cW, fadenAb: 0, reise: null, gereist: false, sog: 0,
       w: wahl(), sk: Math.min(devicePixelRatio || 1, 2), faellig: true, zeit: 14, zeitG: 14, zeitL: 14, startAb: 0, startet: false, wende: 0, wendeAb: 0, glanz: 0,
-      zugAb: 0, loch: null, letzt: 0, wach: false, scroll: 0, ohneLaser: false, lang: 0, zahl: 0, drueber: null, hoch: new WeakMap(), m: { x: .5, y: .4, zx: .5, zy: .4 }, ab: new AbortController()
+      zugAb: 0, loch: null, letzt: 0, wach: false, scroll: 0, ohneLaser: false, lang: 0, zahl: 0, m: { x: .5, y: .4, zx: .5, zy: .4 }, ab: new AbortController()
     };
     ohren(); datenHoeren(); WURZEL.classList.add('horizont');
     dunkelMerken(true); malenG(); los();
@@ -127,7 +127,6 @@ function ohren() {
   addEventListener('resize', () => { B.faellig = true; los(); }, o);
   addEventListener('scroll', () => { if (WURZEL.classList.contains('wechselt')) return; B.scroll = performance.now(); B.cL.classList.add('fort'); los(); }, { ...o, capture: true });
   addEventListener('pointermove', e => { B.m.zx = e.clientX / innerWidth; B.m.zy = e.clientY / innerHeight; }, o);
-  addEventListener('pointerover', e => { B.drueber = e.target.closest ? e.target.closest(KARTEN + ', ' + LEISTEN) : null; }, o);
   addEventListener('focus', () => { B.scroll = performance.now(); los(); }, o);
   addEventListener('blur', () => B.cL.classList.add('fort'), o);
   addEventListener('kontor:gespeichert', faedenZiehen, o);
@@ -135,7 +134,7 @@ function ohren() {
 }
 
 /* ---------- Malen ---------- */
-const KARTEN = '.st-kopf.hz-held, .karte, .werkbank', LEISTEN = '.seitenleiste, .st-monatsblick';
+const KARTEN = '.st-kopf.hz-held', LEISTEN = '.seitenleiste, .st-monatsblick';
 function groesse(c, s) { const b = Math.max(1, Math.round(c.clientWidth * s)), h = Math.max(1, Math.round(c.clientHeight * s)); if (c.width !== b || c.height !== h) { c.width = b; c.height = h; } }
 function allgemein(X, zeit, mx, my) { const g = X.gl; g.viewport(0, 0, X.cv.width, X.cv.height); g.uniform1f(X.u('t'), zeit); g.uniform2f(X.u('res'), X.cv.width, X.cv.height); g.uniform2f(X.u('maus'), mx, my); g.uniform1f(X.u('mode'), FARBWELTEN[B.w.farbe]); }
 const sichtbar = r => r.width > 0 && r.bottom > 0 && r.top < innerHeight;
@@ -165,13 +164,14 @@ function malenH() {
   if (!B.H) B.H = einfach(c, HELD, true);
   const f = B.sk, X = B.H, g = X.gl; groesse(c, f); allgemein(X, B.zeit, .4, .35);
   g.uniform2f(X.u('ort'), r.width * LOCH_X * f, r.height * .5 * f); g.uniform1f(X.u('gross'), r.height * 1.3 * (1 + .22 * B.sog) * f);
+  let faden = 0; if (B.fadenAb) { faden = (performance.now() - B.fadenAb) / FADEN_MS; if (faden >= 1) faden = B.fadenAb = 0; else faden = Math.max(.001, faden); }
+  g.uniform1f(X.u('faden'), faden); g.uniform1f(X.u('sk'), f);
   g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); g.drawArrays(g.TRIANGLES, 0, 3);
 }
 const kacheln = () => document.querySelectorAll('#ansicht :is(' + KARTEN + '), .seitenleiste, .rahmen > .st-monatsblick:not([hidden])');
 function lichtNoetig(n) {
-  if (B.loch || B.zugAb || B.rundeAb) return (B.nachlauf = true);
-  const e = B.drueber && B.drueber.isConnected && !B.drueber.matches(LEISTEN + ', .hz-held') ? B.drueber : null; if (e) return (B.nachlauf = true);
-  if (B.nachlauf) { let rest = false; for (const k of kacheln()) if ((B.hoch.get(k) || 0) > .01) { rest = true; break; } B.nachlauf = rest; return true; }
+  if (B.loch || B.zugAb) return (B.nachlauf = true);
+  if (B.nachlauf) { B.nachlauf = false; return true; }
   if (n - (B.geprueft || 0) < 200) return false; B.geprueft = n;
   let s = B.cL.clientWidth + '|' + B.w.laser + B.w.farbe + B.ohneLaser + !!document.querySelector('.ebene') + B.sk;
   for (const k of kacheln()) { const r = k.getBoundingClientRect(); s += '|' + Math.round(r.left) + ',' + Math.round(r.top) + ',' + Math.round(r.width) + ',' + Math.round(r.height); }
@@ -186,15 +186,13 @@ function malenL(dt, jetzt) {
     if (z >= 1) { z = 0; B.loch = null; vorn(false); if (B.cK.isConnected && !B.reise) B.wendeAb = jetzt; }
   }
   if (B.zugAb) { zug = (jetzt - B.zugAb) / 1900; if (zug >= 1) { zug = 0; B.zugAb = 0; if (!B.loch) vorn(false); } }
-  let runde = 0; if (B.rundeAb) { runde = (jetzt - B.rundeAb) / 900; if (runde >= 1) { runde = 0; B.rundeAb = 0; } else runde = Math.max(.001, runde); }
   const laser = B.ohneLaser || document.querySelector('.ebene') ? 0 : B.w.laser;
   if (laser) for (const e of kacheln()) {
-    const r = e.getBoundingClientRect(), da = B.hoch.get(e) || 0, h = da + ((B.drueber === e ? 1 : 0) - da) * Math.min(1, dt * 7); B.hoch.set(e, h);
+    const r = e.getBoundingClientRect();
     if (R.length >= 64 || !sichtbar(r)) continue;
     if (r.top < 48 && !e.matches(LEISTEN)) continue;   // nicht über die Kopfzeile zeichnen
-    const leiste = e.matches(LEISTEN), banner = e.classList.contains('hz-held');   // Leisten und Banner kreiseln nie, auch nicht unter der Maus
     R.push(r.left + r.width / 2, r.top + r.height / 2, r.width / 2, r.height / 2);
-    F.push(parseFloat(getComputedStyle(e).borderTopLeftRadius) || 12, banner ? runde : 0, 1, leiste || banner ? 0 : h);
+    F.push(parseFloat(getComputedStyle(e).borderTopLeftRadius) || 12, 0, 1, 0);
   }
   B.zeitL += dt * (B.loch || B.w.laser > .9 ? 1 : .5);
   groesse(X.cv, B.loch ? Math.min(B.sk, 1) : Math.min(B.sk, 1.5)); X.beginn(); allgemein(X, B.zeitL, .4, .35);
@@ -223,13 +221,13 @@ function takt(n) {
     if (B.faellig) malenG();
     if (!B.startet) {
       const ruht = n - B.scroll > 160, zeigen = B.loch || B.zugAb || (ruht && document.hasFocus() && !reduziert());
-      /* In Ruhe steht das Lichtbild. Neu gemalt wird nur, wenn sich wirklich etwas tut: Maus auf einer Karte, Datenrunde, Effekt, andere Aufteilung. */
+      /* In Ruhe steht das Lichtbild. Neu gemalt wird nur, wenn sich wirklich etwas tut: Effekt oder andere Aufteilung. */
       if (zeigen && lichtNoetig(n)) malenL(dt, n);
       B.cL.classList.toggle('fort', !zeigen);
     }
     if (!reduziert()) B.zeit += dt;
     B.m.x += (B.m.zx - B.m.x) * .09; B.m.y += (B.m.zy - B.m.y) * .09;
-    malenK(); B.bild = (B.bild || 0) + 1; if (!B.startet && (B.reise || B.bild % 2 === 0)) malenH();
+    malenK(); if (!B.startet) malenH();
     /* zu langsam? Erst weniger Schärfe, dann ohne Laser – Arbeiten geht immer vor. */
     if (d < 400) { B.lang += d; B.zahl++; }
     if (B.zahl >= 30) { if (B.lang / B.zahl > 46) { if (B.sk > .75) { B.sk = Math.max(.75, B.sk * .8); B.faellig = true; } else if (!moment()) B.ohneLaser = true; } B.lang = B.zahl = 0; }
@@ -280,11 +278,13 @@ function reisen(jetzt) {
   if (p.fertig) return weg();
   B.wende = p.dreh; B.sog = p.sog; k.style.opacity = p.sicht; k.style.transform = `translate(${(p.x - GROSS / 2).toFixed(1)}px, ${(p.y - GROSS / 2).toFixed(1)}px) scale(${Math.max(.004, p.g / GROSS).toFixed(4)})`;
 }
-/* Einmal schnell ums Banner, wenn wirklich Daten aus der Datenbank kommen */
+/* Server-Animation: Spricht Kontor mit Datenbank oder Server, ziehen Lichtfäden einmal langsam durchs Banner. Läuft schon ein Zug, kommt kein zweiter dazu. */
+const FADEN_MS = 5200;
+export function serverFaeden() { if (B && !B.fadenAb && !reduziert() && B.cH.isConnected && !document.hidden) { B.fadenAb = performance.now(); los(); } }
 let gehoert = false;
 function datenHoeren() {
-  if (gehoert || !window.kontor || !window.kontor.beiDatenbank) return; gehoert = true; let lief = false, zuletzt = 0;
-  window.kontor.beiDatenbank(n => { const an = n > 0; if (an && !lief && B && !reduziert() && B.cH.isConnected && performance.now() - zuletzt > 2500) { zuletzt = B.rundeAb = performance.now(); los(); } lief = an; });
+  if (gehoert) return; gehoert = true; window.addEventListener('kontor:server', serverFaeden);
+  if (window.kontor && window.kontor.beiDatenbank) window.kontor.beiDatenbank(n => { if (n > 0) serverFaeden(); });
 }
 export function faedenZiehen() { if (!B || reduziert() || B.loch || document.hidden) return; B.zugAb = performance.now(); vorn(true); los(); }
 /* Liefert die Funktion, die das schwarze Loch zusammenfallen lässt (erst nach mindestens 2,2 Sekunden). */
