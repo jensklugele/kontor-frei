@@ -100,3 +100,6 @@
   .tresor-ebene.auf { animation-duration: .2s; }
 }
 .tresor-kennung { font: 600 1rem ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .04em; user-select: all; }
+
+/* Das Passwortfeld kommt erst nach „PIN vergessen?“ – sonst steht unter den Zahlen ein überflüssiger Knopf */
+.tresor-ebene [hidden] { display: none !important; }

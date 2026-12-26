@@ -63,6 +63,13 @@ Die Karte steckt im Programm und braucht kein Internet.
 
 **[Kundenkonto genau erklärt, mit allen Ansichten und Schritt für Schritt](docs/KUNDENKONTO.md)**
 
+## Neu in 3.2.42
+
+Wer Preise mit Steuer eingeben will, braucht dafür jetzt die PIN. So rutscht niemand aus Versehen ins Brutto. Die Zahlen für den
+Steuerberater stehen als Monat oder Jahr direkt im Kalender, mit Vorschau zum Blättern. Nach dem Senden geht die Rechnung gleich zum
+Drucken auf, und Kontor fragt nach, ob sie wirklich auf Papier ist. Und durch die Startseite zieht ganz langsam eine Lichtschlange.
+Fast wie früher auf dem Handy, nur dass sie keine Äpfel frisst.
+
 ## So sieht es aus
 
 **Neu: die Oberfläche „Horizont“.** Schwarz und Lila, dunkles Glas, Leisten aus einem Guss. Beim Start zieht ein kleines

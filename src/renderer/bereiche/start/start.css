@@ -11,6 +11,11 @@
 /* Kalender */
 .kal-kopf { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .kal-nav { display: flex; gap: .3rem; }
+.kal-paket { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; margin-top: .35rem; font-size: .86rem; }
+.kal-paket button { border: 0; background: none; padding: .2rem .1rem; font: inherit; color: var(--lila); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+html.horizont .kal-paket button { color: #c4b5fd; }
+.kal-paket button:hover { text-decoration-thickness: 2px; } .kal-paket button:disabled { color: var(--text-leise); text-decoration: none; cursor: default; opacity: .7; }
+.kal-paket button:focus-visible { outline: 2px solid var(--lila); outline-offset: 2px; border-radius: 4px; }
 .kal-koerper { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 1.2rem; align-items: start; margin-top: .6rem; }
 @media (max-width: 1000px) { .kal-koerper { grid-template-columns: 1fr; } }
 .kal-gitter { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
@@ -287,3 +292,6 @@ html.d-ruhig .st-az.laeuft .az-lauf::before, html.d-ruhig .medfeier .siegel { an
 @media (min-width: 1480px) { .rahmen:not(:has(.st-monatsblick:not([hidden]))) .fensterleiste { padding-right: calc(380px + 1.2rem) !important; } html.horizont .rahmen:not(:has(.st-monatsblick:not([hidden]))) .fensterleiste { padding-right: calc(396px + 1.2rem) !important; } }
 
 .st-monatsblick[hidden] { display: none !important; }
+.werkbank, .wb-gruppe { flex-wrap: wrap; }
+@media (min-width: 1181px) and (max-width: 1640px) { .wb-knopf { padding: .45rem .3rem; font-size: .82rem; gap: .28rem; } .wb-knopf svg { width: 16px; height: 16px; } }
+@media (min-width: 1341px) and (max-width: 1640px) { .wb-gruppe, .werkbank { column-gap: 1px; } }

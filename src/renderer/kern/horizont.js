@@ -5,6 +5,7 @@
 // Grundsatz: Das hier ist Schmuck. Geht etwas schief, schaltet es sich ab, und Kontor läuft klassisch weiter.
 import { GEMEINSAM, GRUND, LICHT, AB, MIX, HELD, ZEICHEN } from './horizont-bilder.js';
 import { ruhig } from './effekte.js';
+import { schlangeStarten, schlangeBeenden } from './schlange.js';
 
 const WURZEL = document.documentElement;
 const KEY = 'kontor-horizont';
@@ -96,17 +97,19 @@ export function einschalten() {
   try {
     document.body.prepend(cG); document.body.append(cL);
     B = {
-      G: einfach(cG, GRUND, false), K: einfach(cK, ZEICHEN, true), H: null, L: null, cH, cL, cK, cW, fadenAb: 0, reise: null, gereist: false, sog: 0, nah: 0, leer: true,
+      G: einfach(cG, GRUND, false), K: einfach(cK, ZEICHEN, true), H: null, L: null, cH, cL, cK, cW, reise: null, gereist: false, sog: 0, nah: 0, leer: true,
       w: wahl(), sk: Math.min(devicePixelRatio || 1, 2), faellig: true, zeit: 14, zeitG: 14, zeitL: 14, startAb: 0, startet: false, wende: 0, wendeAb: 0, glanz: 0,
       zugAb: 0, loch: null, letzt: 0, wach: false, scroll: 0, ohneLaser: false, lang: 0, zahl: 0, m: { x: .5, y: .4, zx: .5, zy: .4 }, ab: new AbortController()
     };
-    ohren(); datenHoeren(); WURZEL.classList.add('horizont');
+    ohren(); WURZEL.classList.add('horizont');
     dunkelMerken(true); malenG(); los();
+    schlangeStarten(() => !!B && !B.startet && !B.reise && !B.loch && B.w.laser > 0 && !document.hidden && document.hasFocus() && !reduziert()
+      && (location.hash || '#start') === '#start' && !document.querySelector('.ebene, .sperrbild, .tresor-ebene, .ruhebild, dialog[open]'));
     return true;
   } catch (e) { console.warn('Horizont nicht möglich:', e.message); ausschalten(); return false; }
 }
 export function ausschalten() {
-  const b = B; B = null;
+  const b = B; B = null; schlangeBeenden();
   WURZEL.classList.remove('horizont', 'hz-start', 'hz-vorn', 'hz-unterwegs');
   document.querySelectorAll('#hz-grund, #hz-licht, .hz-loch, .hz-wellen, .hz-k').forEach(c => c.remove());
   document.querySelectorAll('.hz-held').forEach(e => e.classList.remove('hz-held'));
@@ -162,13 +165,12 @@ function malenK() {
 const LOCH_X = .74;   // Platz des schwarzen Lochs im Banner: zwischen den Knöpfen und den beiden Systemknöpfen
 function malenH() {
   const c = B.cH; if (!c.isConnected) return; const r = c.getBoundingClientRect(); if (!sichtbar(r)) return;
-  if (!B.nah && !B.fadenAb) { if (!B.leer) { const g = B.H.gl; g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); B.leer = true; } return; }   // in Ruhe ist das Banner frei, es wird nichts gemalt
+  if (!B.nah) { if (!B.leer) { const g = B.H.gl; g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); B.leer = true; } return; }   // in Ruhe ist das Banner frei, es wird nichts gemalt
   if (!B.H) B.H = einfach(c, HELD, true);
   B.leer = false;
   const f = B.sk, X = B.H, g = X.gl; groesse(c, f); allgemein(X, B.zeit, .4, .35);
   g.uniform2f(X.u('ort'), r.width * LOCH_X * f, r.height * .5 * f); g.uniform1f(X.u('gross'), r.height * 1.3 * (1 + .22 * B.sog) * f);
-  let faden = 0; if (B.fadenAb) { faden = (performance.now() - B.fadenAb) / FADEN_MS; if (faden >= 1) faden = B.fadenAb = 0; else faden = Math.max(.001, faden); }
-  g.uniform1f(X.u('faden'), faden); g.uniform1f(X.u('nah'), weich(B.nah)); g.uniform1f(X.u('sk'), f);
+  g.uniform1f(X.u('faden'), 0); g.uniform1f(X.u('nah'), weich(B.nah)); g.uniform1f(X.u('sk'), f);
   g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); g.drawArrays(g.TRIANGLES, 0, 3);
 }
 const kacheln = () => document.querySelectorAll('#ansicht :is(' + KARTEN + '), .seitenleiste, .rahmen > .st-monatsblick:not([hidden])');
@@ -192,7 +194,7 @@ function malenL(dt, jetzt) {
     if (l.ende && z >= .8) gesichertZeigen(l);
     if (z >= 1 || z <= 0) { const gut = z >= 1; z = 0; if (gut && B.cK.isConnected && !B.reise) B.wendeAb = jetzt; if (gut) { B.loch = null; vorn(false); } else lochWeg(B, l, false); }
   }
-  if (B.zugAb) { zug = (jetzt - B.zugAb) / 1900; if (zug >= 1) { zug = 0; B.zugAb = 0; if (!B.loch) vorn(false); } }
+  if (B.zugAb) { zug = (jetzt - B.zugAb) / 3200; if (zug >= 1) { zug = 0; B.zugAb = 0; if (!B.loch) vorn(false); } }
   const laser = B.ohneLaser || document.querySelector('.ebene') ? 0 : B.w.laser;
   if (laser) for (const e of kacheln()) {
     const r = e.getBoundingClientRect();
@@ -287,14 +289,6 @@ function reisen(jetzt) {
   const r = z.getBoundingClientRect(), p = bahn((jetzt - B.reise.ab) / 1000, { x: h.left + h.width * LOCH_X, y: h.top + h.height / 2, g: h.height * .95 }, { x: r.left + r.width / 2, y: r.top + r.height / 2, g: r.width });
   if (p.fertig) return weg();
   B.wende = p.dreh; B.sog = p.sog; k.style.opacity = p.sicht; k.style.transform = `translate(${(p.x - GROSS / 2).toFixed(1)}px, ${(p.y - GROSS / 2).toFixed(1)}px) scale(${Math.max(.004, p.g / GROSS).toFixed(4)})`;
-}
-/* Server-Animation: Spricht Kontor mit Datenbank oder Server, ziehen Lichtfäden einmal langsam durchs Banner. Läuft schon ein Zug, kommt kein zweiter dazu. */
-const FADEN_MS = 5200;
-export function serverFaeden() { if (B && !B.fadenAb && !reduziert() && B.cH.isConnected && !document.hidden) { B.fadenAb = performance.now(); los(); } }
-let gehoert = false;
-function datenHoeren() {
-  if (gehoert) return; gehoert = true; window.addEventListener('kontor:server', serverFaeden);
-  if (window.kontor && window.kontor.beiDatenbank) window.kontor.beiDatenbank(n => { if (n > 0) serverFaeden(); });
 }
 export function faedenZiehen() { if (!B || reduziert() || B.loch || document.hidden) return; B.zugAb = performance.now(); vorn(true); los(); }
 /* Sichern von Hand: Das Loch wächst aus dem Knopf, die beteiligten Ziele und das Fadengewebe werden hineingezogen, solange gesichert wird.

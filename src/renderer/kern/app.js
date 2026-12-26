@@ -128,7 +128,7 @@ async function serverNetz() {
   a.querySelector('b').textContent = p.ok ? 'IONOS verbunden' : 'IONOS nicht erreichbar';
   a.querySelector('small').textContent = 'Kontor-Server · Mail & Sicherung' + (p.ok ? ' · ' + p.ms + ' ms' : '');
   if (p.ok) window.dispatchEvent(new Event('kontor:server'));
-  if (p.ok) { a.classList.remove('ping'); void a.offsetWidth; a.classList.add('ping'); setTimeout(() => a.classList.remove('ping'), 1100); }
+  if (p.ok) { a.classList.remove('ping'); void a.offsetWidth; a.classList.add('ping'); setTimeout(() => a.classList.remove('ping'), 4200); }
 }
 
 let ansageZeit;

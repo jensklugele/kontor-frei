@@ -5,7 +5,8 @@ import { ausZeile, dateiname } from '../rechnungen/kern.js';
 import { b64, mailHtml } from '../rechnungen/versand.js';
 import { sende, versandMoeglich } from '../../kern/mailversand.js';
 import { eur, dmy } from '../mahnungen/kern.js';
-import { zeitraum, monatVorschlag, daten, csv, KOPF, zeile, liesmich } from './kern.js';
+import { zeitraum, monatVorschlag, daten, csv, tabellen, liesmich } from './kern.js';
+import { paketOrdner } from './paket-kern.js';
 import { uebersichtPdf } from './pdf.js';
 import './steuerberater.css';
 
@@ -22,9 +23,7 @@ export async function bauen(art, wert, d) {
   const Z = zeitraum(art, wert); const D = daten(d.liste, Z.von, Z.bis, window.HMS.calc);
   const pdf = uebersichtPdf(window.jspdf.jsPDF, { ...Z, D, firma: d.firma }); const fehlt = []; const teile = [];
   teile.push({ name: '01_' + Z.titel.replace(/ /g, '_') + '.pdf', data: pdf, mime: 'application/pdf' });
-  teile.push({ name: '02_Rechnungsausgangsbuch_' + Z.label + '.csv', data: csv([KOPF].concat(D.R.map(zeile))), mime: 'text/csv' });
-  teile.push({ name: '03_Zahlungseingaenge_' + Z.label + '.csv', data: csv([KOPF].concat(D.Z.map(zeile))), mime: 'text/csv' });
-  teile.push({ name: '04_Offene_Posten_zum_' + Z.bis + '.csv', data: csv([KOPF].concat(D.OP.map(zeile))), mime: 'text/csv' });
+  tabellen(Z, D).forEach(t => teile.push({ name: t.name, data: csv(t.zeilen), mime: 'text/csv' }));
   if (art === 'jahr') {
     try { const { datevDaten } = await import('../sicherung/index.js'); const r = await datevDaten(Z.jahr, d.firma, false); teile.push({ name: '05_DATEV_' + r.name, data: r.bytes, mime: 'text/csv' }); }
     catch (e) { fehlt.push('DATEV-Buchungsstapel: ' + fehlertext(e)); }
@@ -43,21 +42,37 @@ export async function bauen(art, wert, d) {
   return { art, ...Z, D, pdf, teile, belegBlob, fehlt };
 }
 
-export async function paketSpeichern(art, wert, d) {
-  meldung('Erzeuge Steuerberater-Paket …'); const P = await bauen(art, wert, d); const z = new window.JSZip();
+/* Das fertige Paket als eine ZIP-Datei */
+async function paketZip(art, wert, d) {
+  const P = await bauen(art, wert, d); const z = new window.JSZip();
   P.teile.forEach(t => z.file(t.name, t.data));
   if (P.belegBlob) { const zb = await window.JSZip.loadAsync(P.belegBlob); for (const [n, f] of Object.entries(zb.files)) if (!f.dir) z.file(n, await f.async('uint8array')); }
   const name = 'Steuerberater_' + P.label + '_' + String(d.firma.name || 'Kontor').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') + '.zip';
-  const ort = await window.kontor.datei.speichern(name, await z.generateAsync({ type: 'uint8array', compression: 'DEFLATE' }));
+  return { P, name, bytes: await z.generateAsync({ type: 'uint8array', compression: 'DEFLATE' }) };
+}
+const paketMerken = (P, mehr = {}) => db.abfrage('select rechnung.protokollieren($1, $2, $3::jsonb)', ['Steuerberater-Paket', P.label, JSON.stringify({ belege: P.D.belege.length, fehlt: P.fehlt.length, ...mehr })]).catch(() => { /* nur lesen */ });
+
+export async function paketSpeichern(art, wert, d) {
+  meldung('Erzeuge Steuerberater-Paket …'); const { P, name, bytes } = await paketZip(art, wert, d);
+  const ort = await window.kontor.datei.speichern(name, bytes);
   if (!ort) return null;
-  try { await db.abfrage('select rechnung.protokollieren($1, $2, $3::jsonb)', ['Steuerberater-Paket', P.label, JSON.stringify({ belege: P.D.belege.length, fehlt: P.fehlt.length })]); } catch (e) { /* nur lesen */ }
+  await paketMerken(P);
   meldung('Paket ' + P.label + ' gespeichert' + (P.fehlt.length ? ' – ' + P.fehlt.length + ' Hinweis(e) in LIESMICH.txt' : '') + ': ' + ort);
   return ort;
 }
 
+/* Ohne Nachfrage in den Ablageordner: Steuerberater/2026/2026-12/ bzw. Steuerberater/2026/Jahr/. Ganzes Paket als ZIP, daneben die Tabellen einzeln zum Anklicken. */
+export async function paketAblegen(art, wert, d) {
+  const { P, name, bytes } = await paketZip(art, wert, d); const ordner = paketOrdner(art, wert); const dateien = [];
+  const zip = await window.kontor.ablage.schreiben(ordner + '/' + name, bytes); dateien.push(name);
+  for (const t of P.teile) { await window.kontor.ablage.schreiben(ordner + '/' + t.name, t.data); dateien.push(t.name); }
+  await paketMerken(P, { ordner, datei: name, sha256: await window.HMS.sha256(bytes) });
+  return { ordner: zip.slice(0, -name.length - 1), dateien, fehlt: P.fehlt };
+}
+
 function ebene(html) { const e = document.createElement('div'); e.className = 'ebene'; e.innerHTML = html; document.body.append(e); e.addEventListener('keydown', ev => { if (ev.key === 'Escape') e.remove(); }); return e; }
 
-async function mailDialog(art, wert, d) {
+export async function mailDialog(art, wert, d) {
   const f = d.firma; const an = String(f.stbEmail || '').trim(); if (!an) { meldung('Keine E-Mail-Adresse des Steuerberaters hinterlegt (Einstellungen).', true); return; }
   { const grund = await versandMoeglich(f); if (grund) { meldung(grund, true); return; } }
   meldung('Unterlagen werden zusammengestellt …'); const P = await bauen(art, wert, d);

@@ -65,9 +65,9 @@ export function datenbankEffekte() {
   let p = 0, an = false, zeigT = null, tick = null, ausT = null, letzt = 0;
   const setze = v => { p = v; fill.style.width = v.toFixed(1) + '%'; lb.setAttribute('aria-valuenow', String(Math.round(v))); };
   const puls = () => {
-    const t = Date.now(); if (t - letzt < 3500) return; letzt = t;
+    const t = Date.now(); if (t - letzt < 9000) return; letzt = t;
     if (streif) { streif.classList.remove('los'); void streif.offsetWidth; streif.classList.add('los'); }
-    if (netz) { netz.classList.remove('ping'); void netz.offsetWidth; netz.classList.add('ping'); setTimeout(() => netz.classList.remove('ping'), 1100); }
+    if (netz) { netz.classList.remove('ping'); void netz.offsetWidth; netz.classList.add('ping'); setTimeout(() => netz.classList.remove('ping'), 4200); }
   };
   window.kontor.beiDatenbank((n, ok) => {
     const b = n > 0;

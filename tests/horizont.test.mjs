@@ -28,14 +28,14 @@ test('Reise des Zeichens: vor dem Loch, hinein, dann ohne Sprung genau in die Ec
 });
 test('Nichts kreiselt: Laserkanten stehen, die Server-Animation sind Lichtfäden im Banner', () => {
   const b = lies('kern/horizont-bilder.js'), z = b.slice(b.indexOf('/* F: Eckradius'), b.indexOf('for(int i=0;i<nL;i++)'));
-  assert.doesNotMatch(z, /[^a-z]t\*|schweif|kopf/); assert.match(b.slice(b.indexOf('export const HELD')), /faden>0/); assert.match(lies('kern/horizont.js'), /kontor:server/);
+  assert.doesNotMatch(z, /[^a-z]t\*|schweif|kopf/); assert.match(b.slice(b.indexOf('export const HELD')), /faden>0/); assert.doesNotMatch(lies('kern/horizont.js'), /serverFaeden/); assert.match(lies('kern/horizont.js'), /schlangeStarten/);
 });
 test('Schwarzes Loch im Banner: kommt mit der Reise, verblasst danach und malt in Ruhe nicht', () => {
   const q = lies('kern/horizont.js');
   const naehe = new Function('return ' + q.match(/export const naehe = (.*);/)[1])();
   let w = 0; for (let i = 0; i < 30; i++) w = naehe(w, 1 / 30, true); assert.equal(w, 1);
   let alt = w; for (let i = 0; i < 90; i++) { w = naehe(w, 1 / 30, false); assert.ok(w <= alt && alt - w < .05); alt = w; } assert.equal(w, 0);
-  const h = q.slice(q.indexOf('function malenH'), q.indexOf('const kacheln')); assert.ok(h.indexOf('!B.nah && !B.fadenAb') < h.indexOf('drawArrays'));
+  const h = q.slice(q.indexOf('function malenH'), q.indexOf('const kacheln')); assert.ok(h.indexOf('if (!B.nah)') < h.indexOf('drawArrays'));
 });
 test('Daten sichern: eigener Knopf neben dem Schloss nutzt die vorhandene Sicherung', () => {
   const s = lies('bereiche/start/index.js'), i = s.indexOf('id="st-sichern"');

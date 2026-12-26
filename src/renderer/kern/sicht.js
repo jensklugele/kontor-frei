@@ -1,8 +1,8 @@
 // Netto- oder Bruttoansicht: ein fester Umschalter in der Kopfzeile für das ganze Programm.
-// Netto (grün, kleiner Knopf) = das bleibt; Brutto (gelb, großer Knopf) = mit Steuer. Eingeben lässt sich immer nur in der aktiven Ansicht.
-const MERK = 'kontor.sicht';
-let wert = 'netto';
-try { if (localStorage.getItem(MERK) === 'brutto') wert = 'brutto'; } catch (e) { /* ohne Merken */ }
+// Netto (grün) = das bleibt; Brutto (gelb) = mit Steuer. Beide Knöpfe sind gleich groß, Brutto ist mit der PIN gesichert. Eingeben lässt sich immer nur in der aktiven Ansicht.
+import { frage } from './oberflaeche.js';
+
+let wert = 'netto';   // Kontor startet immer in Netto, Brutto wird nicht gemerkt
 export const sicht = () => wert;
 export const sichtName = () => (wert === 'brutto' ? 'brutto' : 'netto');
 /* Betrag passend zur Ansicht aus einem Ergebnis von HMS.calc */
@@ -24,12 +24,28 @@ function anzeigen() {
 let zeit = 0;
 export function sichtSetzen(neu) {
   if (neu !== 'netto' && neu !== 'brutto') return; const gleich = neu === wert; wert = neu;
-  try { localStorage.setItem(MERK, neu); } catch (e) { /* ohne Merken */ }
   anzeigen(); if (!gleich) document.dispatchEvent(new CustomEvent('kontor:sicht', { detail: neu }));
   const w = document.getElementById('sicht-witz'); if (w) { clearTimeout(zeit); w.hidden = neu !== 'brutto'; if (neu === 'brutto') { w.textContent = witz(offen && offen.el.isConnected ? offen.c : null); zeit = setTimeout(() => { w.hidden = true; }, 9000); } }
+}
+/* Brutto nur mit Freigabe, damit niemand aus Versehen in Brutto weiterschreibt: die PIN vom Start (richtige PIN = gleich frei, kein weiterer Klick),
+   ohne eingerichtete PIN eine Rückfrage. Zurück auf Netto geht immer sofort. */
+const HINWEIS = 'Du gibst dann alle Preise mit Steuer ein, Netto ist gesperrt und rechnet nur mit.';
+async function bruttoErlaubt() {
+  const { freigabe } = await import('./sperre-ui.js');
+  const mitPin = await freigabe('Wirklich in Brutto weiterarbeiten?', HINWEIS + ' Bitte PIN eingeben.');
+  return mitPin === null ? frage('Wirklich in Brutto weiterarbeiten?', HINWEIS + ' In deinen Verträgen steht meistens der Nettopreis.', { ja: 'Ja, in Brutto', nein: 'Bei Netto bleiben' }) : mitPin;
+}
+let fragt = false;
+export async function umschalten(neu, erlaubt = bruttoErlaubt) {
+  if (fragt) return;
+  if (neu === 'brutto' && wert !== 'brutto') {
+    fragt = true;
+    try { if (!await erlaubt()) return; } finally { fragt = false; }
+  }
+  sichtSetzen(neu);
 }
 /* bei jedem Wechsel: fn, solange el noch auf der Seite ist */
 export function beiSicht(el, fn) { const h = () => { if (!el.isConnected) { document.removeEventListener('kontor:sicht', h); return; } fn(); }; document.addEventListener('kontor:sicht', h); }
 
 export const schalterHtml = `<div class="sicht-schalter" role="group" aria-label="Alle Beträge netto oder brutto anzeigen und eingeben"><button type="button" class="sicht-knopf netto" data-sicht="netto" aria-pressed="false" title="Nettoansicht: ohne Steuer, der kleinere Betrag. Eingeben kannst du jetzt nur netto.">Netto</button><button type="button" class="sicht-knopf brutto" data-sicht="brutto" aria-pressed="false" title="Bruttoansicht: mit Steuer, der größere Betrag. Eingeben kannst du jetzt nur brutto.">Brutto</button><div id="sicht-witz" class="sicht-witz" role="status" hidden></div></div>`;
-export function schalterAnbringen(leiste) { leiste.querySelectorAll('[data-sicht]').forEach(b => { b.onclick = () => sichtSetzen(b.dataset.sicht); }); anzeigen(); }
+export function schalterAnbringen(leiste) { leiste.querySelectorAll('[data-sicht]').forEach(b => { b.onclick = () => umschalten(b.dataset.sicht); }); anzeigen(); }

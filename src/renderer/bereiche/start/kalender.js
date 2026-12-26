@@ -1,4 +1,5 @@
 // Kalender-Karte für die Startseite: Monat mit Feiertagen (bundesweit + Sachsen), besonderen Tagen, Tageswetter (DWD) und Uhr.
+import { paketName, paketMoeglich } from '../steuerberater/paket-kern.js';
 const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const plus = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 const fehlertext = e => String((e && e.message) || e).replace(/^Error invoking remote method '[^']+': /, '').replace(/^(Error|error): /, '');
@@ -56,6 +57,7 @@ export function kalenderKarte(box, { ort = '' } = {}) {
     const TT = termineJeTag(TER.L, B); const morgen = iso(plus(new Date(), 1));
     const kommend = Object.entries(B).filter(([d]) => d >= heute).sort(([a], [b]) => a.localeCompare(b)).slice(0, 5);
     box.innerHTML = `<div class="kal-kopf"><h2 class="unter">${MON[m]} ${j}</h2><div class="kal-nav"><button type="button" class="knopf klein" data-n="-1" aria-label="Voriger Monat">‹</button><button type="button" class="knopf klein" data-n="0">Heute</button><button type="button" class="knopf klein" data-n="1" aria-label="Nächster Monat">›</button></div></div>
+      <div class="kal-paket" role="group" aria-label="Pakete für den Steuerberater"><span class="blass">Für den Steuerberater:</span>${[['monat', j + '-' + String(m + 1).padStart(2, '0')], ['jahr', String(j)]].map(([a, w]) => `<button type="button" data-paket="${w}" data-art="${a}" ${paketMoeglich(a, w) ? `title="Paket ${paketName(a, w)} herunterladen oder senden"` : 'disabled title="Hat noch nicht begonnen"'}>${paketName(a, w)}</button>`).join('')}<button type="button" id="kal-csv">CSV aktuell</button></div>
       <div class="kal-koerper"><div class="kal-gitter" role="grid" aria-label="${MON[m]} ${j}">${['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(t => `<span class="kal-wt" role="columnheader">${t}</span>`).join('')}
         ${tage.map(d => { const k = iso(d); const b = B[k] || []; const w = W.get(k); const frei = b.some(x => x.frei);
           const cls = ['kal-tag', d.getMonth() !== m ? 'aus' : '', d.getDay() === 0 || d.getDay() === 6 ? 'we' : '', frei ? 'frei' : b.length ? 'besonders' : '', k === heute ? 'heute' : ''].filter(Boolean).join(' ');
@@ -69,6 +71,8 @@ export function kalenderKarte(box, { ort = '' } = {}) {
             <button type="button" class="knopf klein" id="kal-qok">Kalender verbinden</button><p class="klein" id="kal-qm" aria-live="polite"></p>` : ''}</details>
           <div class="kal-wetter">${!ort ? '<span class="blass">Für das Wetter in den Einstellungen den Ort der Firma eintragen.</span>' : !wetterAn() ? `<button type="button" class="knopf klein" id="kal-wan">Wetter für ${esc(ort)} anzeigen</button>` : wetter ? `<span>${SYMBOL[(W.get(heute) || {}).symbol] || ''} <b>${(W.get(heute) || {}).max ?? '–'}°</b> heute in ${esc(wetter.ort)}</span><span class="blass klein">${esc(wetter.quelle)}</span><button type="button" class="knopf klein" id="kal-waus">Wetter ausblenden</button>` : wetterFehler ? `<span class="blass">${esc(wetterFehler)}</span>` : '<span class="blass">Wetter wird geladen …</span>'}</div></div></div>`;
     box.querySelectorAll('[data-n]').forEach(b => { b.onclick = () => { const n = +b.dataset.n; ansicht = n === 0 ? new Date(new Date().getFullYear(), new Date().getMonth(), 1) : new Date(ansicht.getFullYear(), ansicht.getMonth() + n, 1); zeichnen(); termineLaden(); }; });
+    box.querySelectorAll('[data-paket]').forEach(b => { b.onclick = () => import('../steuerberater/paket.js').then(x => x.paketFenster(b.dataset.art, b.dataset.paket)); });
+    import('../steuerberater/ansicht.js').then(x => { const k = box.querySelector('#kal-csv'); if (k && !k.dataset.da) { k.dataset.da = '1'; x.csvKnopf(k); } }).catch(() => {});
     const an = box.querySelector('#kal-wan'); if (an) an.onclick = () => { merk('kontor-wetter', '1'); laden(); };
     const aus = box.querySelector('#kal-waus'); if (aus) aus.onclick = () => { merk('kontor-wetter', '0'); wetter = null; zeichnen(); };
     const v = box.querySelector('.kal-verbinden');

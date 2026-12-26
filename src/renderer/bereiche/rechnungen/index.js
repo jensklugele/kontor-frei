@@ -79,7 +79,7 @@ export default {
 const SAMMEL_AB = '2026-12-13';
 export function sammelOffen(d) {
   const g = (d.firma && d.firma.gedruckt) || {};
-  return d.liste.filter(i => i.mailId && i.versendetAm && String(i.versendetAm).slice(0, 10) >= SAMMEL_AB && i.art !== 'storno' && i.status !== 'storniert' && !g[i.nr])
+  return d.liste.filter(i => i.mailId && i.versendetAm && String(i.versendetAm).slice(0, 10) >= SAMMEL_AB && i.status !== 'storniert' && !g[i.nr])
     .sort((a, b) => String(a.nr).localeCompare(String(b.nr), 'de', { numeric: true }));
 }
 export async function sammelDruckStart() { try { const d = await laden(); await sammelDruck(document.createElement('div'), d); } catch (e) { meldung(fehlertext(e), true); } }
@@ -156,10 +156,12 @@ function bearbeiten(el, E, k) {
   krume(E.nr && E.status !== 'neu' && E._orig ? 'Entwurf ' + E.nr : 'Neue Rechnung');
   editorZeigen(el, E, k, {
     zurueck: async () => { const d = await laden(); liste(el, d); },
-    oeffnen: async nr => { const d = await laden(); einzeln(el, d, nr); }
+    oeffnen: async (nr, gesendet) => { const d = await laden(); await einzeln(el, d, nr); if (gesendet) gleichDrucken(el); }
   });
 }
 
+/* Nach dem Senden geht das PDF gleich zum Drucken auf, damit der Ausdruck nicht vergessen wird */
+function gleichDrucken(el) { const b = el.querySelector('#r-druck.druck-erinnern'); if (b) { b.scrollIntoView({ block: 'center' }); b.click(); } }
 async function einzeln(el, d, nr) {
   OFFEN = nr;
   const z = (await db.abfrage('select nr, status, art, doc, festgeschrieben_am, firma_snapshot, xml from rechnung.rechnungen where nr = $1', [nr]))[0];
@@ -171,7 +173,7 @@ async function einzeln(el, d, nr) {
   const kunde = d.kunden.get(String(inv.kdnr));
   const prot = await db.abfrage('select seq, zeit, aktion, details from rechnung.protokoll where nr = $1 order by seq', [nr]).catch(() => []);
   /* Druck-Erinnerung: versendet, aber noch nicht gedruckt → Druckknopf leuchtet mit kreisendem Rand */
-  const druckFehlt = !!inv.versendetAm && inv.art !== 'storno' && inv.status !== 'storniert' && !((d.firma && d.firma.gedruckt) || {})[inv.nr];
+  const druckFehlt = !!inv.versendetAm && inv.status !== 'storniert' && !((d.firma && d.firma.gedruckt) || {})[inv.nr];
   const FL = filtern(d.liste, F); const pos = FL.findIndex(i => i.nr === nr); const vor = pos > 0 ? FL[pos - 1].nr : null; const nach = pos >= 0 && pos < FL.length - 1 ? FL[pos + 1].nr : null;
   el.innerHTML = `<div class="blaettern"><a href="#rechnungen" class="zurueck" id="r-zur">← zurück zu Rechnungen</a>
     <span class="blaettern-knoepfe"><button type="button" class="knopf klein" id="r-vor" ${vor ? '' : 'disabled'} title="${vor ? esc('Vorherige: ' + vor) : ''}" aria-label="Vorherige Rechnung">‹</button><span class="blass">${pos >= 0 ? (pos + 1) + ' / ' + FL.length : ''}</span><button type="button" class="knopf klein" id="r-nach" ${nach ? '' : 'disabled'} title="${nach ? esc('Nächste: ' + nach) : ''}" aria-label="Nächste Rechnung">›</button></span></div>
@@ -232,7 +234,8 @@ async function einzeln(el, d, nr) {
       const A = await anlagen(inv, d.firma, { vorjahr: vj }); const haupt = await ansicht();
       const bytes = A.length ? await pdfsVerbinden([haupt, ...A.map(a => a.bytes)]) : haupt;
       await window.kontor.datei.pdfOeffnen(dateiname(inv) + (inv.status === 'storniert' ? '_STORNIERT' : '') + (A.length ? '_mit_Anlagen' : '') + '.pdf', bytes);
-      if (druckFehlt) await alsGedruckt();
+      /* Geöffnet ist noch nicht gedruckt: erst das Ja setzt den Vermerk, sonst erinnert Kontor weiter */
+      if (druckFehlt && await frage('Ist sie ausgedruckt?', 'Das PDF von ' + inv.nr + ' ist offen. Drucke es dort aus und bestätige es dann hier.', { ja: 'Ja, ausgedruckt', nein: 'Noch nicht' })) { await alsGedruckt(); meldung(inv.nr + ' ist als gedruckt vermerkt.'); }
     } catch (e) { meldung(fehlertext(e), true); }
   });
   /* Druck-Erinnerung: schwebender Knopf, solange der echte Druckknopf beim Scrollen nicht sichtbar ist */
@@ -267,7 +270,7 @@ async function einzeln(el, d, nr) {
   }
   el.querySelectorAll('[data-anlage]').forEach(b => { b.onclick = async () => { try { const a = (await anlagen(inv, d.firma, { vorjahr: vj })).find(x => x.name.startsWith(b.dataset.anlage)); if (a) await window.kontor.datei.pdfOeffnen(a.name, a.bytes); } catch (e) { meldung(fehlertext(e), true); } }; });
   knopf('#r-mahnen', async () => { const { mahnDialog } = await import('../mahnungen/index.js'); mahnDialog(nr, { fertig: async () => einzeln(el, await laden(), nr) }); });
-  knopf('#r-mail', async () => { const { perEmail } = await import('./versand-ui.js'); const k = await kontextLaden(); if (await perEmail({ nr, k })) { await einzeln(el, await laden(), nr); const b = el.querySelector('#r-druck.druck-erinnern'); if (b) b.scrollIntoView({ behavior: 'smooth', block: 'center' }); } });
+  knopf('#r-mail', async () => { const { perEmail } = await import('./versand-ui.js'); const k = await kontextLaden(); if (await perEmail({ nr, k })) { await einzeln(el, await laden(), nr); gleichDrucken(el); } });
   knopf('#r-post', async () => { const { perPost } = await import('./versand-ui.js'); const k = await kontextLaden(); if (await perPost({ nr, k })) einzeln(el, await laden(), nr); });
   knopf('#r-bezahlt', async () => {
     const am = await frageWert('Als bezahlt markieren', 'Zahlungseingang am', { art: 'date', wert: heute(), ja: 'Als bezahlt markieren' }); if (!am) return;

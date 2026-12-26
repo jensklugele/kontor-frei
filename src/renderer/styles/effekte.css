@@ -43,16 +43,16 @@ body.sp-rein .rahmen { animation: kAppRein .9s cubic-bezier(.2,.8,.2,1) both; }
 #lebenszeichen::before { content: ""; position: absolute; top: 0; left: -40%; width: 40%; height: 100%;
   background: linear-gradient(90deg, transparent, rgba(196,181,253,0) 10%, #a78bfa 55%, #f5f3ff 80%, transparent); filter: drop-shadow(0 0 6px rgba(167,139,250,.95)); }
 #lebenszeichen.los { opacity: 1; }
-#lebenszeichen.los::before { animation: kZug 1.6s cubic-bezier(.45,.05,.25,1) forwards; }
+#lebenszeichen.los::before { animation: kZug 4.5s cubic-bezier(.45,.05,.25,1) forwards; }
 
 /* Verbindungskugel: atmet lila, sendet Wellen, Lichtfluss unten; beim Datenbankkontakt ein Ping */
 .netz[data-st="ok"] .orb { background: radial-gradient(circle at 32% 28%, #fff 0 8%, #a78bfa 38%, #5b21b6 100%); animation: kAtmen 2.6s ease-in-out infinite; position: relative; }
 .netz[data-st="ok"] .orb::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid rgba(167,139,250,.75); animation: kWelle 2.6s ease-out infinite; }
 .netz[data-st="ok"]::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 4px; height: 2px; border-radius: 2px;
-  background: linear-gradient(90deg, transparent, rgba(167,139,250,.95), transparent) no-repeat; background-size: 35% 100%; animation: kFluss 2.4s linear infinite; opacity: .85; }
-.netz[data-st="verbinde"] .orb { background: #f5c451; animation: kBlinken 1s ease-in-out infinite; }
+  background: linear-gradient(90deg, transparent, rgba(167,139,250,.95), transparent) no-repeat; background-size: 35% 100%; animation: kFluss 7s linear infinite; opacity: .85; }
+.netz[data-st="verbinde"] .orb { background: #f5c451; animation: kBlinken 3s ease-in-out infinite; }
 .netz.ping .orb { animation: kOrbPing .9s cubic-bezier(.2,.9,.25,1.2); }
-.netz.ping::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(90deg, transparent, rgba(167,139,250,.28), transparent); animation: kGlanz 1s ease-out forwards; pointer-events: none; }
+.netz.ping::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(90deg, transparent, rgba(167,139,250,.28), transparent); animation: kGlanz 4s ease-in-out forwards; pointer-events: none; }
 
 /* Lichtshow beim Sichern */
 .k-show { position: fixed; inset: 0; z-index: 9998; pointer-events: none; }
@@ -179,7 +179,7 @@ html.d-ruhig .rb-licht { animation: none; }
 .staerken-liste li.vorfuehr-karte::before { content: ''; position: absolute; inset: -2px; border-radius: inherit; z-index: -1; padding: 2px;
   background: conic-gradient(from var(--vf-winkel), transparent 0deg, #8b5cf6 70deg, #c4b5fd 110deg, #8b5cf6 150deg, transparent 220deg, transparent 360deg);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
-  animation: vf-kreisen 2.2s linear infinite; }
+  animation: vf-kreisen 5s linear infinite; }
 .staerken-liste li.vorfuehr-karte:hover, .staerken-liste li.vorfuehr-karte:focus-visible { box-shadow: 0 0 18px rgba(139,92,246,.35); outline: none; }
 @keyframes vf-kreisen { to { --vf-winkel: 360deg; } }
 .vorfuehr-schild { position: fixed; top: .7rem; left: 50%; transform: translateX(-50%); z-index: 60; font: 600 .78rem var(--schrift); letter-spacing: .04em;
@@ -318,7 +318,7 @@ body.gesperrt { overflow: hidden; }
 .netz .orb { position: relative; width: 16px; height: 16px; }
 .netz .orb::after { content: ""; position: absolute; inset: 3px; background: url("../assets/Kontor-K-weiss.svg") center / contain no-repeat; opacity: .9; }
 /* Verbindungsaufbau: Punkt wechselt lila – rot – blau, verbunden: grün */
-.netz[data-st="verbinde"] .orb { animation: verbindeFarben 1.8s linear infinite; }
+.netz[data-st="verbinde"] .orb { animation: verbindeFarben 5s linear infinite; }
 @keyframes verbindeFarben { 0% { background: #8b5cf6; box-shadow: 0 0 8px #8b5cf6; } 33% { background: #ef4444; box-shadow: 0 0 8px #ef4444; }
   66% { background: #3b82f6; box-shadow: 0 0 8px #3b82f6; } 100% { background: #8b5cf6; box-shadow: 0 0 8px #8b5cf6; } }
 html.d-ruhig #splash .sp-k, html.d-ruhig .netz .orb { animation: none !important; }
@@ -330,14 +330,14 @@ html.d-ruhig #splash .sp-k, html.d-ruhig .netz .orb { animation: none !important
   fill: none; stroke: var(--leiste-leise, #a59fb3); stroke-width: 1.6; stroke-linecap: round; }
 .netz.lokal .pc circle { fill: currentColor; stroke: none; color: #58d68d; }
 .netz.lokal[data-st="offline"] .orb { background: #f5c451; box-shadow: 0 0 8px rgba(245,196,81,.7); }
-.netz.lokal[data-st="offline"] .pc circle { color: #f5c451; animation: platte 1.2s steps(2) infinite; }
+.netz.lokal[data-st="offline"] .pc circle { color: #f5c451; animation: platte 3s ease-in-out infinite; }
 @keyframes platte { 50% { opacity: .2; } }
 .netz.lokal .sync-ring { position: absolute; inset: 0; border-radius: 10px; pointer-events: none; opacity: 0; }
 .netz.lokal.sync .sync-ring { opacity: 1; padding: 1px; background: conic-gradient(from var(--w, 0deg), #8b5cf6, #ef4444, #3b82f6, #58d68d, #8b5cf6);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: syncDreh 1.4s linear infinite; }
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: syncDreh 5s linear infinite; }
 @property --w { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 @keyframes syncDreh { to { --w: 360deg; } }
-.netz.lokal.sync .pc { animation: kMuenze 1.6s ease-in-out infinite; }
+.netz.lokal.sync .pc { animation: kMuenze 5s ease-in-out infinite; }
 html.ist-offline .fensterleiste::after { content: "Offline · Entwürfe werden lokal gespeichert · Festschreiben erst wieder mit Internet";
   display: block; margin: .4rem auto 0; width: fit-content; padding: .25rem .8rem; border-radius: 999px; font-size: .78rem;
   color: #3b2a00; background: #f5c451; }

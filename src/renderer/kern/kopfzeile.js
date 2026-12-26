@@ -1,13 +1,14 @@
 // Kopfzeile oben (statt Browser-/Windows-Leiste): Brotkrumen links, Schnellsuche in der Mitte, Neue Rechnung und Kundenkonto rechts (Sichern sitzt im Banner neben dem Schloss und im Bereich Sicherung).
 // Schnellsuche (Strg+K): Rechnungen (Nr., Objekt, Empfänger, Betreff) und Kunden (Name, Kd-Nr., Objekte, Verwaltung).
 import { esc } from './oberflaeche.js';
+import { paketSuche } from '../bereiche/steuerberater/paket-kern.js';
 import { schalterHtml, schalterAnbringen } from './sicht.js';
 
 /* „Kunde 230“, „Kd-Nr. 230“ und „230“ meinen dasselbe */
 const suchtext = q => String(q || '').trim().toLowerCase().replace(/^(?:kundennummer|kunden-?nr\.?|kunde|kd\.?-?\s?nr\.?|kd\.?)\s*:?\s*(?=\S*\d\S*$)/, '');
 const kundenTreffer = k => ({ art: 'kunde', id: String(k.kdnr), titel: k.kdnr + ' · ' + (k.name || ''), unter: [(k.objekte || []).slice(0, 3).join(', '), k.verwaltung].filter(Boolean).join(' · ') });
 
-export function suchtreffer(q, rechnungen, kunden, n = 8) {
+export function suchtreffer(q, rechnungen, kunden, n = 8, pakete = new Map()) {
   const s = suchtext(q); if (!s) return [];
   const nummer = k => String(k.kdnr).toLowerCase();
   if (s.length < 2) return kunden.filter(k => nummer(k) === s).map(kundenTreffer);   // ein Zeichen: nur die genaue Kundennummer
@@ -19,7 +20,8 @@ export function suchtreffer(q, rechnungen, kunden, n = 8) {
     .map(k => ({ k, rang: nummer(k) === s ? 0 : nummer(k).startsWith(s) ? 1 : 2 }))
     .sort((a, b) => a.rang - b.rang || (a.rang === 1 ? nummer(a.k).localeCompare(nummer(b.k), 'de', { numeric: true }) : 0))
     .slice(0, 5).map(x => kundenTreffer(x.k));
-  return [...K, ...R];
+  const P = paketSuche(q).map(p => ({ art: 'paket', id: p.wert, zeitraum: p.art, titel: p.name + ' · Steuerberater-Paket', unter: 'CSV' + (p.art === 'jahr' ? ', DATEV' : '') + ', Belege · ' + (pakete.get(p.wert) ? 'gespeichert am ' + new Date(pakete.get(p.wert)).toLocaleDateString('de-DE') : 'noch nicht gespeichert') }));
+  return [...K, ...P, ...R];
 }
 
 export function kopfzeileAnbringen() {
@@ -30,10 +32,11 @@ export function kopfzeileAnbringen() {
   const q = leiste.querySelector('#kopf-q'), box = leiste.querySelector('#kopf-treffer');
   let abruf = null, zeit = 0, wahl = -1, T = [], lauf = 0, bereit = null;
   const holen = async () => {
-    const [r, k] = await Promise.all([
+    const [r, k, p] = await Promise.all([
       window.kontor.daten.abfrage("select nr, status, doc->>'objekt' objekt, doc->>'betreff' betreff, doc->'empfaenger' empfaenger, doc->>'kdnr' kdnr from rechnung.rechnungen"),
-      window.kontor.daten.abfrage("select kdnr, doc->>'name' as name, doc->>'verwaltung' as verwaltung, doc->'objekte' as objekte, doc->>'email' as email from rechnung.kunden")]);
-    return { r, k };
+      window.kontor.daten.abfrage("select kdnr, doc->>'name' as name, doc->>'verwaltung' as verwaltung, doc->'objekte' as objekte, doc->>'email' as email from rechnung.kunden"),
+      window.kontor.daten.abfrage("select nr, max(zeit) zeit from rechnung.protokoll where aktion = 'Steuerberater-Paket' group by nr").catch(() => [])]);
+    return { r, k, p: new Map(p.map(x => [String(x.nr), x.zeit])) };
   };
   /* Ein Abruf für alle Tastendrücke, höchstens eine Minute alt */
   const laden = () => {
@@ -44,10 +47,11 @@ export function kopfzeileAnbringen() {
   const oeffnen = async t => {
     zu(); q.value = ''; q.blur();
     if (t.art === 'rechnung') (await import('../bereiche/rechnungen/index.js')).rechnungOeffnen(t.id);
+    else if (t.art === 'paket') (await import('../bereiche/steuerberater/paket.js')).paketFenster(t.zeitraum, t.id);
     else (await import('../bereiche/kunden/index.js')).kundeOeffnen(t.id);
   };
   const zeigen = () => {
-    box.innerHTML = T.length ? T.map((t, i) => `<button type="button" role="option" class="kopf-t${i === wahl ? ' an' : ''}" data-i="${i}" aria-selected="${i === wahl}"><span class="kopf-art ${t.art}">${t.art === 'kunde' ? 'Kunde' : 'Rechnung'}</span><b>${esc(t.titel)}</b><small>${esc(t.unter)}</small></button>`).join('') : '<p class="blass">Nichts gefunden.</p>';
+    box.innerHTML = T.length ? T.map((t, i) => `<button type="button" role="option" class="kopf-t${i === wahl ? ' an' : ''}" data-i="${i}" aria-selected="${i === wahl}"><span class="kopf-art ${t.art}">${t.art === 'kunde' ? 'Kunde' : t.art === 'paket' ? 'Paket' : 'Rechnung'}</span><b>${esc(t.titel)}</b><small>${esc(t.unter)}</small></button>`).join('') : '<p class="blass">Nichts gefunden.</p>';
     box.hidden = false; box.querySelectorAll('[data-i]').forEach(b => { b.onmousedown = ev => { ev.preventDefault(); oeffnen(T[+b.dataset.i]); }; });
   };
   const suchen = async () => {
@@ -55,7 +59,7 @@ export function kopfzeileAnbringen() {
     if (!q.value.trim()) { zu(); return; }
     try {
       const d = await laden(); if (l !== lauf) return;   // inzwischen weitergetippt
-      T = suchtreffer(q.value, d.r, d.k); if (!T.length && q.value.trim().length < 2) { box.hidden = true; return; }
+      T = suchtreffer(q.value, d.r, d.k, 8, d.p); if (!T.length && q.value.trim().length < 2) { box.hidden = true; return; }
       wahl = T.length ? 0 : -1; zeigen();
     } catch (e) { if (l !== lauf) return; box.innerHTML = '<p class="blass">Suche gerade nicht möglich.</p>'; box.hidden = false; }
   };

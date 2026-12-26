@@ -9,7 +9,7 @@ const ZURUECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H8"/
 let OFFEN = null;
 
 /* Gemeinsames Tastenfeld. art: 'entsperren' | 'festlegen'. Liefert ein Promise, das beim Öffnen erfüllt wird. */
-function tresor({ titel, text, touchId = false, pruefen, passwortWeg = false, abbrechbar = false }) {
+function tresor({ titel, text, touchId = false, pruefen, passwortWeg = false, abbrechbar = false, abbruchText = 'Abbrechen', flott = false }) {
   return new Promise(fertig => {
     const e = document.createElement('div'); e.className = 'tresor-ebene'; e.setAttribute('role', 'dialog'); e.setAttribute('aria-modal', 'true'); e.setAttribute('aria-label', titel);
     e.innerHTML = `<div class="tresor-box">
@@ -19,7 +19,7 @@ function tresor({ titel, text, touchId = false, pruefen, passwortWeg = false, ab
       <div class="tresor-tasten">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(z => `<button type="button" data-z="${z}" aria-label="${z}">${z}</button>`).join('')}
         <button type="button" class="leise" id="tr-finger" ${touchId ? '' : 'hidden'} aria-label="Mit Fingerabdruck entsperren">${FINGER}</button>${touchId ? '' : '<span></span>'}
         <button type="button" data-z="0" aria-label="0">0</button><button type="button" class="leise" id="tr-weg" aria-label="Ziffer löschen">${ZURUECK}</button></div>
-      ${abbrechbar ? '<button type="button" class="tresor-link" id="tr-abbr">Abbrechen</button>' : ''}
+      ${abbrechbar ? `<button type="button" class="tresor-link" id="tr-abbr">${esc(abbruchText)}</button>` : ''}
       ${passwortWeg ? '<button type="button" class="tresor-link" id="tr-pw">PIN vergessen? Mit Kontor-Passwort entsperren</button>' : ''}
       <div class="tresor-pw" id="tr-pwform" hidden><input type="password" id="tr-pwin" placeholder="Kontor-Passwort" autocomplete="current-password"><button type="button" class="knopf haupt" id="tr-pwok">Entsperren</button></div>
     </div>`;
@@ -35,8 +35,8 @@ function tresor({ titel, text, touchId = false, pruefen, passwortWeg = false, ab
       document.removeEventListener('keydown', taste, true);
       e.classList.add('oeffnet'); punkte.forEach(p => p.classList.add('an'));
       rad.style.removeProperty('--s'); schritte = 0;
-      setTimeout(() => e.classList.add('auf'), 980);
-      setTimeout(() => { e.remove(); fertig(true); }, 1700);
+      setTimeout(() => e.classList.add('auf'), flott ? 120 : 980);
+      setTimeout(() => { e.remove(); fertig(true); }, flott ? 620 : 1700);
     };
     const falsch = t => { e.classList.remove('falsch'); void e.offsetWidth; e.classList.add('falsch'); sag(t, true); eingabe = ''; zeichnen(); werkDrehen(-3); };
     const fertigEingabe = async () => {
@@ -57,6 +57,7 @@ function tresor({ titel, text, touchId = false, pruefen, passwortWeg = false, ab
       if (e.querySelector('#tr-pwform:not([hidden])') && ev.target.id === 'tr-pwin') { if (ev.key === 'Enter') e.querySelector('#tr-pwok').click(); return; }
       if (/^\d$/.test(ev.key)) { ev.preventDefault(); const b = e.querySelector(`[data-z="${ev.key}"]`); if (b) { b.classList.add('druck'); setTimeout(() => b.classList.remove('druck'), 120); } druecke(ev.key); }
       else if (ev.key === 'Backspace') { ev.preventDefault(); druecke('weg'); }
+      else if (ev.key === 'Escape' && abbrechbar) { ev.preventDefault(); e.querySelector('#tr-abbr').click(); }
       else if (ev.key === 'Escape' || ev.key === 'Tab') ev.preventDefault();
     };
     document.addEventListener('keydown', taste, true);
@@ -78,17 +79,29 @@ function tresor({ titel, text, touchId = false, pruefen, passwortWeg = false, ab
   });
 }
 
+async function pinPruefen(pin) {
+  const r = await S().pruefen(pin); if (r.ok) return true;
+  if (r.nurPasswort) { OFFEN.zeigeNurPasswort(); return 'Zu viele Fehlversuche – bitte mit dem Kontor-Passwort entsperren.'; }
+  return 'Falsche PIN' + (r.rest ? ` – noch ${r.rest} Versuch${r.rest === 1 ? '' : 'e'}.` : '.');
+}
+
 /* Entsperren, falls eine PIN eingerichtet ist */
 export async function entsperren(grund = '') {
   if (!S()) return; if (OFFEN && OFFEN.isConnected) return;
   const st = await S().status(); if (!st.pin) return;
   const text = grund === 'leerlauf' ? 'Kontor hat sich nach einer Pause gesperrt.' : grund === 'bildschirm' || grund === 'ruhezustand' ? 'Kontor war gesperrt, während der Bildschirm aus war.' : st.touchId ? 'Finger auflegen oder PIN eingeben.' : 'Bitte PIN eingeben.';
   const p = tresor({ titel: 'Kontor ist gesperrt', text, touchId: st.touchId, passwortWeg: true,
-    pruefen: async pin => {
-      const r = await S().pruefen(pin); if (r.ok) return true;
-      if (r.nurPasswort) { OFFEN.zeigeNurPasswort(); return 'Zu viele Fehlversuche – bitte mit dem Kontor-Passwort entsperren.'; }
-      return 'Falsche PIN' + (r.rest ? ` – noch ${r.rest} Versuch${r.rest === 1 ? '' : 'e'}.` : '.');
-    } });
+    pruefen: pinPruefen });
+  if (st.nurPasswort) setTimeout(() => OFFEN && OFFEN.zeigeNurPasswort(), 50);
+  return p;
+}
+
+/* Freigabe für eine heikle Umstellung mit derselben PIN: true = frei, false = abgebrochen, null = es ist keine PIN eingerichtet.
+   Nach der vierten Ziffer wird sofort geprüft, es gibt keinen Knopf zum Bestätigen. */
+export async function freigabe(titel, text) {
+  if (!S()) return null; if (OFFEN && OFFEN.isConnected) return false;
+  let st; try { st = await S().status(); } catch (e) { return null; } if (!st || !st.pin) return null;
+  const p = tresor({ titel, text, touchId: st.touchId, passwortWeg: true, abbrechbar: true, abbruchText: 'Bei Netto bleiben', flott: true, pruefen: pinPruefen });
   if (st.nurPasswort) setTimeout(() => OFFEN && OFFEN.zeigeNurPasswort(), 50);
   return p;
 }

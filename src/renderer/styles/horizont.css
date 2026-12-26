@@ -15,6 +15,9 @@ html.horizont body { background: #07050d; }
 html.hz-start #hz-grund { opacity: 1; }
 #hz-licht { z-index: 3; transition: opacity .35s ease; }
 #hz-licht.fort { opacity: 0; transition-duration: .08s; }
+/* Lichtschlange der Startseite (schlange.js): über der Kopfzeile, aber unter Suchergebnissen und Fenstern */
+#hz-schlange { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 6; pointer-events: none; }
+@media print { #hz-schlange { display: none; } }
 html.hz-vorn #hz-licht { z-index: 9998; opacity: 1; }
 
 /* Karten aus dunklem Glas */

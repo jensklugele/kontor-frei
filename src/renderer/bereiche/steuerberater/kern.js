@@ -95,3 +95,9 @@ Hinweise für die Steuerberatung:
 - Alle Belege sind festgeschrieben (GoBD) und in einer manipulationssicheren Protokollkette nachgewiesen.
 ${fehlt.length ? '\nNicht enthalten / Fehler:\n- ' + fehlt.join('\n- ') + '\n' : ''}`;
 }
+
+/* Die Tabellen eines Pakets. Datei und Anzeige („CSV aktuell“) nehmen beide genau diese Zeilen, damit nichts auseinanderläuft. */
+export const tabellen = (Z, D) => [
+  { id: 'ausgang', titel: 'Rechnungsausgangsbuch', name: '02_Rechnungsausgangsbuch_' + Z.label + '.csv', zeilen: [KOPF, ...D.R.map(zeile)], summe: D.sR },
+  { id: 'zahlung', titel: 'Zahlungseingänge', name: '03_Zahlungseingaenge_' + Z.label + '.csv', zeilen: [KOPF, ...D.Z.map(zeile)], summe: D.sZ },
+  { id: 'offen', titel: 'Offene Posten', name: '04_Offene_Posten_zum_' + Z.bis + '.csv', zeilen: [KOPF, ...D.OP.map(zeile)], summe: D.sOP }];

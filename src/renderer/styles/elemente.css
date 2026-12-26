@@ -277,12 +277,12 @@ label.knopf.aus { opacity: .5; pointer-events: none; }
 .sp-hilfe { display: block; font-weight: 400; font-size: .7rem; color: var(--text-leise); }
 td.b-netto { color: var(--netto); } td.b-brutto { color: var(--brutto); font-weight: 700; }
 
-/* Umschalter Netto/Brutto in der Kopfzeile: kleiner Knopf = kleinerer Betrag, großer Knopf = größerer Betrag; der aktive leuchtet */
+/* Umschalter Netto/Brutto in der Kopfzeile: beide gleich groß, der aktive leuchtet */
 .kopf-knoepfe { align-items: center; }
 .sicht-schalter { position: relative; display: flex; align-items: center; gap: .35rem; margin-right: .3rem; }
-.sicht-knopf { border-radius: 9px; font: inherit; font-weight: 700; cursor: pointer; line-height: 1; opacity: .62; transition: opacity .18s ease, box-shadow .18s ease; }
-.sicht-knopf.netto { height: 25px; padding: 0 .6rem; font-size: .76rem; color: var(--netto); background: var(--netto-hauch); border: 1px solid var(--netto-rand); }
-.sicht-knopf.brutto { height: 34px; padding: 0 1rem; font-size: 1.02rem; color: var(--brutto); background: var(--brutto-hauch); border: 1px solid var(--brutto-rand); }
+.sicht-knopf { height: 32px; width: 72px; padding: 0; font-size: .86rem; border-radius: 9px; font: inherit; font-weight: 700; cursor: pointer; line-height: 1; opacity: .62; transition: opacity .18s ease, box-shadow .18s ease; }
+.sicht-knopf.netto { color: var(--netto); background: var(--netto-hauch); border: 1px solid var(--netto-rand); }
+.sicht-knopf.brutto { color: var(--brutto); background: var(--brutto-hauch); border: 1px solid var(--brutto-rand); }
 .sicht-knopf:hover { opacity: 1; } .sicht-knopf:focus-visible { outline: 2px solid var(--lila); outline-offset: 2px; }
 .sicht-knopf.netto[aria-pressed="true"] { opacity: 1; color: #04130b; background: linear-gradient(180deg, #6ff0b0, #2fc47e); border-color: #b9ffdc; box-shadow: 0 0 0 2px rgba(95,227,161,.35), 0 0 18px rgba(95,227,161,.65); }
 .sicht-knopf.brutto[aria-pressed="true"] { opacity: 1; color: #1d1600; background: linear-gradient(180deg, #ffe681, #f3bf1d); border-color: #fff0b0; box-shadow: 0 0 0 2px rgba(255,216,77,.35), 0 0 18px rgba(255,216,77,.6); }

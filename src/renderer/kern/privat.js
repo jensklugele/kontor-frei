@@ -5,12 +5,12 @@ const lies = (k, d) => { try { const v = localStorage.getItem(k); return v == nu
 export const PRIV = { beitraege: () => lies('kontor-privat-betraege', '5') !== 'aus', schlaf: () => lies('kontor-privat-schlaf', '60') !== 'aus',
   sekBetraege: () => Number(lies('kontor-privat-betraege', '5')) || 5, sekSchlaf: () => Number(lies('kontor-privat-schlaf', '60')) || 60 };
 
-const GELD = /(\d[\d.]*,\d{2}\s?€|€\s?\d|\d\s?€)/;
+const GELD = /(\d[\d.]*,\d{2}\s?€|€\s?\d|\d\s?€|^\s*[-−+]?\d[\d.]*,\d{2}\s*$)/;   // auch reine Beträge in Tabellen, bei denen das Eurozeichen im Spaltenkopf steht
 let letzte = Date.now(), verwischt = false, schlaeft = false, ebene = null, takt = null;
 
 function betraegeMarkieren(an) {
   if (!an) { document.querySelectorAll('.priv-geld').forEach(e => e.classList.remove('priv-geld')); return; }
-  const wurzeln = [document.getElementById('ansicht'), document.getElementById('rechner')].filter(Boolean);
+  const wurzeln = [document.getElementById('ansicht'), document.getElementById('rechner'), ...document.querySelectorAll('.st-monatsblick, .ebene')].filter(Boolean);
   for (const w of wurzeln) {
     const gang = document.createTreeWalker(w, NodeFilter.SHOW_TEXT, { acceptNode: n => (GELD.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP) });
     let n; while ((n = gang.nextNode())) { const e = n.parentElement; if (e && !e.closest('#brotkrumen')) e.classList.add('priv-geld'); }
@@ -50,6 +50,7 @@ export function privatsphaereStarten() {
   setInterval(() => {
     const still = (Date.now() - letzte) / 1000;
     if (PRIV.beitraege() && !verwischt && still >= PRIV.sekBetraege()) { verwischt = true; betraegeMarkieren(true); document.documentElement.classList.add('privat'); }
+    else if (verwischt) betraegeMarkieren(true);   // was inzwischen neu gezeichnet wurde, gehört auch verwischt
     if (PRIV.schlaf() && !schlaeft && still >= PRIV.sekSchlaf()) einschlafen();
   }, 1000);
 }

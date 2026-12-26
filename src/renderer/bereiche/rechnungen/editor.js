@@ -372,7 +372,7 @@ export function editorZeigen(el, E, k, { zurueck, oeffnen }) {
   $('#e-zur').onclick = e => { e.preventDefault(); zurueck(); };
   $('#e-form').onsubmit = async ev => { ev.preventDefault(); lesen(); if (await entwurfSpeichern(E, k)) { meldung('Gespeichert'); editorZeigen(el, E, k, { zurueck, oeffnen }); } };
   $('#e-fest').onclick = async () => { lesen(); if (await festschreiben(E, k)) oeffnen(E.nr); };
-  $('#e-senden').onclick = async () => { lesen(); const { perEmail } = await import('./versand-ui.js'); if (await perEmail({ E, k })) oeffnen(E.nr); };
+  $('#e-senden').onclick = async () => { lesen(); const { perEmail } = await import('./versand-ui.js'); if (await perEmail({ E, k })) oeffnen(E.nr, true); };
   if ($('#e-post')) $('#e-post').onclick = async () => { lesen(); const { perPost } = await import('./versand-ui.js'); if (await perPost({ E, k })) oeffnen(E.nr); };
   el.querySelectorAll('[data-anlage]').forEach(b => { b.onclick = async () => { try { lesen(); const vorjahr = async n => (await import('./versand-ui.js')).vorjahr(n); const a = (await anlagen(E, k.firma, { vorjahr })).find(x => x.name.startsWith(b.dataset.anlage)); if (a) await window.kontor.datei.pdfOeffnen(a.name, a.bytes); } catch (e) { meldung(fehlertext(e), true); } }; });
   $('#e-vorschau').onclick = async () => {

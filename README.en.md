@@ -59,6 +59,13 @@ program and needs no internet.
 
 **[Customer accounts explained in detail, with every view, step by step](docs/KUNDENKONTO.en.md)**
 
+## New in 3.2.42
+
+Entering prices including tax now needs your PIN, so nobody slips into gross by accident. The figures for your tax advisor sit right
+in the calendar, by month or year, with a preview you can page through. After sending, the invoice opens for printing and Kontor asks
+whether it really made it onto paper. And a snake of light drifts slowly across the start page. Almost like on the old mobile phones,
+except this one does not eat apples.
+
 ## What it looks like
 
 **New: the "Horizont" look.** Black and purple, dark glass, one consistent set of panels. On startup a small black hole
