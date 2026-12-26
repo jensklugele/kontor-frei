@@ -75,7 +75,17 @@
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",
-    "nodemailer": "^6.10.1",
+    "nodemailer": "^11.3.0",
     "pg": "^8.23.1"
+  },
+  "overrides": {
+    "tar": "^8.2.1",
+    "app-builder-lib": {
+      "minimatch": "^11.0.27",
+      "semver": "^7.8.6"
+    },
+    "@electron/universal": {
+      "minimatch": "^11.0.27"
+    }
   }
 }

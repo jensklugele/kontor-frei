@@ -9,6 +9,10 @@ import path from 'node:path';
 const require = createRequire(import.meta.url);
 const { oeffne, migrieren } = require('../src/main/daten/index.js');
 const ORDNER = path.resolve(import.meta.dirname, '../db/migrations');
+/* Aus den Dateien gelesen, damit eine neue Migration die Tests nicht veralten lässt */
+const ALLE = fs.readdirSync(ORDNER).filter(f => /^\d{4}_.+\.sql$/.test(f)).sort();
+const NUR_SERVER = ALLE.filter(f => /^-- kontor:nur-server\s*$/m.test(fs.readFileSync(path.join(ORDNER, f), 'utf8')));
+const LOKAL = ALLE.filter(f => !NUR_SERVER.includes(f));
 const sha = t => crypto.createHash('sha256').update(t, 'utf8').digest('hex');
 const XML = '<?xml version="1.0" encoding="UTF-8"?><rsm:CrossIndustryInvoice>' + 'x'.repeat(300) + '</rsm:CrossIndustryInvoice>';
 
@@ -23,8 +27,9 @@ test('Neue lokale Datenbank: alle Migrationen laufen, zweiter Lauf ändert nicht
   const db = await neueLokale();
   const b1 = await migrieren(db, { ordner: ORDNER, version: 'test' });
   assert.equal(b1.fehler, null);
-  assert.deepEqual(b1.ausgefuehrt, ['0001_grundschema.sql', '0002_jahressperre_und_mahnungen.sql', '0005_zahlungsstatus.sql', '0006_sicherung_vollstaendig.sql', '0007_spickzettel.sql', '0008_sicherung_arbeitsnotizen.sql']);
-  assert.deepEqual(b1.uebersprungen, ['0003_sprachzugang.sql', '0004_sicherung.sql', '0009_sprach_notizen.sql']);
+  assert.deepEqual(b1.ausgefuehrt, LOKAL);
+  assert.deepEqual(b1.uebersprungen, NUR_SERVER);
+  assert.ok(NUR_SERVER.includes('0003_sprachzugang.sql') && NUR_SERVER.includes('0004_sicherung.sql'));
   const b2 = await migrieren(db, { ordner: ORDNER, version: 'test' });
   assert.deepEqual([b2.ausgefuehrt, b2.vorhanden, b2.fehler], [[], [], null]);
   await db.schliessen();
@@ -37,7 +42,7 @@ test('Bestehende Datenbank (Kontor 2.x) wird nur vermerkt, nicht neu eingerichte
   await db.abfrage("select rechnung.speichern('kunden', '10001', '{\"name\":\"Testkunde\"}'::jsonb)");
   const vorher = (await db.abfrage('select count(*)::int n from rechnung.protokoll'))[0].n;
   const b = await migrieren(db, { ordner: ORDNER, version: 'test' });
-  assert.deepEqual(b.ausgefuehrt, ['0005_zahlungsstatus.sql', '0006_sicherung_vollstaendig.sql', '0007_spickzettel.sql', '0008_sicherung_arbeitsnotizen.sql']);   // neu in Kontor 3.0, kommt zu bestehenden Datenbanken hinzu
+  assert.deepEqual(b.ausgefuehrt, LOKAL.slice(2));   // neu in Kontor 3.0, kommt zu bestehenden Datenbanken hinzu
   assert.deepEqual(b.vorhanden, ['0001_grundschema.sql', '0002_jahressperre_und_mahnungen.sql']);
   assert.equal((await db.abfrage("select doc->>'name' n from rechnung.kunden where kdnr='10001'"))[0].n, 'Testkunde');
   assert.equal((await db.abfrage('select count(*)::int n from rechnung.protokoll'))[0].n, vorher);
@@ -81,7 +86,7 @@ test('Server-Weg (wie Supabase): Nur-Lesen schützt, Migration wird nur simulier
   const lesen = await oeffne({ art: 'server', adresse, nurLesen: true, max: 1 });
   assert.equal(lesen.nurLesen, true);
   const sim = await migrieren(lesen, { ordner: ORDNER, version: 'test' });
-  assert.equal(sim.offen.length, 9);
+  assert.equal(sim.offen.length, ALLE.length);
   await assert.rejects(lesen.abfrage('create table x(a int)'), /read-only/);
   await lesen.schliessen(); await s1.stopp();
   const s2 = await testserver(); adresse = s2.adresse;
@@ -89,7 +94,7 @@ test('Server-Weg (wie Supabase): Nur-Lesen schützt, Migration wird nur simulier
   const schreiben = await oeffne({ art: 'server', adresse, nurLesen: false, max: 1 });
   const b = await migrieren(schreiben, { ordner: ORDNER, version: 'test' });
   assert.equal(b.fehler, null);
-  assert.equal(b.ausgefuehrt.length, 9);
+  assert.equal(b.ausgefuehrt.length, ALLE.length);
   const zahl = (await schreiben.abfrage("select 12.5::numeric z, 7::bigint g, now() t"))[0];
   assert.equal(typeof zahl.z, 'number'); assert.equal(typeof zahl.g, 'number'); assert.equal(typeof zahl.t, 'string');
   await schreiben.schliessen();
