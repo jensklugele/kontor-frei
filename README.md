@@ -52,7 +52,7 @@ Kundendaten. Kontor startet leer, oder mit erfundenen Beispieldaten zum Ausprobi
 **Neu: die Oberfläche „Horizont“.** Schwarz und Lila, dunkles Glas, Leisten aus einem Guss. Im schmalen Banner dreht sich
 ein kleines schwarzes Loch. Beim Start zieht es das Kontor-Zeichen hinein, danach wandert das Zeichen in die Ecke oben links
 und bleibt dort. Beim Arbeiten steht alles ruhig. Jeder Bereich hat seine feste Farbe und leuchtet, wenn man
-gerade darin ist. Spricht Kontor mit dem Server, ziehen feine Lichtfäden durchs Banner.
+gerade darin ist. Spricht Kontor mit dem Server, ziehen feine Lichtfäden durchs Banner. Die Suche oben findet Kunden, Rechnungen und Objekte, eine Kundennummer steht immer ganz oben.
 
 <p align="center"><img src="bilder/horizont-start.jpg" alt="Kontor mit der Oberfläche Horizont, Startseite" width="100%"></p>
 

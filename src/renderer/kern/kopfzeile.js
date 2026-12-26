@@ -2,31 +2,43 @@
 // Schnellsuche (Strg+K): Rechnungen (Nr., Objekt, Empfänger, Betreff) und Kunden (Name, Kd-Nr., Objekte, Verwaltung).
 import { esc } from './oberflaeche.js';
 
+/* „Kunde 230“, „Kd-Nr. 230“ und „230“ meinen dasselbe */
+const suchtext = q => String(q || '').trim().toLowerCase().replace(/^(?:kundennummer|kunden-?nr\.?|kunde|kd\.?-?\s?nr\.?|kd\.?)\s*:?\s*(?=\S*\d\S*$)/, '');
+const kundenTreffer = k => ({ art: 'kunde', id: String(k.kdnr), titel: k.kdnr + ' · ' + (k.name || ''), unter: [(k.objekte || []).slice(0, 3).join(', '), k.verwaltung].filter(Boolean).join(' · ') });
+
 export function suchtreffer(q, rechnungen, kunden, n = 8) {
-  const s = String(q || '').trim().toLowerCase(); if (s.length < 2) return [];
+  const s = suchtext(q); if (!s) return [];
+  const nummer = k => String(k.kdnr).toLowerCase();
+  if (s.length < 2) return kunden.filter(k => nummer(k) === s).map(kundenTreffer);   // ein Zeichen: nur die genaue Kundennummer
   const teile = s.split(/\s+/); const passt = t => teile.every(x => t.includes(x));
   const R = rechnungen.filter(r => passt([r.nr, r.objekt, r.betreff, (r.empfaenger || []).join(' '), r.kdnr].join(' ').toLowerCase()))
     .sort((a, b) => String(b.nr).localeCompare(String(a.nr), 'de', { numeric: true })).slice(0, n)
     .map(r => ({ art: 'rechnung', id: r.nr, titel: r.nr + (r.objekt ? ' · ' + r.objekt : ''), unter: ((r.empfaenger || [])[0] || '') + (r.status === 'entwurf' ? ' · Entwurf' : '') }));
   const K = kunden.filter(k => passt([k.kdnr, k.name, k.verwaltung, (k.objekte || []).join(' '), k.email].join(' ').toLowerCase()))
-    .slice(0, 5).map(k => ({ art: 'kunde', id: String(k.kdnr), titel: k.name, unter: 'Kunde ' + k.kdnr + (k.verwaltung ? ' · ' + k.verwaltung : '') }));
+    .map(k => ({ k, rang: nummer(k) === s ? 0 : nummer(k).startsWith(s) ? 1 : 2 }))
+    .sort((a, b) => a.rang - b.rang || (a.rang === 1 ? nummer(a.k).localeCompare(nummer(b.k), 'de', { numeric: true }) : 0))
+    .slice(0, 5).map(x => kundenTreffer(x.k));
   return [...K, ...R];
 }
 
 export function kopfzeileAnbringen() {
   const leiste = document.getElementById('fensterleiste'); if (!leiste || leiste.querySelector('.kopf-suche')) return;
-  leiste.insertAdjacentHTML('beforeend', `<div class="kopf-suche" role="search"><input id="kopf-q" type="search" placeholder="Suchen: Rechnung, Kunde, Objekt …  (Strg+K)" aria-label="Schnellsuche" autocomplete="off" spellcheck="false"><div class="kopf-treffer" id="kopf-treffer" role="listbox" hidden></div></div>
+  leiste.insertAdjacentHTML('beforeend', `<div class="kopf-suche" role="search"><svg class="kopf-lupe" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4 21 21"/></svg><input id="kopf-q" type="search" placeholder="Suchen: Kundennummer, Kunde, Rechnung, Objekt …" title="Suchen (Strg+K)" aria-label="Schnellsuche: Kundennummer, Kunde, Rechnung oder Objekt" aria-controls="kopf-treffer" autocomplete="off" spellcheck="false"><div class="kopf-treffer" id="kopf-treffer" role="listbox" hidden></div></div>
     <div class="kopf-knoepfe"><button type="button" class="kopf-knopf haupt" id="kopf-neu" title="Neue Rechnung (Strg+N)">+ Neue Rechnung</button><button type="button" class="kopf-knopf" id="kopf-sichern" title="Server, dieser PC und GoBD-Prüfung">Sichern</button></div>`);
   const q = leiste.querySelector('#kopf-q'), box = leiste.querySelector('#kopf-treffer');
-  let daten = null, zeit = 0, wahl = -1, T = [];
-  const laden = async () => {
-    if (daten && Date.now() - zeit < 60000) return daten;
+  let abruf = null, zeit = 0, wahl = -1, T = [], lauf = 0, bereit = null;
+  const holen = async () => {
     const [r, k] = await Promise.all([
       window.kontor.daten.abfrage("select nr, status, doc->>'objekt' objekt, doc->>'betreff' betreff, doc->'empfaenger' empfaenger, doc->>'kdnr' kdnr from rechnung.rechnungen"),
       window.kontor.daten.abfrage("select kdnr, doc->>'name' as name, doc->>'verwaltung' as verwaltung, doc->'objekte' as objekte, doc->>'email' as email from rechnung.kunden")]);
-    daten = { r, k }; zeit = Date.now(); return daten;
+    return { r, k };
   };
-  const zu = () => { box.hidden = true; wahl = -1; };
+  /* Ein Abruf für alle Tastendrücke, höchstens eine Minute alt */
+  const laden = () => {
+    if (!abruf || Date.now() - zeit > 60000) { zeit = Date.now(); const p = abruf = holen(); p.catch(() => { if (abruf === p) abruf = null; }); }
+    return abruf;
+  };
+  const zu = () => { lauf++; box.hidden = true; wahl = -1; T = []; bereit = null; };
   const oeffnen = async t => {
     zu(); q.value = ''; q.blur();
     if (t.art === 'rechnung') (await import('../bereiche/rechnungen/index.js')).rechnungOeffnen(t.id);
@@ -36,14 +48,23 @@ export function kopfzeileAnbringen() {
     box.innerHTML = T.length ? T.map((t, i) => `<button type="button" role="option" class="kopf-t${i === wahl ? ' an' : ''}" data-i="${i}" aria-selected="${i === wahl}"><span class="kopf-art ${t.art}">${t.art === 'kunde' ? 'Kunde' : 'Rechnung'}</span><b>${esc(t.titel)}</b><small>${esc(t.unter)}</small></button>`).join('') : '<p class="blass">Nichts gefunden.</p>';
     box.hidden = false; box.querySelectorAll('[data-i]').forEach(b => { b.onmousedown = ev => { ev.preventDefault(); oeffnen(T[+b.dataset.i]); }; });
   };
-  q.oninput = async () => { if (q.value.trim().length < 2) { zu(); return; } try { const d = await laden(); T = suchtreffer(q.value, d.r, d.k); wahl = T.length ? 0 : -1; zeigen(); } catch (e) { box.innerHTML = '<p class="blass">Suche gerade nicht möglich.</p>'; box.hidden = false; } };
+  const suchen = async () => {
+    const l = ++lauf; T = []; wahl = -1;
+    if (!q.value.trim()) { zu(); return; }
+    try {
+      const d = await laden(); if (l !== lauf) return;   // inzwischen weitergetippt
+      T = suchtreffer(q.value, d.r, d.k); if (!T.length && q.value.trim().length < 2) { box.hidden = true; return; }
+      wahl = T.length ? 0 : -1; zeigen();
+    } catch (e) { if (l !== lauf) return; box.innerHTML = '<p class="blass">Suche gerade nicht möglich.</p>'; box.hidden = false; }
+  };
+  q.oninput = () => { bereit = suchen(); };
   q.onkeydown = ev => {
     if (ev.key === 'ArrowDown' && T.length) { ev.preventDefault(); wahl = (wahl + 1) % T.length; zeigen(); }
     else if (ev.key === 'ArrowUp' && T.length) { ev.preventDefault(); wahl = (wahl - 1 + T.length) % T.length; zeigen(); }
-    else if (ev.key === 'Enter' && T[wahl]) { ev.preventDefault(); oeffnen(T[wahl]); }
-    else if (ev.key === 'Escape') { zu(); q.blur(); }
+    else if (ev.key === 'Enter') { ev.preventDefault(); const l = lauf; Promise.resolve(bereit).then(() => { if (l === lauf && T[wahl]) oeffnen(T[wahl]); }); }   // auch wenn die Daten noch unterwegs sind
+    else if (ev.key === 'Escape') { zu(); q.value = ''; q.blur(); }
   };
-  q.onblur = () => setTimeout(zu, 150); q.onfocus = () => { daten = null; if (q.value.trim().length >= 2) q.oninput(); };
+  q.onblur = () => setTimeout(zu, 150); q.onfocus = () => { abruf = null; if (q.value.trim()) q.oninput(); };
   leiste.querySelector('#kopf-neu').onclick = () => import('../bereiche/rechnungen/index.js').then(m => m.neueRechnungOeffnen());
   leiste.querySelector('#kopf-sichern').onclick = () => import('../bereiche/sicherung/allessichern.js').then(m => m.allesSichern());
   document.addEventListener('keydown', ev => {

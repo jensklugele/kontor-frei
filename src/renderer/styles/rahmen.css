@@ -107,21 +107,26 @@ html.os-mac .marke { padding-top: 2.6rem; }
 
 /* Kopfzeile: Schnellsuche und Knöpfe */
 .fensterleiste { gap: 1rem; }
-.fensterleiste .brotkrumen { flex: 0 1 auto; }
-.kopf-suche { position: relative; flex: 1 1 260px; max-width: 420px; margin-left: auto; -webkit-app-region: no-drag; app-region: no-drag; }
-.kopf-suche input { width: 100%; height: 28px; padding: 0 .8rem; border-radius: 9px; border: 1px solid var(--linie); background: var(--flaeche); color: var(--text); font: inherit; font-size: .84rem; }
-.kopf-suche input:focus { outline: none; border-color: var(--lila); box-shadow: 0 0 0 3px rgba(124,58,237,.18); }
-.kopf-treffer { position: absolute; top: 34px; left: 0; right: 0; z-index: 50; max-height: 60vh; overflow-y: auto; padding: .35rem; border-radius: 14px; border: 1px solid var(--linie);
+.fensterleiste .brotkrumen { flex: 0 0 225px; min-width: 0; }   /* auf allen Unterseiten gleich breit, damit die Suche nicht springt */
+.kopf-suche { position: relative; flex: 1 1 260px; min-width: 0; -webkit-app-region: no-drag; app-region: no-drag; }
+.kopf-suche input { width: 100%; height: 32px; padding: 0 .8rem 0 2.35rem; border-radius: 10px; border: 1px solid rgba(139,92,246,.6); background: var(--flaeche); color: var(--text); font: inherit; font-size: .92rem; font-weight: 500;
+  box-shadow: inset 0 0 0 100px rgba(139,92,246,.07); transition: border-color .18s ease, box-shadow .18s ease; }
+.kopf-suche input::placeholder { color: var(--text); opacity: .82; text-overflow: ellipsis; }
+.kopf-suche input:hover { border-color: var(--lila); }
+.kopf-suche input:focus { outline: none; border-color: var(--lila); box-shadow: inset 0 0 0 100px rgba(139,92,246,.07), 0 0 0 3px rgba(124,58,237,.3); }
+.kopf-lupe { position: absolute; left: .75rem; top: 8px; width: 16px; height: 16px; z-index: 1; fill: none; stroke: var(--lila); stroke-width: 2.2; stroke-linecap: round; pointer-events: none; }
+html.horizont .kopf-lupe { stroke: #b79cff; }
+.kopf-treffer { position: absolute; top: 38px; left: 0; right: 0; z-index: 50; max-height: 60vh; overflow-y: auto; padding: .35rem; border-radius: 14px; border: 1px solid var(--linie);
   background: var(--flaeche); box-shadow: 0 24px 60px -20px rgba(30,10,70,.45); }
 .kopf-treffer[hidden] { display: none; }
 .kopf-treffer p { margin: .5rem .6rem; }
 .kopf-t { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: .6rem; width: 100%; text-align: left; padding: .45rem .6rem; border: 0; border-radius: 10px; background: none; color: var(--text); font: inherit; cursor: pointer; }
 .kopf-t b { font-size: .88rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .kopf-t small { grid-column: 2; color: var(--text-leise); font-size: .76rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kopf-t.an, .kopf-t:hover { background: var(--lila-hauch); }
-.kopf-art { grid-row: 1 / span 2; align-self: center; font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: .15rem .45rem; border-radius: 6px; background: var(--lila-hauch); color: var(--lila-tief); }
-.kopf-art.kunde { background: rgba(31,95,168,.12); color: #1f5fa8; }
+.kopf-art { min-width: 5.4rem; text-align: center; box-sizing: border-box; grid-row: 1 / span 2; align-self: center; font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: .15rem .45rem; border-radius: 6px; background: var(--lila-hauch); color: var(--lila-tief); }
+.kopf-art.kunde { background: linear-gradient(180deg, #8b5cf6, #6d28d9); color: #fff; }
 .kopf-knoepfe { display: flex; gap: .4rem; flex: none; -webkit-app-region: no-drag; app-region: no-drag; }
-.kopf-knopf { height: 28px; padding: 0 .8rem; border-radius: 9px; border: 1px solid var(--linie); background: var(--flaeche); color: var(--text); font: inherit; font-size: .82rem; font-weight: 600; cursor: pointer; transition: border-color .18s ease, transform .18s ease; }
+.kopf-knopf { height: 32px; padding: 0 .8rem; border-radius: 9px; border: 1px solid var(--linie); background: var(--flaeche); color: var(--text); font: inherit; font-size: .82rem; font-weight: 600; cursor: pointer; transition: border-color .18s ease, transform .18s ease; }
 .kopf-knopf:hover { border-color: var(--lila); transform: translateY(-1px); }
 .kopf-knopf.haupt { background: linear-gradient(180deg, #8b5cf6, #6d28d9); border-color: transparent; color: #fff; }
 .kopf-knopf:focus-visible { outline: 2px solid var(--lila); outline-offset: 2px; }
@@ -134,7 +139,8 @@ html, body, * { scrollbar-width: none; }
 /* Sanftes Scrollen: eigene Ebene für den Inhalt, keine Neuberechnung der Kopfzeile beim Scrollen */
 html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-.fensterleiste { contain: layout paint; }
+/* Nicht „paint“: das schneidet die Trefferliste der Suche ab, sie hängt unter der Zeile */
+.fensterleiste { contain: layout; }
 
 /* Gleitender Lichtstreifen im Menü */
 #menue { position: relative; }

@@ -15,3 +15,21 @@ test('Kunden zuerst, dann Rechnungen; mehrere Wörter müssen alle passen', () =
   assert.deepEqual(suchtreffer('9000', R, K).map(t => t.id), ['2026-90002', '2026-90001']);
   assert.deepEqual(suchtreffer('a', R, K), []);
 });
+
+const N = [{ kdnr: '1230', name: 'Beispiel A' }, { kdnr: '2301', name: 'Beispiel B' }, { kdnr: '7', name: 'Beispiel C' }, { kdnr: '1', name: 'Objekt 230', objekte: ['Musterweg 230'] },
+  { kdnr: '2', name: 'D 230' }, { kdnr: '3', name: 'E 230' }, { kdnr: '4', name: 'F 230' }, { kdnr: '230', name: 'WEG Musterplatz 5', verwaltung: 'Verwaltung Muster', objekte: ['Musterplatz 5'] }];
+test('genaue Kundennummer steht immer ganz oben, auch wenn viele andere passen', () => {
+  const T = suchtreffer('230', [{ nr: '230', status: 'bezahlt' }], N);
+  assert.deepEqual(T.slice(0, 2).map(t => t.art + ':' + t.id), ['kunde:230', 'kunde:2301']);
+  assert.equal(T[0].titel, '230 · WEG Musterplatz 5'); assert.equal(T[0].unter, 'Musterplatz 5 · Verwaltung Muster');
+  for (const q of ['Kunde 230', 'kd 230', 'Kd-Nr. 230', 'Kundennummer 230', ' 230 ']) assert.equal(suchtreffer(q, R, N)[0].id, '230', q);
+});
+test('einstellige Nummer findet genau diesen Kunden, Verwaltung und Name gehen auch', () => {
+  assert.deepEqual(suchtreffer('7', R, N).map(t => t.id), ['7']);
+  assert.equal(suchtreffer('verwaltung muster', [], N)[0].id, '230');
+  assert.equal(suchtreffer('kunde beispiel', [], N).length, 0);
+});
+test('die Kopfzeile schneidet die Trefferliste nicht ab', async () => {
+  const css = await (await import('node:fs/promises')).readFile(new URL('../src/renderer/styles/rahmen.css', import.meta.url), 'utf8');
+  for (const [, regel] of css.matchAll(/\.fensterleiste \{([^}]*)\}/g)) assert.doesNotMatch(regel, /contain:[^;]*(paint|strict|content)|overflow:\s*(hidden|clip)/);
+});
