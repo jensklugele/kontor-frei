@@ -72,7 +72,7 @@ except this one does not eat apples.
 pulls the Kontor mark in and fades away. It only returns when you click "back up data": it grows out of the button, and the
 word "saved" appears only once your data really is. Menu, right panel and top row with the home button stay in place, only the middle scrolls. While you work,
 everything stays calm. Each area has its own fixed color and
-lights up while you are in it. When Kontor talks to the server, fine threads of light drift through the banner. The search bar at the top finds customers, invoices and properties, and an exact customer number always comes first.
+lights up while you are in it. When Kontor talks to the server, the status display lights up calmly. The search bar at the top finds customers, invoices and properties, and an exact customer number always comes first.
 
 <p align="center"><img src="bilder/horizont-start.jpg" alt="Kontor with the Horizont look, home screen" width="100%"></p>
 
