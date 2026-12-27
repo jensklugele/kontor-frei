@@ -69,6 +69,13 @@ window.addEventListener('kontor:frisch', () => {
   const b = BEREICHE.find(x => x.id === ZULETZT); wechseln($('#ansicht'), () => Promise.resolve(b.zeigen($('#ansicht'), INFO)));
 });
 
+/* Klick auf eine der drei Verbindungsanzeigen: „So laufen deine Daten“. Gibt es Rückfragen vom Abgleich, kommen die zuerst */
+document.addEventListener('click', async ev => {
+  const a = ev.target.closest && ev.target.closest('a.netz'); if (!a || ev.ctrlKey || ev.metaKey) return; ev.preventDefault();
+  let s = {}; try { s = await window.kontor.daten.status(); } catch (e) {}
+  if (s.lokal && s.lokal.rueckfragen) { await (await import('./rueckfragen.js')).rueckfragenZeigen(); netz(); return; }
+  (await import('./datenfluss.js')).datenflussZeigen({ status: s });
+});
 /* Verbindungsanzeige mit Lebenszeichen (alle 60 Sekunden) */
 async function netz() {
   const a = $('#netz'); if (!a) return;
@@ -86,7 +93,7 @@ async function netz() {
 
 /* Dritte Anzeige: Lokal (Spiegel auf der Festplatte) – offline, Abgleich, Stand */
 const PC_SYMBOL = '<svg class="pc" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/><circle cx="17" cy="12.5" r="1.2"/></svg>';
-let LOKAL_VORHER = '';
+let LOKAL_VORHER = '', RUECKFRAGEN = 0;
 export const zuAlt = v => { const [a, b, c] = String(v || '').split('.').map(n => parseInt(n, 10) || 0); return !!v && (a < 3 || (a === 3 && (b < 2 || (b === 2 && c < 28)))); };
 function lokalNetz(s) {
   const l = s && s.lokal; let a = $('#netz-lokal');
@@ -102,6 +109,7 @@ function lokalNetz(s) {
     a.title = 'Das installierte Grundprogramm ' + INFO.grundVersion + ' ist zu alt für die Arbeit ohne Internet. Bitte Kontor auf diesem Rechner einmal neu installieren (ab 3.2.54), deine Daten bleiben.'; return;
   }
   const z = l.zustand, n = l.ausstehend || 0;
+  const rf = z !== 'offline' && l.rueckfragen || 0; if (rf < RUECKFRAGEN) RUECKFRAGEN = rf; if (rf > RUECKFRAGEN && !document.querySelector('.ebene, .tresor-ebene')) { RUECKFRAGEN = rf; import('./rueckfragen.js').then(m => m.rueckfragenZeigen()).then(netz); }
   const zeit = l.stand ? new Date(l.stand).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
   a.dataset.st = z === 'bereit' ? 'ok' : z === 'sync' ? 'verbinde' : z === 'offline' ? 'offline' : 'fehler';
   a.classList.toggle('sync', z === 'sync');
@@ -110,6 +118,7 @@ function lokalNetz(s) {
     : z === 'sync' ? (l.meldung || 'Daten werden zusammengeführt') : z === 'bereit' ? 'Stand ' + zeit : (l.meldung || '');
   a.title = z === 'offline' ? 'Kein Internet: Kontor arbeitet mit der lokalen Kopie. Rechnungsnummern vergibt nur der Server – Festschreiben geht erst wieder mit Netz.'
     : 'Lokale Kopie für unterwegs ohne Internet' + (zeit ? ' · Stand ' + zeit : '');
+  if (rf) { a.dataset.st = 'verbinde'; a.querySelector('b').textContent = rf === 1 ? 'Eine Rückfrage' : rf + ' Rückfragen'; a.querySelector('small').textContent = 'Bitte entscheiden'; }
   document.documentElement.classList.toggle('ist-offline', z === 'offline');
   if (LOKAL_VORHER === 'offline' && z !== 'offline') ansage('Wieder online – Offline-Änderungen werden übertragen');
   if (LOKAL_VORHER && LOKAL_VORHER !== 'offline' && z === 'offline') ansage('Kein Internet – Kontor arbeitet jetzt lokal weiter');

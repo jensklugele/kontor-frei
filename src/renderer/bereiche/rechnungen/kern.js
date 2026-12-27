@@ -5,7 +5,8 @@ export const STL = { entwurf: 'Entwurf', offen: 'Offen', versendet: 'Versendet',
 export const sgn = i => (i && i.art === 'storno' ? -1 : 1);
 export const istGesperrt = i => !!i && i.status !== 'entwurf';
 export const istPost = i => !!i && (i.versandArt === 'post' || /post/i.test(String(i.versendetAn || '')));
-export const statusText = i => (i && i.art === 'storno' && i.status === 'offen') ? 'Storno (festgeschrieben)'
+/* Ein Stornobeleg ist nie offen: Er hebt die alte Rechnung auf und ist damit erledigt */
+export const statusText = i => (i && i.art === 'storno' && ['offen', 'versendet', 'bezahlt'].includes(i.status)) ? (i.status === 'versendet' ? 'Storno, verschickt' : 'Storno, erledigt')
   : (i && i.status === 'versendet' && istPost(i)) ? '✉ Per Post' : STL[i && i.status] || (i && i.status) || '';
 
 /* Datenbankzeile → Rechnung wie in 2.2.4 (doc + Nummer + Status aus der Zeile) */
@@ -17,7 +18,7 @@ export function jahre(liste) { return [...new Set(liste.map(i => String(i.jahr))
 export const leistungPasst = (i, l) => !l || (i.art !== 'storno' && (j => (l[0] === '-' ? j <= l.slice(1) : j === l))(leistungsjahr(i)));
 export function filtern(liste, { jahr = '', status = '', q = '', leistung = '' } = {}) {
   if (leistung) liste = liste.filter(i => leistungPasst(i, leistung));
-  let L = liste.filter(i => (!jahr || String(i.jahr) === jahr) && (!status || (status === 'unbezahlt' ? (i.status === 'offen' || i.status === 'versendet') : i.status === status)));
+  let L = liste.filter(i => (!jahr || String(i.jahr) === jahr) && (!status || (['unbezahlt', 'offen', 'versendet'].includes(status) && i.art === 'storno' ? false : status === 'storniert' && i.art === 'storno' ? i.status !== 'entwurf' : status === 'unbezahlt' ? (i.status === 'offen' || i.status === 'versendet') : i.status === status)));
   if (q) { const s = q.toLowerCase(); L = L.filter(i => [i.nr, i.objekt, i.betreff, (i.empfaenger || []).join(' '), i.kdnr].join(' ').toLowerCase().includes(s)); }
   return L.sort((a, b) => String(a.nr).localeCompare(String(b.nr), 'de', { numeric: true }));
 }

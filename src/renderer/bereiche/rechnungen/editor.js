@@ -41,6 +41,23 @@ async function firmaAendern(k, patch) {
   k.firma = neu;
 }
 
+/* ---------- Mehrere Rechner, eine Datenbank ----------
+   Schiedsrichter ist die Datenbank: Eine Nummer kann es dort nur einmal geben (Primärschlüssel), und einen Entwurf kann nur einer nehmen. */
+export const standVon = d => JSON.stringify((d && d.geraet && (d.geraet.zuletzt || d.geraet.erstellt)) || null);
+export const doppelt = e => /duplicate key|rechnungen_pkey|23505/i.test(String((e && e.message) || e));
+async function standMerken(E) { const z = (await db.abfrage('select doc from rechnung.rechnungen where nr = $1', [E.nr]))[0]; if (z) { E.geraet = z.doc.geraet; E._stand = standVon(z.doc); } }
+/* Anlegen, nie überschreiben. Kam nur die Antwort nicht an (Netzabbruch), ist der eigene Entwurf schon da: dann normal speichern */
+export async function neuAnlegen(nr, doc, q = db.abfrage) {
+  const st = q === db.abfrage ? await window.kontor.daten.status().catch(() => ({})) : {};
+  if (st.offline) return q("select rechnung.speichern('rechnungen', $1, $2::jsonb)", [nr, JSON.stringify(doc)]);
+  try { return await q("insert into rechnung.rechnungen(nr, status, doc) values ($1, 'entwurf', $2::jsonb) returning nr", [nr, JSON.stringify(doc)]); }
+  catch (e) { if (!doppelt(e) || !istEntwurfsId(nr)) throw e; return q("select rechnung.speichern('rechnungen', $1, $2::jsonb)", [nr, JSON.stringify(doc)]); }
+}
+/* Entwurf unter neuer Nummer ablegen: löschen und anlegen in einer Anweisung. false = ein anderer Rechner war schneller */
+export async function uebernehmen(alt, neu, doc, q = db.abfrage) {
+  return (await q("with weg as (delete from rechnung.rechnungen where nr = $3 and status = 'entwurf' returning nr) insert into rechnung.rechnungen(nr, status, doc) select $1, 'entwurf', $2::jsonb from weg returning nr", [neu, JSON.stringify({ ...doc, nr: neu }), alt])).length === 1;
+}
+
 /* Entwurf speichern (wie persistDraft) – liefert true/false */
 export async function entwurfSpeichern(E, k, { leise = false } = {}) {
   const probs = pruefen(E, false);
@@ -51,10 +68,20 @@ export async function entwurfSpeichern(E, k, { leise = false } = {}) {
   if ((E._neu || umbenannt) && k.vorhanden.has(nr)) { meldung('Die Nummer ' + nr + ' gibt es schon.', true); return false; }
   const doc = alsEntwurf(E);
   try {
-    /* Neue Nummer, gleiche Rechnung: Die Signatur „erstellt an“ wandert mit */
-    if (umbenannt && !E._neu) { const v = (await db.abfrage("select doc->'geraet' as g from rechnung.rechnungen where nr = $1", [E._orig]))[0]; doc.geraet = (v && v.g) || doc.geraet || {}; }
-    await db.abfrage("select rechnung.speichern('rechnungen', $1, $2::jsonb)", [nr, JSON.stringify(doc)]);
-    if (umbenannt) await db.abfrage("select rechnung.loeschen('rechnungen', $1)", [E._orig]);
+    const vor = E._neu ? null : await db.abfrage('select status, doc from rechnung.rechnungen where nr = $1', [E._orig || nr]).then(r => r[0] || { weg: true });
+    /* Hat ein anderer Rechner inzwischen etwas mit diesem Entwurf gemacht? Dann nichts überschreiben */
+    if (vor && (vor.weg || vor.status !== 'entwurf' || standVon(vor.doc) !== (E._stand ?? standVon(E)))) {
+      if (!await frage('Am anderen Rechner geändert', vor.weg || vor.status !== 'entwurf' ? 'Dieser Entwurf wurde inzwischen an einem anderen Rechner fertiggestellt oder gelöscht. Soll deine Fassung als eigener Entwurf erhalten bleiben?'
+        : 'Dieser Entwurf wurde inzwischen an einem anderen Rechner geändert. Soll deine Fassung als zweiter Entwurf gespeichert werden? Die andere bleibt, wie sie ist.', { ja: 'Als eigenen Entwurf speichern', nein: 'Abbrechen' })) return false;
+      const neu = entwurfsId(); const d = { ...doc, nr: neu }; delete d.geraet;
+      await neuAnlegen(neu, d); k.vorhanden.add(neu); E.nr = neu; E._orig = neu; E._neu = false; await standMerken(E); meldung('Deine Fassung ist als eigener Entwurf gespeichert.'); return !leise;
+    }
+    if (umbenannt) {
+      /* Neue Nummer: alten Entwurf nehmen und unter der neuen Nummer ablegen ist EIN Schritt in der Datenbank */
+      if (!E._neu) doc.geraet = (vor.doc && vor.doc.geraet) || doc.geraet || {};
+      if (!await uebernehmen(E._orig, nr, doc)) { meldung('Diesen Entwurf hat gerade ein anderer Rechner übernommen.', true); return false; }
+    } else if (E._neu) await neuAnlegen(nr, doc);
+    else await db.abfrage("select rechnung.speichern('rechnungen', $1, $2::jsonb)", [nr, JSON.stringify(doc)]);
     if (E._neu && E.art !== 'storno' && !istEntwurfsId(nr)) { const nn = zaehlerNach(k.firma, nr, doc.jahr); if (nn) await firmaAendern(k, { naechsteNr: nn }); }
     /* wie bisher: E-Mail beim Kunden ergänzen, wenn dort noch keine steht */
     const kd = E.kdnr && k.kunden.get(String(E.kdnr));
@@ -62,9 +89,9 @@ export async function entwurfSpeichern(E, k, { leise = false } = {}) {
     if (umbenannt) k.vorhanden.delete(E._orig);
     /* Spickzettel: Eintrag merkt sich den Entwurf; beim Umbenennen wandert die Verknüpfung mit */
     if ((E._spick && E._spick.length) || umbenannt) import('../../kern/spickzettel-daten.js').then(async sz => { if (umbenannt) await sz.nummerGeaendert(E._orig, nr); if (E._spick && E._spick.length) await sz.mitEntwurfVerbinden(E._spick, nr); }).catch(() => {});
-    k.vorhanden.add(nr); E.nr = nr; E._neu = false; E._orig = nr; E.jahr = doc.jahr;
+    k.vorhanden.add(nr); E.nr = nr; E._neu = false; E._orig = nr; E.jahr = doc.jahr; await standMerken(E);
     return true;
-  } catch (e) { meldung(fehlertext(e), true); return false; }
+  } catch (e) { meldung(doppelt(e) ? 'Die Nummer ' + nr + ' ist gerade vergeben worden. Bitte noch einmal versuchen.' : fehlertext(e), true); return false; }
 }
 
 /* Festschreiben (wie festschreiben() in 2.2.4): XML + Prüfsummen, alles in einem Datenbank-Vorgang */
@@ -78,15 +105,23 @@ export async function festschreiben(E, k, { rueckfrage = true } = {}) {
   let ziel = null, vor = null;
   if (E.art !== 'storno') { try { vor = await voraussichtlicheNr(E, k); ziel = vor.nr; } catch (e) { meldung('Rechnungsnummer konnte nicht ermittelt werden: ' + fehlertext(e), true); return false; } }
   if (rueckfrage && !await frage('Rechnung festschreiben?', `Die Rechnung erhält jetzt die Nummer ${ziel || E.nr} und wird festgeschrieben. Betrag: netto ${EUR.format(window.HMS.calc(E).netto)}, brutto ${EUR.format(window.HMS.calc(E).brutto)}. Danach ist sie unveränderbar – Korrekturen sind nur noch per Storno möglich.`, { ja: 'Festschreiben' })) return false;
-  if (ziel && ziel !== (E._orig || E.nr)) {
-    const belegt = vor.zeilen.find(z => z.nr === ziel && z.status === 'entwurf');
-    if (belegt) { /* ein anderer Entwurf trug diese Nummer noch – er bekommt einen vorläufigen Namen */
-      try { const d = (await db.abfrage('select doc from rechnung.rechnungen where nr = $1', [ziel]))[0].doc; const neu = entwurfsId();
-        await db.abfrage("select rechnung.speichern('rechnungen', $1, $2::jsonb)", [neu, JSON.stringify({ ...d, nr: neu })]); await db.abfrage("select rechnung.loeschen('rechnungen', $1)", [ziel]);
-        k.vorhanden.delete(ziel); k.vorhanden.add(neu); } catch (e) { meldung('Nummer ' + ziel + ' ist durch einen anderen Entwurf belegt: ' + fehlertext(e), true); return false; } }
-    E.nr = ziel;
-  }
+  /* 1. Den Entwurf sichern, wie er jetzt ist. Dabei wird geprüft, ob ihn inzwischen ein anderer Rechner geändert oder fertiggestellt hat */
+  if (ziel && (E._neu || !istEntwurfsId(E.nr))) E.nr = E._neu && !istEntwurfsId(E.nr) ? entwurfsId() : (E._orig || E.nr);
   if (!await entwurfSpeichern(E, k, { leise: true })) return false;
+  /* 2. Nummer und Entwurf in einem Schritt. Hat ein anderer Rechner die Nummer gerade genommen, kommt die nächste freie */
+  for (let versuch = 0; ziel && ziel !== E.nr; versuch++) {
+    const belegt = vor.zeilen.find(z => z.nr === ziel && z.status === 'entwurf');
+    try {
+      if (belegt) { const d = (await db.abfrage('select doc from rechnung.rechnungen where nr = $1', [ziel]))[0]; if (d) { const neu = entwurfsId(); await uebernehmen(ziel, neu, d.doc); k.vorhanden.delete(ziel); k.vorhanden.add(neu); } }   // ein Entwurf trug diese Nummer noch: er bekommt einen vorläufigen Namen
+      const alt = E.nr, d = alsEntwurf({ ...E, nr: ziel }); d.geraet = E.geraet;
+      if (!await uebernehmen(alt, ziel, d)) { meldung('Diese Rechnung hat gerade ein anderer Rechner fertiggestellt. Hier wurde nichts festgeschrieben.', true); return false; }
+      if ((E._spick && E._spick.length) || alt) import('../../kern/spickzettel-daten.js').then(async sz => { await sz.nummerGeaendert(alt, ziel); if (E._spick && E._spick.length) await sz.mitEntwurfVerbinden(E._spick, ziel); }).catch(() => {});
+      k.vorhanden.delete(alt); k.vorhanden.add(ziel); E.nr = ziel; E._orig = ziel; await standMerken(E); break;
+    } catch (e) {
+      if (!doppelt(e) || versuch > 8) { meldung('Rechnungsnummer konnte nicht vergeben werden: ' + fehlertext(e) + ' Der Entwurf ist gespeichert.', true); return false; }
+      vor = await voraussichtlicheNr(E, k); ziel = vor.nr;
+    }
+  }
   if (ziel) { const nn = zaehlerNach(k.firma, ziel, vor.jahr); if (nn) await firmaAendern(k, { naechsteNr: nn }).catch(() => {}); }
   try {
     const z = (await db.abfrage('select doc from rechnung.rechnungen where nr = $1', [E.nr]))[0];
@@ -109,6 +144,9 @@ export async function festschreiben(E, k, { rueckfrage = true } = {}) {
 /* Stornieren (wie stornieren() in 2.2.4): Stornorechnung anlegen, festschreiben, Original auf „storniert“ */
 export async function stornieren(orig, k, grund) {
   if (!orig || !['offen', 'versendet', 'bezahlt', 'archiv'].includes(orig.status) || orig.art === 'storno') return null;
+  /* Erst nachsehen, ob ein anderer Rechner schon storniert hat */
+  { const z = (await db.abfrage('select status from rechnung.rechnungen where nr = $1', [orig.nr]))[0]; const st = z && z.status === 'storniert' ? null : (await db.abfrage("select nr from rechnung.rechnungen where art = 'storno' and doc->'bezug'->>'nr' = $1 limit 1", [orig.nr]))[0];
+    if (!z || z.status === 'storniert' || st) { meldung(st ? 'Zu dieser Rechnung gibt es schon eine Stornorechnung (' + st.nr + ').' : 'Diese Rechnung ist schon storniert.', true); return null; } }
   const iso = heute(); const j = Number(iso.slice(0, 4));
   const nr = stornoNr(k.firma, k.vorhanden, j);
   const st = { ...stornoAus(orig, { nr, grund, iso }), _neu: true };

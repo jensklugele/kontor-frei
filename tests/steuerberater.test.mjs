@@ -36,7 +36,7 @@ test('März 2026: Einzelrechnung, 1/12 Jahresrechnung, Storno-Paar, keine Entwü
 test('CSV und Vermerke', () => {
   const D = daten(L, '2026-03-01', '2026-03-31', calc);
   const c = csv([KOPF].concat(D.R.map(zeile))); assert.ok(c.startsWith('\uFEFFBeleg-Nr.;Art;'));
-  assert.match(c, /ST-2026-1;Storno;16\.03\.2026;16\.03\.2026;voll;;;;;;-50,00;19;-9,50;-59,50;Storno \(festgeschrieben\);;2026-3;Storno zu 2026-3/);
+  assert.match(c, /ST-2026-1;Storno;16\.03\.2026;16\.03\.2026;voll;;;;;;-50,00;19;-9,50;-59,50;Storno, erledigt;;2026-3;Storno zu 2026-3/);
   assert.equal(vermerk(L[2]), 'storniert durch ST-2026-1');
   assert.equal(csv([['a;b', 'x"y']]), '\uFEFF"a;b";"x""y"');
 });

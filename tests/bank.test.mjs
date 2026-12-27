@@ -51,3 +51,15 @@ test('Windows-1252-Dateien werden erkannt', () => {
   const bytes = Uint8Array.from([0x42, 0x65, 0x67, 0xFC, 0x6E, 0x73, 0x74]); // „Begünst“ in cp1252
   assert.equal(dekodieren(bytes.buffer), 'Begünst');
 });
+
+test('Doppelte Buchungen: Überschneidung raus, echte Zwillinge bleiben, Vorgemerktes wartet', async () => {
+  const { trennen, abdruecke, alsCsv, nummerImText, schonBezahlt } = await import('../src/renderer/bereiche/bank/kern.js');
+  const U = bankParse(CSV.replace('"-1.234,56";"EUR";"Umsatz gebucht"', '"-1.234,56";"EUR";"Umsatz vorgemerkt"')); assert.equal(U[2].vorgemerkt, true);
+  const a = trennen(U); assert.equal(a.neu.length, 2); assert.equal(a.vorgemerkt, 1);
+  const zwilling = [...U.slice(0, 2), U[1]], b = trennen(zwilling, { bekannt: new Set(a.abdruecke) }); assert.equal(b.doppelt.length, 2); assert.equal(b.neu.length, 1, 'zweite gleiche Buchung ist neu');
+  assert.equal(new Set(abdruecke(zwilling)).size, 3); assert.deepEqual(abdruecke([{ ...U[0], zweck: 'RE 2026-90003  LINDENALLEE' }]), abdruecke([U[0]]), 'Leerzeichen und Schreibweise egal');
+  const c = trennen(U, { zeitraeume: [{ von: '2026-09-21', bis: '2026-12-05' }] }); assert.deepEqual(c.neu.map(u => u.datum), ['2026-12-05'], 'letzter Tag eines alten Auszugs wird gezeigt');
+  assert.equal(alsCsv(a.neu).trim().split('\r\n').length, 3); assert.match(alsCsv(a.neu), /"250,49"/);
+  assert.equal(nummerImText('2026-9001', 'RE 2026-90011'), false); assert.equal(nummerImText('2026-9001', 'RE 2026-90 01 vom'), true); assert.equal(nummerImText('2026-9001', 'RE2026-9001'), true);
+  assert.equal(schonBezahlt(U[0], [{ nr: '2026-90003' }]).nr, '2026-90003');
+});

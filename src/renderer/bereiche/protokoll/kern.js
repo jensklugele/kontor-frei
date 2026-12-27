@@ -11,7 +11,7 @@ export function vermerk(i) {
   return '';
 }
 const STL = { entwurf: 'Entwurf', offen: 'Offen', versendet: 'Versendet', bezahlt: 'Bezahlt', storniert: 'Storniert', archiv: 'Archiv (Sevdesk)' };
-const statusText = i => (i.art === 'storno' && i.status === 'offen') ? 'Storno (festgeschrieben)' : (i.status === 'versendet' && (i.versandArt === 'post' || /post/i.test(String(i.versendetAn || '')))) ? '✉ Per Post' : STL[i.status] || i.status || '';
+const statusText = i => (i.art === 'storno' && i.status === 'offen') ? 'Storno, erledigt' : (i.status === 'versendet' && (i.versandArt === 'post' || /post/i.test(String(i.versendetAn || '')))) ? '✉ Per Post' : STL[i.status] || i.status || '';
 
 export function ausgangsbuch(liste, calc) {
   return csv([['Beleg-Nr.', 'Art', 'Datum', 'Kd-Nr.', 'Kunde', 'Objekt', 'Netto', 'USt-Satz', 'USt', 'Brutto', 'Status', 'Bezug', 'festgeschrieben am', 'Prüfsumme', 'Storno-Vermerk']]

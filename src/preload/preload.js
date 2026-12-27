@@ -19,7 +19,9 @@ contextBridge.exposeInMainWorld('kontor', Object.freeze({
   daten: Object.freeze({
     status: () => rufe('kontor:daten-status'),
     abfrage: (sql, werte) => dbRufe('kontor:abfrage', sql, werte),
-    ping: () => rufe('kontor:ping')
+    ping: () => rufe('kontor:ping'),
+    rueckfragen: () => rufe('kontor:rueckfragen'),
+    rueckfrageLoesen: (op, wahl) => rufe('kontor:rueckfrage-loesen', String(op), wahl)
   }),
   verbindung: Object.freeze({
     lesen: () => rufe('kontor:verbindung'),
@@ -94,6 +96,7 @@ contextBridge.exposeInMainWorld('kontor', Object.freeze({
     passwort: pw => rufe('kontor:smtp-passwort', pw),
     senden: (m, zugang) => rufe('kontor:mail-senden', m, zugang)
   }),
+  bank: Object.freeze({ neueste: () => rufe('kontor:bank-neueste') }),
   ablage: Object.freeze({
     ordner: () => rufe('kontor:ablage'),
     waehlen: () => rufe('kontor:ablage-waehlen'),

@@ -103,6 +103,9 @@ export async function perEmail({ E = null, nr = null, k }) {
       if (vorNr && I.nr !== vorNr) { const t = x => String(x).split(vorNr).join(I.nr); d.betreff = t(d.betreff); d.text = t(d.text); (d.extra || []).forEach(x => { x.name = t(x.name); }); } }
     schritt('E-Rechnung wird erstellt …');
     const z = (await db.abfrage('select status, doc, xml, firma_snapshot from rechnung.rechnungen where nr = $1', [I.nr]))[0];
+    /* Letzter Blick auf den Server: Hat inzwischen ein anderer Rechner verschickt oder storniert? */
+    if (z.status === 'storniert') throw new Error('Diese Rechnung wurde inzwischen an einem anderen Rechner storniert.');
+    if (!erneut && schonVersendet({ ...z.doc, status: z.status })) throw new Error('Diese Rechnung wurde inzwischen schon an einem anderen Rechner verschickt.');
     const inv = { ...z.doc, nr: I.nr, status: z.status };
     const { bytes } = await rechnungsdatei(inv, { firma: k.firma, firmaBeimFestschreiben: z.firma_snapshot, xmlGespeichert: z.xml, kunde });
     const anhaenge = [{ name: dateiname(inv) + '.pdf', mime: 'application/pdf', b64: b64(bytes) }];

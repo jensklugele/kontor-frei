@@ -126,6 +126,26 @@ bekommt den nötigen Hinweis auf § 19 UStG automatisch in Rechnung und E-Rechnu
 Seit 3.2.53 steht eine Jahresrechnung fürs neue Jahr auch im DATEV-Export des neuen Jahres, Mahnungen bei Abschlägen fordern nur die fälligen Raten, und das Diktat versteht
 „eine Stunde und 30 Minuten“ genauso wie „vier Stück je 25 Euro“. Gefunden hat die meisten dieser Fehler ein [Prüfbericht von Ille](https://github.com/jensklugele/kontor-frei/issues/1). Danke dafür!
 
+## Neu: mehrere Rechner, dieselben Daten
+
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="bilder/ruhig/datenfluss-de.jpg"><img src="bilder/datenfluss-de.webp" alt="Animation in sechs Schritten: Zuhause steht ein Windows-PC, unterwegs ein Laptop. Datenpunkte laufen durch Glasfaser, Funkmast und Satellit nach Frankfurt zur Datenbank, dem Schiedsrichter. Ohne Netz schreibt der Laptop in ein Merkbuch, danach überträgt er es Zeile für Zeile." width="100%"></picture>
+
+Der PC steht zu Hause, der Laptop ist unterwegs, mal im Auto, mal am Flughafen, mal im Urlaub. Und natürlich ist genau dann kein Netz da, wenn man es braucht.
+Kontor arbeitet trotzdem weiter: Es nimmt die Kopie auf der eigenen Festplatte und schreibt jede Änderung in ein Merkbuch. Ist das Netz zurück, wird abgeglichen.
+Die Datenbank ist dabei der Schiedsrichter. Nur sie vergibt Rechnungsnummern, und immer nur ein Rechner ist dran. Haben zwei dasselbe geändert, rät Kontor nicht, sondern fragt.
+
+In Kontor selbst reicht ein Klick auf die Verbindungsanzeige oben links, dann läuft diese Animation. Alle Regeln und die ehrliche Liste, was nicht geht, stehen in
+[Mehrere Rechner, dieselben Daten](docs/ABGLEICH.md).
+
+```
+C:\KONTOR> ping internet
+Zeitüberschreitung der Anforderung.
+C:\KONTOR> weiterarbeiten
+OK
+```
+
+Ebenfalls neu seit 3.2.55: Der Kontoauszug wird aus dem Ordner „Downloads“ geholt, und Buchungen, die schon in einem früheren Auszug standen, fliegen von selbst raus.
+
 ## So sieht es aus
 
 **Neu: die Oberfläche „Horizont“.** Schwarz und Lila, dunkles Glas, Leisten aus einem Guss. Beim Start zieht ein kleines

@@ -42,7 +42,7 @@ export function listeZeigen(f = {}) { Object.assign(F, { jahr: '', status: '', q
 export function rechnungOeffnen(nr) { SPRUNG = nr; if (location.hash === '#rechnungen') window.dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = '#rechnungen'; }
 const dmy = d => (d ? String(d).slice(0, 10).split('-').reverse().join('.') : '');
 const zeit = v => { const d = new Date(v); return isNaN(d) ? '' : d.toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) + ' Uhr'; };
-const pille = i => `<span class="pille ${i.status === 'bezahlt' ? 'bezahlt' : i.status === 'storniert' ? 'storniert' : i.status === 'entwurf' ? 'entwurf' : 'offen'}">${esc(statusText(i))}</span>`;
+const pille = i => `<span class="pille ${i.status === 'bezahlt' ? 'bezahlt' : i.status === 'storniert' || (i.art === 'storno' && i.status !== 'entwurf') ? 'storniert' : i.status === 'entwurf' ? 'entwurf' : 'offen'}">${esc(statusText(i))}</span>`;
 
 const krume = t => window.dispatchEvent(new CustomEvent('kontor:krume', { detail: t }));
 async function laden() {

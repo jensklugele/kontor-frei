@@ -33,7 +33,7 @@ export function bankParse(t) {
     return alle(t, 'Ntry').map(n => {
       const amt = Number(text(erstes(n, 'Amt'))); const cd = text(erstes(n, 'CdtDbtInd')); const dbtr = erstes(n, 'Dbtr');
       return { datum: bankDatum(text(erstes(n, 'BookgDt')) || text(erstes(n, 'ValDt'))), betrag: cd === 'DBIT' ? -amt : amt,
-        zweck: alle(n, 'Ustrd').map(text).join(' '), name: dbtr ? text(erstes(dbtr, 'Nm')) : '' };
+        zweck: alle(n, 'Ustrd').map(text).join(' '), name: dbtr ? text(erstes(dbtr, 'Nm')) : '', ...(/PDNG/.test(text(erstes(n, 'Sts'))) ? { vorgemerkt: true } : {}) };
     });
   }
   const R = csvZeilen(t);
@@ -41,8 +41,8 @@ export function bankParse(t) {
   if (hi < 0) throw new Error('Spalten „Betrag“ und „Verwendungszweck“ nicht gefunden – bitte den Kontoauszug als CSV (CAMT-Format) oder CAMT.053-XML exportieren.');
   const H = R[hi].map(h => h.toLowerCase()); const col = re => H.findIndex(h => re.test(h));
   const cB = col(/^betrag|betrag \(eur\)|umsatz/), cZ = col(/verwendungszweck/) >= 0 ? col(/verwendungszweck/) : col(/zweck|buchungstext/),
-    cD = col(/buchungstag|buchungsdatum|datum/), cN = col(/beg(ü|ue)nstigter|zahlungspflichtiger|auftraggeber|name/);
-  return R.slice(hi + 1).map(r => ({ datum: bankDatum(r[cD]), betrag: bankZahl(r[cB]), zweck: String(r[cZ] || '').replace(/\s+/g, ' ').trim(), name: cN >= 0 ? String(r[cN] || '').trim() : '' }))
+    cD = col(/buchungstag|buchungsdatum|datum/), cN = col(/beg(ü|ue)nstigter|zahlungspflichtiger|auftraggeber|name/), cI = col(/^info$|status/);
+  return R.slice(hi + 1).map(r => ({ datum: bankDatum(r[cD]), betrag: bankZahl(r[cB]), zweck: String(r[cZ] || '').replace(/\s+/g, ' ').trim(), name: cN >= 0 ? String(r[cN] || '').trim() : '', ...(cI >= 0 && /vorgemerkt/i.test(r[cI] || '') ? { vorgemerkt: true } : {}) }))
     .filter(u => isFinite(u.betrag));
 }
 
@@ -56,12 +56,32 @@ export function bankMeta(t, U) {
   const d = U.map(u => u.datum).filter(Boolean).sort(); return { konto, von: d[0] || '', bis: d[d.length - 1] || '' };
 }
 
+/* ---------- Doppelte Buchungen ----------
+   Kontoauszüge überschneiden sich fast immer (z. B. drei Monate, danach noch einmal der Dezember). Jede gebuchte Zeile bekommt deshalb einen
+   Fingerabdruck aus Tag, Betrag, Name und Zweck. Zwei wirklich gleiche Buchungen am selben Tag bleiben zwei (laufende Nummer).
+   Vorgemerkte Umsätze sind noch nicht gebucht und kommen später noch einmal: Sie werden nie eingelesen. */
+const glatt = t => String(t || '').toLowerCase().replace(/[^a-z0-9äöüß]/g, '');
+const fnv = t => { let a = 0x811c9dc5, b = 0x1b873593; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 16777619); b = Math.imul(b ^ c, 2246822519) ^ (b >>> 13); } return (a >>> 0).toString(36) + (b >>> 0).toString(36); };
+export function abdruecke(U) { const n = new Map(); return U.map(u => { const k = [u.datum, Number(u.betrag).toFixed(2), glatt(u.name), glatt(u.zweck)].join('|'); const i = (n.get(k) || 0) + 1; n.set(k, i); return fnv(k + '|' + i); }); }
+/* bekannt: Fingerabdrücke früherer Importe; zeitraeume: frühere Importe ohne Fingerabdrücke [{ von, bis }]. Deren letzter Tag gilt als unsicher (Export mitten am Tag) */
+export function trennen(U, { bekannt = new Set(), zeitraeume = [] } = {}) {
+  const gebucht = U.filter(u => !u.vorgemerkt), A = abdruecke(gebucht), neu = [], doppelt = [];
+  gebucht.forEach((u, i) => (bekannt.has(A[i]) || zeitraeume.some(z => u.datum >= z.von && u.datum < z.bis) ? doppelt : neu).push(u));
+  return { neu, doppelt, vorgemerkt: U.length - gebucht.length, abdruecke: A };
+}
+/* Buchungen als Tabelle, z. B. für die Steuerberatung: jede Buchung genau einmal */
+export function alsCsv(U) { const f = t => '"' + String(t ?? '').replace(/"/g, '""') + '"'; return '\ufeff' + [['Buchungstag', 'Name', 'Verwendungszweck', 'Betrag', 'Waehrung'], ...U.map(u => [String(u.datum).split('-').reverse().join('.'), u.name, u.zweck, Number(u.betrag).toFixed(2).replace('.', ','), 'EUR'])].map(z => z.map(f).join(';')).join('\r\n') + '\r\n'; }
+
+/* Steht die Rechnungsnummer im Text? Leerzeichen der Bank stören nicht, aber „2026-9001“ steckt nicht in „2026-90011“ */
+export const nummerImText = (nr, t) => new RegExp('(^|[^0-9])' + String(nr).replace(/\s/g, '').split('').map(c => c.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&')).join('\\s?') + '(?![0-9])', 'i').test(t);
+/* Eingang zu einer Rechnung, die schon bezahlt ist: nur zeigen, nicht noch einmal verbuchen */
+export const schonBezahlt = (u, bezahlt) => (u.betrag > 0 ? bezahlt.find(i => nummerImText(i.nr, u.zweck + ' ' + u.name)) || null : null);
+
 /* Zahlungseingang → offene Rechnung. offen: Liste offener/versendeter Rechnungen, calc: Rechenkern */
 export function bankZuordnen(u, offen, calc) {
   if (!(u.betrag > 0)) return null;
   offen = offen.filter(i => i.art !== 'storno' && ['offen', 'versendet'].includes(i.status));
-  const z = (u.zweck + ' ' + u.name).replace(/\s/g, '');
-  let treffer = offen.filter(i => z.includes(String(i.nr).replace(/\s/g, ''))); let grund = 'Rechnungsnummer im Verwendungszweck';
+  let treffer = offen.filter(i => nummerImText(i.nr, u.zweck + ' ' + u.name)); let grund = 'Rechnungsnummer im Verwendungszweck';
   if (!treffer.length) {
     const kurz = offen.filter(i => { const m = /(\d+)$/.exec(i.nr); return m && new RegExp('(^|\\D)' + m[1] + '(\\D|$)').test(u.zweck) && Math.abs(calc(i).brutto - u.betrag) < 0.01; });
     if (kurz.length) { treffer = kurz; grund = 'Nummer und Betrag'; }

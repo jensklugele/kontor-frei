@@ -12,7 +12,7 @@ const path = require('path');
 const SCHREIBEND = /\b(insert\s+into|update\s+rechnung\.|delete\s+from|rechnung\.(speichern|loeschen|protokollieren|status|festschreiben|zahlung_\w+|mail_\w+|jahre_abschliessen|jahresabschluss_\w+|backup_merken|wiederherstellen|az|sprach_\w+)\s*\()/i;
 
 const NETZFEHLER = /ECONNRE|ECONNREFUSED|ENOTFOUND|ETIMEDOUT|EAI_AGAIN|ENETUNREACH|EHOSTUNREACH|getaddrinfo|Connection terminated|connection timeout|timeout exceeded|Query read timeout|not queryable|Client has encountered a connection error|EPIPE|Netz weg|Kein Netz/i;
-const letzteZeit = g => Math.max(0, ...[g && g.erstellt, g && g.zuletzt].map(x => Date.parse((x && x.zeit) || '') || 0));   // Gerätesignatur
+const { randomUUID } = require('crypto');
 
 const istEntwurfsNr = nr => /^E-\d{8}-/.test(String(nr || ''));
 
@@ -20,6 +20,8 @@ const istEntwurfsNr = nr => /^E-\d{8}-/.test(String(nr || ''));
 function pruefeOffline(sql, werte = []) {
   const s = String(sql || '').replace(/\s+/g, ' ').trim();
   if (!SCHREIBEND.test(s)) return { ok: true, merken: false };
+  /* Die Kennung muss als erster Wert übergeben sein, sonst ließe sich beim Abgleich nicht prüfen, ob ein anderer Rechner dasselbe geändert hat */
+  if (/^select rechnung\.(speichern|loeschen)\('(kunden|bausteine|rechnungen)'/i.test(s) && !/^select rechnung\.\w+\('\w+', ?\$1\b/i.test(s)) return { ok: false, grund: 'Offline lässt sich das nicht sicher merken. Bitte mit Internet noch einmal.' };
   let m = s.match(/^select rechnung\.speichern\('(\w+)'/i);
   if (m) {
     const art = m[1];
@@ -43,6 +45,10 @@ function pruefeOffline(sql, werte = []) {
   return { ok: false, grund: 'Offline – das geht erst wieder, sobald Internet da ist. Entwürfe kannst du weiter schreiben.' };
 }
 
+/* Was will ein Eintrag? */
+const ARTVON = sql => { const m = String(sql).match(/^\s*select rechnung\.(speichern|loeschen)\('(\w+)'/i); return m ? { tun: m[1].toLowerCase(), art: m[2] } : { tun: 'sonst', art: '' }; };
+const ZEILE = { rechnungen: "select doc, status from rechnung.rechnungen where nr = $1", kunden: 'select doc from rechnung.kunden where kdnr = $1', bausteine: 'select doc from rechnung.bausteine where id = $1' };
+
 /* Warteliste als Datei: übersteht Absturz und Neustart */
 function warteliste(datei) {
   const lesen = () => { try { const j = JSON.parse(fs.readFileSync(datei, 'utf8')); return Array.isArray(j) ? j : []; } catch (e) { return []; } };
@@ -50,8 +56,19 @@ function warteliste(datei) {
   return {
     alle: lesen,
     anzahl: () => lesen().length,
-    hinzu: (sql, werte) => { const l = lesen(); l.push({ sql, werte, zeit: new Date().toISOString() }); schreiben(l); },
-    ersterWeg: () => { const l = lesen(); l.shift(); schreiben(l); }
+    hinzu: (sql, werte, basis) => { const l = lesen(), id = randomUUID(); l.push({ id, sql, werte, zeit: new Date().toISOString(), ...(basis === undefined ? {} : { basis }) }); schreiben(l); return id; },
+    weg: id => schreiben(lesen().filter(e => e.id !== id)),
+    /* Einträge aus älteren Fassungen haben noch keine Kennung */
+    kennungen: () => { const l = lesen(); if (l.some(e => !e.id)) schreiben(l.map(e => (e.id ? e : { ...e, id: randomUUID() }))); },
+    /* Entwurf oder neuer Kunde hat beim Abgleich eine andere Kennung bekommen: spätere Einträge folgen ihr */
+    umleiten: (art, von, nach) => schreiben(lesen().map((e, i) => {
+      if (!i) return e;
+      const w = ARTVON(e.sql);
+      if (w.art === art && e.werte[0] === von) return { ...e, werte: [nach, ...e.werte.slice(1).map(x => (typeof x === 'string' && art === 'kunden' ? JSON.stringify({ ...JSON.parse(x), kdnr: nach }) : x))], umgeleitet: true };
+      if (art === 'kunden' && w.art === 'rechnungen' && w.tun === 'speichern') { const d = JSON.parse(e.werte[1]); if (String(d.kdnr) === String(von)) return { ...e, werte: [e.werte[0], JSON.stringify({ ...d, kdnr: nach })] }; }
+      return e;
+    })),
+    leeren: () => schreiben([])
   };
 }
 
@@ -65,9 +82,12 @@ function offlineQuelle(spiegel, liste, stand) {
       const z = (await spiegel.abfrage('select status from rechnung.rechnungen where nr = $1', [p.nurEntwurf]))[0];
       if (z && z.status !== 'entwurf') throw new Error('Diese Rechnung ist festgeschrieben und bleibt unveränderbar.');
     }
-    const r = await spiegel.abfrage(sql, werte);
-    if (p.merken) liste.hinzu(sql, werte);
-    return r;
+    if (!p.merken) return spiegel.abfrage(sql, werte);
+    /* Erst ins Merkbuch, dann in die Kopie: Ein Absturz dazwischen verliert nichts. basis = Stand, auf dem die Änderung aufbaut (null = neu) */
+    const w = ARTVON(sql); let basis;
+    if (ZEILE[w.art]) { const z = (await spiegel.abfrage(ZEILE[w.art], [werte[0]]))[0]; basis = z ? z.doc : null; }
+    const id = liste.hinzu(sql, werte, basis);
+    try { return await spiegel.abfrage(sql, werte); } catch (e) { liste.weg(id); throw e; }
   };
   const gesperrt = async () => { throw new Error('Offline – das geht erst wieder, sobald Internet da ist.'); };
   return {
@@ -79,33 +99,96 @@ function offlineQuelle(spiegel, liste, stand) {
   };
 }
 
-/* Warteliste auf dem Server nachholen, Eintrag für Eintrag. Ein Entwurf, der auf dem Server
-   inzwischen festgeschrieben wurde, wird nicht überschrieben, sondern als eigener Entwurf gerettet. */
-async function abgleichen(server, liste, { protokoll = () => {} } = {}) {
-  let ok = 0, gerettet = 0;
-  for (const e of liste.alle()) {
-    let { sql, werte } = e;
-    const m = /^select rechnung\.speichern\('rechnungen'/i.test(String(sql).trim());
-    if (m) {
-      const da = (await server.abfrage('select status, doc->\'geraet\' as g from rechnung.rechnungen where nr = $1', [werte[0]]))[0];
-      const fest = da && da.status !== 'entwurf';
-      /* An einem anderen Rechner inzwischen weitergeschrieben (Gerätesignatur jünger als die Offline-Änderung): beide Fassungen behalten */
-      const juenger = da && !fest && letzteZeit(da.g) > (Date.parse(e.zeit) || Infinity);
-      if (fest || juenger) {
-        const neu = werte[0] + '-offline';
-        werte = [neu, werte[1]]; gerettet++;
-        protokoll('Offline-Entwurf ' + e.werte[0] + ' als ' + neu + ' gerettet (' + (fest ? 'auf dem Server schon festgeschrieben' : 'an einem anderen Rechner inzwischen weiter bearbeitet') + ')');
-      }
-    }
-    try { await server.abfrage(sql, werte); ok++; }
-    catch (x) {
-      if (NETZFEHLER.test(String(x && x.message))) throw x;   // Netz wieder weg: Eintrag bleibt auf der Warteliste
-      /* Ein Eintrag, der auf dem Server nicht mehr passt (z. B. schon gelöscht), darf den Rest nicht blockieren */
+/* ---------- Abgleich ----------
+   Schiedsrichter ist die Datenbank auf dem Server. Verglichen werden Inhalte, nie Uhrzeiten: Rechneruhren können falsch gehen.
+   Jeder Eintrag läuft in einer Transaktion mit Sperre. Seine Kennung steht danach im Protokoll des Servers; bricht das Netz ab,
+   nachdem der Server schon gespeichert hat, wird der Eintrag beim nächsten Mal erkannt und nicht doppelt ausgeführt. */
+const stabil = v => Array.isArray(v) ? '[' + v.map(stabil).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).filter(k => v[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + stabil(v[k])).join(',') + '}' : JSON.stringify(v ?? null);
+const NEBENSACHE = ['geraet', '_id', '_orig', '_neu', '_db', 'id', 'nr', 'kdnr'];
+const kern = d => { const o = { ...(d || {}) }; NEBENSACHE.forEach(k => delete o[k]); return o; };
+const gleich = (a, b) => stabil(kern(a)) === stabil(kern(b));
+
+/* Feld für Feld zusammenführen: basis (gemeinsamer alter Stand), dort (Server), hier (offline geändert) */
+function zusammenfuehren(basis, dort, hier) {
+  const doc = { ...dort }, streit = [];
+  for (const k of new Set([...Object.keys(kern(basis)), ...Object.keys(kern(dort)), ...Object.keys(kern(hier))])) {
+    const b = stabil((basis || {})[k]), d = stabil((dort || {})[k]), h = stabil((hier || {})[k]);
+    if (h === b || h === d) continue;                                   // hier nichts geändert, oder beide dasselbe
+    if (d === b) { if (hier[k] === undefined) delete doc[k]; else doc[k] = hier[k]; continue; }   // nur hier geändert
+    streit.push({ feld: k, dort: (dort || {})[k] ?? null, hier: (hier || {})[k] ?? null });       // beide verschieden: Mensch entscheidet
+  }
+  if (hier && hier.geraet) doc.geraet = hier.geraet;
+  return { doc, streit };
+}
+const ERLEDIGT = 'Offline-Änderung übertragen';
+async function abgleichen(server, liste, { protokoll = () => {}, konflikt = () => {} } = {}) {
+  let ok = 0, gerettet = 0, streitfaelle = 0, schonDa = 0;
+  liste.kennungen();
+  for (let e; (e = liste.alle()[0]);) {
+    const { sql, werte, basis } = e, w = ARTVON(sql); let umleitung = null, merk = null;
+    try {
+      const r = await server.transaktion(async t => {
+        await t.abfrage("select pg_advisory_xact_lock(470132)");         // nie zwei Rechner gleichzeitig
+        if ((await t.abfrage("select 1 from rechnung.protokoll where aktion = $1 and details->>'op' = $2 limit 1", [ERLEDIGT, e.id])).length) return 'schonda';
+        const da = ZEILE[w.art] ? (await t.abfrage(ZEILE[w.art] + ' for update', [werte[0]]))[0] : null;
+        let neu = werte, tun = true, was = '';
+        if (w.art === 'rechnungen' && w.tun === 'speichern') {
+          const hier = JSON.parse(werte[1]), entwurf = da && da.status === 'entwurf';
+          const passt = basis === undefined ? (!da || entwurf) : e.umgeleitet ? (!da || entwurf) : basis === null ? !da : entwurf && gleich(da.doc, basis);
+          if (!passt && !(entwurf && gleich(da.doc, hier))) {
+            umleitung = werte[0].replace(/-offline-\w+$/, '') + '-offline-' + e.id.slice(0, 4);
+            was = !da ? 'am anderen Rechner schon fertiggestellt oder gelöscht' : entwurf ? 'am anderen Rechner auch geändert' : 'schon festgeschrieben';
+            neu = [umleitung, JSON.stringify({ ...hier, nr: umleitung })];
+          }
+        } else if (w.art === 'kunden' && w.tun === 'speichern' && basis === null && da && String(da.doc.name || '').trim() !== String(JSON.parse(werte[1]).name || '').trim()) {
+          /* Zwei Rechner haben dieselbe neue Kundennummer vergeben: zwei Kunden, nicht vermischen */
+          umleitung = werte[0] + '-' + e.id.slice(0, 4); neu = [umleitung, JSON.stringify({ ...JSON.parse(werte[1]), kdnr: umleitung })]; was = 'Kundennummer war schon vergeben';
+        } else if (w.tun === 'speichern' && !e.umgeleitet && basis !== undefined && da && !gleich(da.doc, basis)) {
+          const z = zusammenfuehren(basis, da.doc, JSON.parse(werte[1])); neu = [werte[0], JSON.stringify(z.doc)];
+          if (z.streit.length) merk = { art: w.art, id: werte[0], name: (da.doc.name || da.doc.text || werte[0]), felder: z.streit, geraet: { dort: da.doc.geraet, hier: z.doc.geraet } };
+          was = 'zusammengeführt';
+        } else if (w.tun === 'speichern' && basis && !da) { was = 'am anderen Rechner gelöscht, hier geändert: bleibt erhalten'; }
+        else if (w.tun === 'loeschen') {
+          if (!da) tun = false;
+          else if ((basis && !gleich(da.doc, basis)) || (da.status && da.status !== 'entwurf')) { tun = false; was = 'nicht gelöscht, am anderen Rechner inzwischen geändert'; }
+        }
+        if (tun) await t.abfrage(sql, neu);
+        await t.abfrage('select rechnung.protokollieren($1, $2, $3::jsonb)', [ERLEDIGT, w.art === 'rechnungen' ? neu[0] : null, JSON.stringify({ op: e.id, ...(umleitung ? { neu: umleitung } : {}), zeit: e.zeit, ...(was ? { hinweis: was } : {}) })]);
+        /* Vor dem Abschluss der Transaktion merken (doppelte Meldungen filtert die Liste): So geht auch bei einem Absturz jetzt kein Streitfall verloren */
+        if (umleitung) konflikt({ op: e.id, art: w.art === 'kunden' ? 'kunde-doppelt' : 'entwurf', id: umleitung, name: (w.art === 'kunden' ? JSON.parse(werte[1]).name : (JSON.parse(werte[1]).betreff || JSON.parse(werte[1]).objekt)) || werte[0], original: werte[0], grund: was });
+        if (merk) konflikt({ op: e.id, ...merk });
+        return 'ok';
+      });
+      if (umleitung) gerettet++; if (merk) streitfaelle++;
+      if (r === 'schonda') { schonDa++; const u = (await server.abfrage("select details->>'neu' as neu from rechnung.protokoll where aktion = $1 and details->>'op' = $2", [ERLEDIGT, e.id]))[0]; if (u && u.neu) umleitung = u.neu; }
+      else ok++;
+      if (umleitung) liste.umleiten(w.art, werte[0], umleitung);
+    } catch (x) {
+      if (NETZFEHLER.test(String(x && x.message)) || (x && /^(08|57P|53|40)/.test(x.code || ''))) throw x;   // Netz weg oder Server gerade nicht bereit: Eintrag bleibt stehen
+      /* Passt dauerhaft nicht: Inhalt aufheben und zeigen, nie still verwerfen */
+      konflikt({ op: e.id, art: 'abgelehnt', id: String((werte || [])[0] || ''), name: String((werte || [])[0] || ''), grund: x.message, inhalt: { sql, werte } });
       protokoll('Offline-Änderung nicht übernommen: ' + x.message);
     }
-    liste.ersterWeg();
+    liste.weg(e.id);
   }
-  return { ok, gerettet };
+  return { ok, gerettet, streit: streitfaelle, schonDa };
+}
+
+/* Streitfälle als Datei: bleiben stehen, bis der Mensch entschieden hat */
+function konfliktListe(datei) {
+  const lesen = () => { try { const j = JSON.parse(fs.readFileSync(datei, 'utf8')); return Array.isArray(j) ? j : []; } catch (e) { return []; } };
+  const schreiben = l => { fs.writeFileSync(datei + '.neu', JSON.stringify(l)); fs.renameSync(datei + '.neu', datei); };
+  return { alle: lesen, hinzu: k => { const l = lesen(); if (!l.some(x => x.op === k.op)) { l.push({ ...k, zeit: new Date().toISOString() }); schreiben(l); } }, weg: op => schreiben(lesen().filter(x => x.op !== op)) };
+}
+/* Entscheidung eintragen: wahl = { feld: 'hier' | 'dort' }. Der Server hat „dort“ schon. */
+async function streitLoesen(server, k, wahl) {
+  if (!['kunden', 'bausteine'].includes(k.art)) return;
+  const felder = k.felder.filter(f => wahl[f.feld] === 'hier'); if (!felder.length) return;
+  await server.transaktion(async t => {
+    const z = (await t.abfrage(ZEILE[k.art] + ' for update', [k.id]))[0]; if (!z) throw new Error('Den Eintrag gibt es nicht mehr.');
+    const doc = { ...z.doc }; for (const f of felder) { if (f.hier === null) delete doc[f.feld]; else doc[f.feld] = f.hier; }
+    await t.abfrage(`select rechnung.speichern('${k.art}', $1, $2::jsonb)`, [k.id, JSON.stringify(doc)]);
+  });
 }
 
 /* Spiegel neu bauen: Sicherung vom Server holen, in eine frische lokale Datenbank einspielen, dann tauschen */
@@ -147,4 +230,4 @@ function spiegelStand(ordner) {
   try { return JSON.parse(fs.readFileSync(path.join(path.dirname(ordner), 'spiegel-stand.json'), 'utf8')).stand; } catch (e) { return null; }
 }
 
-module.exports = { pruefeOffline, warteliste, offlineQuelle, abgleichen, spiegelBauen, spiegelStand, spiegelDa, spiegelOeffnen, NETZFEHLER, istEntwurfsNr };
+module.exports = { pruefeOffline, warteliste, offlineQuelle, abgleichen, zusammenfuehren, konfliktListe, streitLoesen, spiegelBauen, spiegelStand, spiegelDa, spiegelOeffnen, NETZFEHLER, SCHREIBEND, istEntwurfsNr };

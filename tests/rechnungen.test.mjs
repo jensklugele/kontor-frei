@@ -41,7 +41,8 @@ test('Kern: XRechnung enthält Nummer, Summe und EN-16931-Kennung', () => {
 test('Liste: Filter Jahr/Status/Suche, Sortierung, Summen mit Storno negativ', () => {
   assert.deepEqual(jahre(L), ['2027', '2026']);
   assert.equal(filtern(L, { jahr: '2026' }).length, 3);
-  assert.deepEqual(filtern(L, { status: 'unbezahlt' }).map(i => i.nr), ['2026-11412', '2027-1059', 'ST-2026-1001']);   // wie 2.2.4: festgeschriebenes Storno (Status offen) erscheint mit
+  assert.deepEqual(filtern(L, { status: 'unbezahlt' }).map(i => i.nr), ['2026-11412', '2027-1059']);   // seit 3.2.55: ein Stornobeleg ist nie offen
+  assert.ok(filtern(L, { status: 'storniert' }).some(i => i.nr === 'ST-2026-1001'));
   assert.equal(filtern(L, { q: 'park' })[0].nr, '2026-11413');
   const s = summen(filtern(L, { jahr: '2026' }), HMS.calc);
   assert.equal(Math.round(s.brutto * 100) / 100, 145.18 + 54.15 - 65.45);
@@ -50,7 +51,7 @@ test('Liste: Filter Jahr/Status/Suche, Sortierung, Summen mit Storno negativ', (
 });
 
 test('Statustexte und Dateinamen wie bisher', () => {
-  assert.equal(statusText(L[2]), 'Storno (festgeschrieben)');
+  assert.equal(statusText(L[2]), 'Storno, erledigt');
   assert.equal(statusText({ status: 'versendet', versandArt: 'post' }), '✉ Per Post');
   assert.equal(dateiname({ nr: '2026-11412', objekt: 'Lindenallee 12 / Hof' }), 'Rechnung_2026-11412_Lindenallee_12_Hof');
   assert.equal(dateiname(L[2]), 'Storno_ST-2026-1001_Lindenallee_12');

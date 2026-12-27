@@ -29,7 +29,7 @@ const DETAILS = [[/^\s*select rechnung\.festschreiben\(/i, 4], [/^\s*select rech
 export async function zeichnen(sql, werte, { lesen, offline = async () => false } = {}) {
   if (!ARTEN[PLATTFORM] || !Array.isArray(werte)) return werte;
   const s = String(sql), w = [...werte];
-  const m = s.match(/^\s*select rechnung\.speichern\('(rechnungen|kunden)'/i);
+  const m = s.match(/^\s*select rechnung\.speichern\('(rechnungen|kunden)'/i) || s.match(/^\s*insert into rechnung\.(rechnungen)\(nr, status, doc\) values/i);
   try {
     if (m) {
       const doc = JSON.parse(w[1]), sig = signatur({ offline: await offline() });

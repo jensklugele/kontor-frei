@@ -120,6 +120,26 @@ Since 3.2.52, invoices with a discount can be finalised, and the e-invoice is co
 
 Since 3.2.53, an annual invoice for the new year also appears in the DATEV export of that year, reminders for instalment invoices only claim the instalments that are due, and dictation understands more ways of saying hours, minutes and quantities. Most of these bugs were found in a [review by Ille](https://github.com/jensklugele/kontor-frei/issues/1). Thank you!
 
+## New: several computers, the same data
+
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="bilder/ruhig/datenfluss-en.jpg"><img src="bilder/datenfluss-en.webp" alt="Animation in six steps: a Windows PC at home, a laptop on the road. Dots of data travel through fibre, cell tower and satellite to the database in Frankfurt, the referee. Offline, the laptop writes into a notebook and hands it over line by line later." width="100%"></picture>
+
+The PC stays at home, the laptop travels: in the car, at the airport, on holiday. And of course there is no network exactly when you need it.
+Kontor carries on anyway. It uses the copy on its own disk and writes every change into a notebook. Once the network is back, everything is synchronised.
+The database is the referee. Only the database hands out invoice numbers, and only one computer at a time gets its turn. If two of them changed the same thing, Kontor does not guess, it asks.
+
+Inside Kontor, click the connection display at the top left to see this animation. All the rules, and an honest list of what does not work, are in
+[Several computers, the same data](docs/ABGLEICH.en.md).
+
+```
+C:\KONTOR> ping internet
+Request timed out.
+C:\KONTOR> keep working
+OK
+```
+
+Also new in 3.2.55: Kontor picks up the bank statement from your downloads folder and leaves out bookings that were already in an earlier statement.
+
 ## What it looks like
 
 **New: the "Horizont" look.** Black and purple, dark glass, one consistent set of panels. On startup a small black hole

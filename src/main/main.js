@@ -91,7 +91,7 @@ const MIGRATIONEN = path.join(__dirname, '../../db/migrations');
 let LOKAL = { stand: null, ausstehend: 0, zustand: 'aus', meldung: '' };   // zustand: aus | bereit | offline | sync | fehler
 let NETZ_UHR = null, SPIEGEL_UHR = null;
 function lokalStatus(patch = {}) {
-  LOKAL = { ...LOKAL, ...patch, ausstehend: WARTELISTE().anzahl(), stand: patch.stand || LOKAL.stand || OFFLINE.spiegelStand(SPIEGEL()) };
+  LOKAL = { ...LOKAL, ...patch, ausstehend: WARTELISTE().anzahl(), rueckfragen: KONFLIKTE().alle().length, stand: patch.stand || LOKAL.stand || OFFLINE.spiegelStand(SPIEGEL()) };
   DATENSTATUS.lokal = LOKAL;
 }
 /* Gibt es eine lokale Kopie, wartet Kontor nur kurz auf den Server (WLAN ohne Internet), sonst wie bisher */
@@ -101,8 +101,10 @@ function serverOeffnen(e) {
     nurLesen: ENTWICKLUNG ? true : !!e.nurLesen, programm: 'Kontor ' + app.getVersion() });
 }
 const LOKALER_SERVER = e => /@?(localhost|127\.0\.0\.1|\[::1\])[:/]/.test(String((e && e.adresse) || ''));   // eigener Server auf demselben Rechner braucht kein Netz
+const KONFLIKTE = () => OFFLINE.konfliktListe(path.join(app.getPath('userData'), 'offline-streitfaelle.json'));
+let FRISCH_UHR = null, ABGLEICH = null;
 async function spiegelAktualisieren() {
-  if (!DB || DB.offline || DB.art !== 'server') return;
+  if (!DB || DB.offline || DB.art !== 'server' || WARTELISTE().anzahl()) return;   // solange Offline-Änderungen warten, bleibt die Kopie, die sie enthält
   try {
     lokalStatus({ zustand: 'sync', meldung: 'Lokaler Spiegel wird aktualisiert …' });
     const stand = await OFFLINE.spiegelBauen(DB, { ordner: SPIEGEL(), oeffneLokal, migrieren: DATEN.migrieren, migrationen: MIGRATIONEN, version: app.getVersion() });
@@ -110,12 +112,19 @@ async function spiegelAktualisieren() {
   } catch (x) { lokalStatus({ zustand: 'fehler', meldung: 'Spiegel: ' + x.message }); }
 }
 /* Mit Server verbunden: erst die Warteliste nachholen, dann den Spiegel neu holen */
-async function nachVerbindung() {
-  if (DB.nurLesen) { lokalStatus({ zustand: 'bereit' }); return; }
-  if (WARTELISTE().anzahl()) {
+function nachVerbindung() { ABGLEICH = ABGLEICH || nachVerbindungLauf().finally(() => { ABGLEICH = null; }); return ABGLEICH; }   // nie zwei Abgleiche gleichzeitig
+/* Nach eigenen Änderungen die Kopie bald auffrischen, damit sie beim Zuklappen aktuell ist */
+function kopieBald() { clearTimeout(FRISCH_UHR); FRISCH_UHR = setTimeout(() => { if (DB && !DB.offline) nachVerbindung().catch(() => {}); }, 60e3); }
+async function abgleichLauf() {
     lokalStatus({ zustand: 'sync', meldung: 'Offline-Änderungen werden übertragen …' });
     const proto = (t) => DB.abfrage("select rechnung.protokollieren($1, null, '{}'::jsonb)", [t]).catch(() => {});
-    try { const r = await OFFLINE.abgleichen(DB, WARTELISTE(), { protokoll: proto }); await proto('Offline-Abgleich: ' + r.ok + ' Änderung(en) übernommen' + (r.gerettet ? ', ' + r.gerettet + ' Entwurf/Entwürfe gerettet' : '')); }
+    const r = await OFFLINE.abgleichen(DB, WARTELISTE(), { protokoll: proto, konflikt: k => KONFLIKTE().hinzu(k) });
+    await proto('Offline-Abgleich: ' + r.ok + ' Änderung(en) übernommen' + (r.gerettet ? ', ' + r.gerettet + ' Fassung(en) zusätzlich aufgehoben' : '') + (r.streit ? ', ' + r.streit + ' Rückfrage(n)' : ''));
+}
+async function nachVerbindungLauf() {
+  if (DB.nurLesen) { lokalStatus({ zustand: 'bereit' }); return; }
+  if (WARTELISTE().anzahl()) {
+    try { await abgleichLauf(); }
     catch (x) { lokalStatus({ zustand: 'fehler', meldung: 'Abgleich unterbrochen, wird wiederholt' }); if (NETZFEHLER.test(String(x.message))) setTimeout(() => offlineSchalten(x.message).catch(() => {}), 500); return; }
   }
   await spiegelAktualisieren();
@@ -192,8 +201,10 @@ async function datenStarten() {
       zertifikatGeprueft: DB.zertifikatGeprueft, leer, migration, meldung: migration.fehler ? 'Migration: ' + migration.fehler : 'Verbunden' };
     if (DB.art === 'server' && !migration.fehler) {
       lokalStatus({ zustand: 'bereit' });
+      /* Warten noch Änderungen von unterwegs? Dann zuerst übertragen, sonst arbeitet man auf altem Stand weiter */
+      if (WARTELISTE().anzahl()) { try { await abgleichLauf(); } catch (x) { lokalStatus({ zustand: 'fehler', meldung: 'Abgleich unterbrochen, wird wiederholt' }); if (NETZFEHLER.test(String(x.message))) setTimeout(() => offlineSchalten(x.message).catch(() => {}), 500); } }
       setTimeout(() => nachVerbindung().catch(() => {}), 4000);   // nebenher, nie blockierend
-      SPIEGEL_UHR = setInterval(() => { if (DB && !DB.offline) spiegelAktualisieren(); }, 15 * 60e3);
+      SPIEGEL_UHR = setInterval(() => { if (DB && !DB.offline) nachVerbindung().catch(() => {}); }, 15 * 60e3);
     }
   } catch (x) {
     DATENSTATUS = { bereit: false, art: e.art || 'lokal', meldung: 'Datenbank nicht erreichbar: ' + x.message };
@@ -336,7 +347,7 @@ app.whenReady().then(async () => {
     if (typeof sql !== 'string' || (werte != null && !Array.isArray(werte))) throw new Error('Ungültige Abfrage');
     if (START) await START;
     if (!DB || !DATENSTATUS.bereit) throw new Error(DATENSTATUS.meldung || 'Keine Datenbank');
-    try { return await mitNetzwacht(DB, DB.abfrage(sql, werte || [])); }
+    try { const r = await mitNetzwacht(DB, DB.abfrage(sql, werte || [])); if (DB.art === 'server' && !DB.offline && OFFLINE.SCHREIBEND.test(sql)) kopieBald(); return r; }
     catch (x) {
       if (NETZFEHLER.test(String(x.message)) && await offlineSchalten(x.message)) {
         /* Lesen sofort aus dem Spiegel; Schreiben nicht doppelt riskieren (könnte den Server noch erreicht haben) */
@@ -610,6 +621,19 @@ app.whenReady().then(async () => {
   ipcMain.handle('kontor:sperre-minuten', (_e, n) => SPERRE.minuten(n));
   ipcMain.handle('kontor:sperre-passwort', async (_e, pw) => { const ok = await ZUGANG.anmelden(String(pw || '')); if (ok) SPERRE.zuruecksetzen(); return ok; });
   ipcMain.handle('kontor:ping', async () => { if (!DB || !DATENSTATUS.bereit) return { ok: false, meldung: DATENSTATUS.meldung }; if (DB.offline) return { ok: false, offline: true, meldung: 'Offline – lokaler Spiegel' }; const t0 = Date.now(); try { await DB.abfrage('select 1'); return { ok: true, ms: Date.now() - t0 }; } catch (x) { return { ok: false, meldung: x.message }; } });
+  ipcMain.handle('kontor:rueckfragen', () => KONFLIKTE().alle());
+  ipcMain.handle('kontor:rueckfrage-loesen', async (_e, op, wahl) => {
+    if (START) await START;
+    const k = KONFLIKTE().alle().find(x => x.op === String(op)); if (!k) return true;
+    if (k.felder) { if (!DB || DB.offline || !DATENSTATUS.bereit) throw new Error('Das geht erst wieder mit Internet.'); await OFFLINE.streitLoesen(DB, k, wahl && typeof wahl === 'object' ? wahl : {}); kopieBald(); }
+    KONFLIKTE().weg(k.op); lokalStatus(); return true;
+  });
+  /* Neuester Kontoauszug im Download-Ordner. Es werden nur Dateien angefasst, die nach Kontoauszug aussehen (Name und Kopfzeile) */
+  ipcMain.handle('kontor:bank-neueste', () => {
+    const d = app.getPath('downloads'), L = fs.readdirSync(d).filter(n => /\.(csv|xml)$/i.test(n) && /umsatz|umsaetze|umsätze|camt|kontoauszug/i.test(n)).map(n => { try { const s = fs.statSync(path.join(d, n)); return { name: n, zeit: s.mtimeMs, ok: s.isFile() && s.size < 20 * 1024 * 1024 }; } catch (e) { return { ok: false }; } }).filter(x => x.ok).sort((a, b) => b.zeit - a.zeit);
+    for (const x of L.slice(0, 20)) { const b = fs.readFileSync(path.join(d, x.name)), kopf = b.subarray(0, 3000).toString('latin1'); if (/Verwendungszweck/i.test(kopf) && /Betrag/i.test(kopf) || /BkToCstmrStmt|camt\.05/.test(kopf)) return { name: x.name, zeit: x.zeit, inhalt: new Uint8Array(b) }; }
+    return null;
+  });
   ipcMain.handle('kontor:ablage', () => ({ ordner: ablage() }));
   ipcMain.handle('kontor:lokal-ordner', () => ({ ordner: LOKAL_ORDNER() || SPIEGEL(), eigen: !!LOKAL_ORDNER(), lokal: LOKAL }));
   ipcMain.handle('kontor:lokal-ordner-waehlen', async () => {

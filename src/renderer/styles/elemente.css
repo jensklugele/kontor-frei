@@ -305,3 +305,30 @@ body:has(> .rechner.sp-gross) > .ebene:not(.film-ebene) { z-index: 75; }
 .geraet-siegel i { font-style: normal; opacity: .85; }
 td .pille + .geraet-siegel { margin-left: .4rem; }
 .geraet-zeile { margin: 0 0 1rem; }
+/* Datenfluss-Animation und Rückfragen nach dem Abgleich */
+.ebene.datenfluss .dialog { width: min(1080px, 94vw); max-width: none; }
+.df-text { min-height: 6.2em; margin: .9rem 0 .2rem; } .df-text p { margin: .3rem 0 0; max-width: 78ch; }
+.df-punkte { display: inline-flex; gap: .2rem; align-items: center; }
+.df-punkte button { width: 24px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; }
+.df-punkte button::before { content: ''; width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid #8b6cf0; } .df-punkte [aria-current="true"]::before { background: #8b6cf0; }
+.rf-feld { border: 1px solid #8b6cf0; border-radius: 10px; margin: 0 0 .8rem; padding: .5rem .8rem .7rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: .6rem; }
+.rf-feld label { display: flex; gap: .5rem; align-items: flex-start; cursor: pointer; overflow-wrap: anywhere; } .rf-feld small { display: block; opacity: .75; }
+/* Datenfluss: Zeichnung */
+.df{display:block;width:100%;height:auto;background:#0b0714;border-radius:14px;font-family:Inter,system-ui,sans-serif}
+.df text{fill:#efe9ff;font-size:16px}
+.df .k{fill:#b9acd9;font-size:13.5px}
+.df .f{fill:none;stroke:#b79cff;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round}
+.df .l{fill:none;stroke:#8b6cf0;stroke-width:1;opacity:.55}
+.df .sat rect,.df .sat path{fill:none;stroke:#cbb8ff;stroke-width:1.1}
+.df .g{stroke:#e2b64a}
+.df .gt{fill:#f0c86a}
+.df .r{stroke:#ff8d8d}
+.df .gr{stroke:#62d99a}
+.df [class*="s1"],.df [class*="s2"],.df [class*="s3"],.df [class*="s4"],.df [class*="s5"],.df [class*="s6"]{opacity:0;transition:opacity .7s}
+.df[data-s="1"] [class*="s1"]{opacity:1}
+.df[data-s="2"] [class*="s2"]{opacity:1}
+.df[data-s="3"] [class*="s3"]{opacity:1}
+.df[data-s="4"] [class*="s4"]{opacity:1}
+.df[data-s="5"] [class*="s5"]{opacity:1}
+.df[data-s="6"] [class*="s6"]{opacity:1}
+.df .kl{font-size:11px}

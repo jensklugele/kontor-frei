@@ -65,19 +65,52 @@ test('Lokale Kopie: nach dem Tausch liegt die vorige noch da, eine beschädigte 
   await server.schliessen(); fs.rmSync(tmp, { recursive: true, force: true });
 });
 
-test('Abgleich: Netz bricht mitten drin ab – nichts geht verloren; am anderen Rechner jünger – beide Fassungen bleiben', async () => {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kontor-abgleich-')), liste = OFF.warteliste(path.join(tmp, 'w.json'));
-  const server = await oeffneLokal(); await migrieren(server, { ordner: MIG, version: 'test' });
-  const SP = "select rechnung.speichern('rechnungen', $1, $2::jsonb)", doc = (nr, b, g) => JSON.stringify({ nr, status: 'entwurf', betreff: b, ...(g ? { geraet: g } : {}) });
-  liste.hinzu(SP, ['E-1', doc('E-1', 'eins')]); liste.hinzu(SP, ['E-2', doc('E-2', 'zwei')]);
-  let n = 0; const wackelig = { abfrage: async (q, w) => { if (/speichern/.test(q) && ++n === 2) throw new Error('Connection terminated unexpectedly'); return server.abfrage(q, w); } };
-  await assert.rejects(OFF.abgleichen(wackelig, liste)); assert.equal(liste.anzahl(), 1, 'der zweite Eintrag wartet weiter');
-  assert.equal((await OFF.abgleichen(server, liste)).ok, 1); assert.equal(liste.anzahl(), 0);
-  liste.hinzu(SP, ['E-1', doc('E-1', 'offline')]);
-  await server.abfrage(SP, ['E-1', doc('E-1', 'am PC weiter', { zuletzt: { art: 'win', name: 'Windows-PC', zeit: new Date(Date.now() + 60000).toISOString() } })]);
-  assert.equal((await OFF.abgleichen(server, liste)).gerettet, 1);
-  const z = Object.fromEntries((await server.abfrage('select nr, doc from rechnung.rechnungen')).map(r => [r.nr, r.doc.betreff])); assert.equal(z['E-1'], 'am PC weiter'); assert.equal(z['E-1-offline'], 'offline');
-  await server.schliessen(); fs.rmSync(tmp, { recursive: true, force: true });
+/* ---------- Abgleich: zwei Rechner, ein Server ---------- */
+const RE = "select rechnung.speichern('rechnungen', $1, $2::jsonb)", KU = "select rechnung.speichern('kunden', $1, $2::jsonb)", LO = "select rechnung.loeschen('rechnungen', $1)";
+async function aufbau(kunden = {}, belege = {}) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kontor-zwei-')), server = await oeffneLokal(); await migrieren(server, { ordner: MIG, version: 'test' });
+  for (const [k, d] of Object.entries(kunden)) await server.abfrage(KU, [k, JSON.stringify({ kdnr: k, ...d })]);
+  for (const [k, d] of Object.entries(belege)) await server.abfrage(RE, [k, JSON.stringify({ nr: k, status: 'entwurf', ...d })]);
+  const rechner = async name => { const ordner = path.join(tmp, name, 'spiegel'); fs.mkdirSync(path.dirname(ordner)); await OFF.spiegelBauen(server, { ordner, oeffneLokal, migrieren, migrationen: MIG, version: 'test' });
+    const liste = OFF.warteliste(path.join(tmp, name, 'w.json')), streit = OFF.konfliktListe(path.join(tmp, name, 'k.json')), q = OFF.offlineQuelle(await oeffneLokal({ ordner }), liste, ''); return { liste, streit, q, ab: (s = server) => OFF.abgleichen(s, liste, { konflikt: k => streit.hinzu(k) }) }; };
+  const alle = async t => Object.fromEntries((await server.abfrage(`select ${t === 'kunden' ? 'kdnr' : 'nr'} id, doc from rechnung.${t}`)).map(r => [r.id, r.doc]));
+  return { server, rechner, alle, ende: async (...r) => { for (const x of r) await x.q.schliessen(); await server.schliessen(); fs.rmSync(tmp, { recursive: true, force: true }); } };
+}
+
+test('Abgleich: Netz bricht vor, während und nach dem Speichern ab – nichts doppelt, nichts verloren', async () => {
+  const A = await aufbau(), m = await A.rechner('mac');
+  await m.q.abfrage(RE, ['E-1', JSON.stringify({ nr: 'E-1', status: 'entwurf', betreff: 'eins' })]); await m.q.abfrage(RE, ['E-1', JSON.stringify({ nr: 'E-1', status: 'entwurf', betreff: 'zwei' })]);
+  await m.q.abfrage('insert into rechnung.spickzettel (text, kdnr, kunde, objekt, material, quelle) values ($1,$2,$3,$4,$5,$6) returning id', ['Lampe', null, '', '', null, 'diktat']);
+  let n = 0; const wackelt = { ...A.server, transaktion: async fn => { n++; if (n === 1) throw new Error('read ECONNRESET'); const r = await A.server.transaktion(fn); if (n % 2 === 0) throw new Error('Connection terminated unexpectedly'); return r; } };
+  for (let i = 0; i < 12 && m.liste.anzahl(); i++) await m.ab(wackelt).catch(() => {});
+  assert.equal(m.liste.anzahl(), 0); assert.equal((await A.alle('rechnungen'))['E-1'].betreff, 'zwei');
+  assert.equal((await A.server.abfrage('select count(*)::int n from rechnung.spickzettel'))[0].n, 1, 'Notiz nur einmal'); assert.equal(m.streit.alle().length, 0); await A.ende(m);
+});
+test('Abgleich: Kunde an zwei Rechnern geändert – verschiedene Felder zusammengeführt, gleiches Feld wird gefragt', async () => {
+  const A = await aufbau({ 7: { name: 'Muster', email: 'alt@x.de', hinweis: 'alt' } }), w = await A.rechner('win'), m = await A.rechner('mac');
+  await w.q.abfrage(KU, ['7', JSON.stringify({ kdnr: '7', name: 'Muster', email: 'neu@x.de', hinweis: 'vom PC' })]); await m.q.abfrage(KU, ['7', JSON.stringify({ kdnr: '7', name: 'Muster', email: 'alt@x.de', hinweis: 'vom Mac', telefon: '0341' })]);
+  await w.ab(); const r = await m.ab(); assert.equal(r.streit, 1); let k = (await A.alle('kunden'))[7];
+  assert.equal(k.email, 'neu@x.de'); assert.equal(k.telefon, '0341'); assert.equal(k.hinweis, 'vom PC', 'bis zur Entscheidung gilt der Server');
+  const [s] = m.streit.alle(); assert.deepEqual(s.felder, [{ feld: 'hinweis', dort: 'vom PC', hier: 'vom Mac' }]);
+  await OFF.streitLoesen(A.server, s, { hinweis: 'hier' }); assert.equal((await A.alle('kunden'))[7].hinweis, 'vom Mac'); await A.ende(w, m);
+});
+test('Abgleich: gleiche neue Kundennummer an zwei Rechnern – zwei Kunden bleiben zwei, der Entwurf folgt dem richtigen', async () => {
+  const A = await aufbau(), w = await A.rechner('win'), m = await A.rechner('mac');
+  await w.q.abfrage(KU, ['8', JSON.stringify({ kdnr: '8', name: 'Frau A' })]); await m.q.abfrage(KU, ['8', JSON.stringify({ kdnr: '8', name: 'Herr B' })]); await m.q.abfrage(RE, ['E-5', JSON.stringify({ nr: 'E-5', status: 'entwurf', kdnr: '8' })]);
+  await w.ab(); await m.ab(); const k = await A.alle('kunden'); assert.equal(k[8].name, 'Frau A'); const b = Object.keys(k).find(x => k[x].name === 'Herr B'); assert.ok(b && b !== '8'); assert.equal((await A.alle('rechnungen'))['E-5'].kdnr, b); await A.ende(w, m);
+});
+test('Abgleich: Entwurf am anderen Rechner geändert, fertiggestellt oder gelöscht – beide Fassungen bleiben, falsche Uhr egal', async () => {
+  const A = await aufbau({}, { 'E-1': { betreff: 'alt' }, 'E-2': { betreff: 'alt' }, 'E-3': { betreff: 'alt' } }), m = await A.rechner('mac');
+  for (const nr of ['E-1', 'E-2']) { await m.q.abfrage(RE, [nr, JSON.stringify({ nr, status: 'entwurf', betreff: 'Mac', geraet: { zuletzt: { zeit: '2099-01-01' } } })]); await m.q.abfrage(RE, [nr, JSON.stringify({ nr, status: 'entwurf', betreff: 'Mac 2' })]); }
+  await m.q.abfrage(LO, ['E-3']);
+  await A.server.abfrage(RE, ['E-1', JSON.stringify({ nr: 'E-1', status: 'entwurf', betreff: 'PC' })]); await A.server.abfrage(LO, ['E-2']); await A.server.abfrage(RE, ['E-3', JSON.stringify({ nr: 'E-3', status: 'entwurf', betreff: 'PC' })]);
+  await m.ab(); const r = await A.alle('rechnungen'), t = Object.values(r).map(d => d.betreff).sort();
+  assert.equal(r['E-1'].betreff, 'PC'); assert.equal(r['E-3'].betreff, 'PC', 'hier gelöscht, dort geändert: bleibt'); assert.deepEqual(t, ['Mac 2', 'Mac 2', 'PC', 'PC']); assert.equal(m.streit.alle().length, 2); await A.ende(m);
+});
+test('Abgleich: Was der Server dauerhaft ablehnt, wird aufgehoben statt verworfen; Einträge aus alten Fassungen laufen weiter', async () => {
+  const A = await aufbau({ 7: { name: 'M' } }), m = await A.rechner('mac');
+  m.liste.hinzu(KU, ['un gültig', '{"name":"Z"}']); m.liste.hinzu(KU, ['7', '{"kdnr":"7","name":"M","email":"a@b.de"}']);
+  const r = await m.ab(); assert.equal(m.liste.anzahl(), 0); const [k] = m.streit.alle(); assert.equal(k.art, 'abgelehnt'); assert.match(k.inhalt.werte[1], /"Z"/); assert.equal((await A.alle('kunden'))[7].email, 'a@b.de'); await A.ende(m);
 });
 
 test('Hauptprogramm: nichts aus electron doppelt deklariert (verhindert sonst den Start)', () => {
