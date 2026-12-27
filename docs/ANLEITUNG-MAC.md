@@ -29,7 +29,7 @@ Für die Arbeit ohne Internet muss das Grundprogramm mindestens 3.2.28 sein. Upd
 2. Die Zeile aus Punkt 2 noch einmal im Terminal ausführen.
 3. Fragt der Mac nach dem Schlüsselbund: Mac-Kennwort eingeben und „Immer erlauben“.
 4. Kontor einmal **mit Internet** starten und warten, bis links „Lokal bereit“ steht.
-5. Probe: WLAN aus, Kontor neu starten. Links steht „Offline · Lokal“, die Kunden und Rechnungen sind da.
+5. Probe: WLAN aus, Kontor neu starten. Links steht „Lokal bereit“, darunter „Kontor arbeitet mit der Kopie“, die Kunden und Rechnungen sind da.
 
 ## Was auf dem Mac (noch) nicht geht
 - Scannen direkt aus Kontor: mit „Digitale Bilder“ scannen und als Anhang hinzufügen.

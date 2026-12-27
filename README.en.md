@@ -147,7 +147,7 @@ The PC stays at home, the laptop travels: in the car, at the airport, on holiday
 Kontor carries on anyway. It uses the copy on its own disk and writes every change into a notebook. Once the network is back, everything is synchronised.
 The database is the referee. Only the database hands out invoice numbers, and only one computer at a time gets its turn. If two of them changed the same thing, Kontor does not guess, it asks.
 
-Inside Kontor, click the connection display at the top left to see this animation. All the rules, and an honest list of what does not work, are in
+Inside Kontor, a click on "Supabase", "IONOS" or "Lokal" shows exactly that one connection: green with a tick, or red and crossed out, with a test button. Under "Lokal" you can also choose the folder or an external drive. "Demo ansehen" then plays this animation, since 3.2.62 with a flying carpet and a jellyfish in the sky. All the rules, and an honest list of what does not work, are in
 [Several computers, the same data](docs/ABGLEICH.en.md).
 
 ```

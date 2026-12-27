@@ -70,12 +70,13 @@ window.addEventListener('kontor:frisch', () => {
   const b = BEREICHE.find(x => x.id === ZULETZT); wechseln($('#ansicht'), () => Promise.resolve(b.zeigen($('#ansicht'), INFO)));
 });
 
-/* Klick auf eine der drei Verbindungsanzeigen: „So laufen deine Daten“. Gibt es Rückfragen vom Abgleich, kommen die zuerst */
+/* Klick auf eine Verbindungsanzeige zeigt genau diese Verbindung (kern/verbindungen.js), von dort geht es zur Demo. Gibt es Rückfragen vom Abgleich, kommen die zuerst */
 document.addEventListener('click', async ev => {
   const a = ev.target.closest && ev.target.closest('a.netz'); if (!a || ev.ctrlKey || ev.metaKey) return; ev.preventDefault();
   let s = {}; try { s = await window.kontor.daten.status(); } catch (e) {}
   if (s.lokal && s.lokal.rueckfragen) { await (await import('./rueckfragen.js')).rueckfragenZeigen(); netz(); return; }
-  (await import('./datenfluss.js')).datenflussZeigen({ status: s });
+  const teil = a.id === 'netz-srv' ? 'ionos' : a.id === 'netz-lokal' || s.art !== 'server' ? 'lokal' : 'supabase';
+  (await import('./verbindungen.js')).verbindungZeigen(teil, { danach: netz });
 });
 /* Verbindungsanzeige mit Lebenszeichen (alle 60 Sekunden) */
 async function netz() {
@@ -87,7 +88,7 @@ async function netz() {
   a.dataset.st = st;
   const srv = s.art === 'server';
   a.querySelector('b').textContent = !p.ok ? (srv ? 'Supabase nicht erreichbar' : 'Keine Verbindung') : srv ? 'Supabase verbunden' : 'Lokal';
-  a.querySelector('small').textContent = p.offline ? 'Datenbank · Frankfurt · kein Internet' : !p.ok ? (p.meldung || s.meldung || '') : (srv ? 'Datenbank · Frankfurt' : 'Datenbank auf diesem PC') + (s.nurLesen ? ' · nur lesen' : '');
+  a.querySelector('small').textContent = p.offline ? 'Datenbank · Frankfurt · ' + (navigator.onLine ? 'antwortet nicht' : 'kein Internet') : !p.ok ? (p.meldung || s.meldung || '') : (srv ? 'Datenbank · Frankfurt' : 'Datenbank auf diesem PC') + (s.nurLesen ? ' · nur lesen' : '');
   a.title = srv ? 'Supabase (Frankfurt) – Rechnungen, Kunden, Protokoll' : 'Datenbank auf diesem PC';
   if (p.ok) { a.classList.remove('pulst'); void a.offsetWidth; a.classList.add('pulst'); }
 }
@@ -112,17 +113,17 @@ function lokalNetz(s) {
   const z = l.zustand, n = l.ausstehend || 0;
   const rf = z !== 'offline' && l.rueckfragen || 0; if (rf < RUECKFRAGEN) RUECKFRAGEN = rf; if (rf > RUECKFRAGEN && !document.querySelector('.ebene, .tresor-ebene')) { RUECKFRAGEN = rf; import('./rueckfragen.js').then(m => m.rueckfragenZeigen()).then(netz); }
   const zeit = l.stand ? new Date(l.stand).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
-  a.dataset.st = z === 'bereit' ? 'ok' : z === 'sync' ? 'verbinde' : z === 'offline' ? 'offline' : 'fehler';
+  a.dataset.st = z === 'bereit' ? 'ok' : z === 'sync' ? 'verbinde' : z === 'offline' ? 'ok' : 'fehler';   // ohne Internet ist die lokale Kopie trotzdem da
   a.classList.toggle('sync', z === 'sync');
-  a.querySelector('b').textContent = z === 'offline' ? 'Offline · Lokal' : z === 'sync' ? 'Synchronisiert …' : z === 'bereit' ? 'Lokal bereit' : 'Lokal: Problem';
-  a.querySelector('small').textContent = z === 'offline' ? (n ? n + ' Änderung' + (n === 1 ? '' : 'en') + ' warten aufs Netz' : 'Nur Entwürfe · Festschreiben mit Netz')
+  a.querySelector('b').textContent = z === 'offline' ? 'Lokal bereit' : z === 'sync' ? 'Synchronisiert …' : z === 'bereit' ? 'Lokal bereit' : 'Lokal: Problem';
+  a.querySelector('small').textContent = z === 'offline' ? (n ? n + ' Änderung' + (n === 1 ? '' : 'en') + ' warten aufs Netz' : 'Kontor arbeitet mit der Kopie')
     : z === 'sync' ? (l.meldung || 'Daten werden zusammengeführt') : z === 'bereit' ? 'Stand ' + zeit : (l.meldung || '');
-  a.title = z === 'offline' ? 'Kein Internet: Kontor arbeitet mit der lokalen Kopie. Rechnungsnummern vergibt nur der Server – Festschreiben geht erst wieder mit Netz.'
+  a.title = z === 'offline' ? 'Keine Verbindung zur Datenbank: Kontor arbeitet mit der lokalen Kopie. Rechnungsnummern vergibt nur der Server – Festschreiben geht erst wieder mit Netz.'
     : 'Lokale Kopie für unterwegs ohne Internet' + (zeit ? ' · Stand ' + zeit : '');
   if (rf) { a.dataset.st = 'verbinde'; a.querySelector('b').textContent = rf === 1 ? 'Eine Rückfrage' : rf + ' Rückfragen'; a.querySelector('small').textContent = 'Bitte entscheiden'; }
   document.documentElement.classList.toggle('ist-offline', z === 'offline');
-  if (LOKAL_VORHER === 'offline' && z !== 'offline') ansage('Wieder online – Offline-Änderungen werden übertragen');
-  if (LOKAL_VORHER && LOKAL_VORHER !== 'offline' && z === 'offline') ansage('Kein Internet – Kontor arbeitet jetzt lokal weiter');
+  if (LOKAL_VORHER === 'offline' && z !== 'offline') ansage('Wieder verbunden. Änderungen von unterwegs werden übertragen.');
+  if (LOKAL_VORHER && LOKAL_VORHER !== 'offline' && z === 'offline') ansage('Keine Verbindung zur Datenbank. Kontor arbeitet lokal weiter.');
   LOKAL_VORHER = z;
   if (z === 'sync') setTimeout(netz, 3000);   // während des Abgleichs öfter nachsehen
 }

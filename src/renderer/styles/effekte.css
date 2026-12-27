@@ -315,8 +315,6 @@ html.d-ruhig #splash .sp-k, html.d-ruhig .netz .orb { animation: none !important
 .netz.lokal .pc { position: absolute; right: .6rem; top: 50%; width: 20px; height: 20px; transform: translateY(-50%);
   fill: none; stroke: var(--leiste-leise, #a59fb3); stroke-width: 1.6; stroke-linecap: round; }
 .netz.lokal .pc circle { fill: currentColor; stroke: none; color: #58d68d; }
-.netz.lokal[data-st="offline"] .orb { background: #f5c451; box-shadow: 0 0 8px rgba(245,196,81,.7); }
-.netz.lokal[data-st="offline"] .pc circle { color: #f5c451; animation: platte 3s ease-in-out infinite; }
 @keyframes platte { 50% { opacity: .2; } }
 .netz.lokal .sync-ring { position: absolute; inset: 0; border-radius: 10px; pointer-events: none; opacity: 0; }
 .netz.lokal.sync .sync-ring { opacity: 1; padding: 1px; background: conic-gradient(from var(--w, 0deg), #8b5cf6, #ef4444, #3b82f6, #58d68d, #8b5cf6);
@@ -324,7 +322,7 @@ html.d-ruhig #splash .sp-k, html.d-ruhig .netz .orb { animation: none !important
 @property --w { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 @keyframes syncDreh { to { --w: 360deg; } }
 .netz.lokal.sync .pc { animation: kMuenze 5s ease-in-out infinite; }
-html.ist-offline .fensterleiste::after { content: "Offline · Entwürfe werden lokal gespeichert · Festschreiben erst wieder mit Internet";
+html.ist-offline .fensterleiste::after { content: "Ohne Datenbank · Kontor arbeitet mit der lokalen Kopie · Festschreiben erst wieder mit Internet";
   display: block; margin: .4rem auto 0; width: fit-content; padding: .25rem .8rem; border-radius: 999px; font-size: .78rem;
   color: #3b2a00; background: #f5c451; }
 @media (prefers-reduced-motion: reduce) { .netz.lokal.sync .sync-ring, .netz.lokal.sync .pc, .netz.lokal .pc circle { animation: none; } }

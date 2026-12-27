@@ -341,3 +341,23 @@ td .pille + .geraet-siegel { margin-left: .4rem; }
 .datenreise p { position: absolute; left: 50%; top: 84%; transform: translateX(-50%); width: min(980px, 86vw); margin: 0; color: #efe9ff; font: 600 clamp(20px, 1.9vw, 32px)/1.35 var(--titel); text-align: center; opacity: 0; }
 .datenreise small { position: absolute; right: 20px; bottom: 14px; color: #8f83ad; font-size: 12px; }
 @media print { .datenreise { display: none; } }
+
+/* Eine Verbindung im Blick (kern/verbindungen.js) */
+.ebene.verbindung .dialog { width: min(860px, 94vw); max-width: none; }
+.vb-kopf { display: flex; justify-content: space-between; align-items: center; gap: 1rem; } .vb-kopf .knopf { display: inline-grid; place-items: center; }
+svg.vb { display: block; width: 100%; height: auto; margin: .6rem 0 1rem; border-radius: 14px; background: radial-gradient(80% 110% at 50% 100%, #2b1a5c, #0d0818 75%); border: 1px solid rgba(139,108,240,.45); }
+svg.vb text { font: 600 17px system-ui, sans-serif; fill: #efe9ff; }
+svg.vb .ding { fill: none; stroke: #b79cff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; } svg.vb .fl { fill: rgba(139,92,246,.14); } svg.vb .ze { stroke: #e2b64a; stroke-width: 2.2; } svg.vb .la { fill: #a59fb3; stroke: none; }
+svg.vb .weg { fill: none; stroke: #7d7594; stroke-width: 4; stroke-linecap: round; transition: stroke .5s; }
+svg.vb :is(.gut, .weh, .lauf, .herz) { display: none; } svg.vb :is(.gut, .weh) circle { stroke-width: 3; } svg.vb :is(.gut, .weh) path { fill: none; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+svg.vb .gut circle { fill: #0f2a1c; stroke: #58d68d; } svg.vb .gut path { stroke: #58d68d; } svg.vb .weh circle { fill: #33101a; stroke: #ff6b6b; } svg.vb .weh path { stroke: #ff6b6b; }
+svg.vb .hin { fill: #7be3a6; } svg.vb .zu { fill: #b79cff; } svg.vb .herz { fill: #7be3a6; }
+svg.vb[data-st="ok"] .weg { stroke: #58d68d; } svg.vb[data-st="ok"] :is(.gut, .herz) { display: inline; } svg.vb[data-st="ok"] .la { fill: #58d68d; }
+svg.vb[data-st="sync"] .weg { stroke: #8b6cf0; } svg.vb[data-st="sync"] .lauf, svg.vb.aktiv .lauf { display: inline; } svg.vb.aktiv .herz { display: none; }
+svg.vb[data-st="fehler"] .weg { stroke: #ff6b6b; stroke-dasharray: 3 14; } svg.vb[data-st="fehler"] .weh { display: inline; } svg.vb[data-st="fehler"] .la { fill: #ff6b6b; }
+svg.vb[data-st="aus"] .weg { stroke-dasharray: 2 12; }
+.vb-text b { font-size: 1.15rem; } .vb-text b::before { content: ''; display: inline-block; width: .62em; height: .62em; margin-right: .5em; border-radius: 50%; background: #8b6cf0; } .vb-text[data-st="ok"] b::before { background: #35b56f; } .vb-text[data-st="fehler"] b::before { background: #e5484d; } .vb-text[data-st="aus"] b::before { background: #8f889e; }
+.vb-text p { margin: .3rem 0 .8rem; max-width: 74ch; }
+.vb-fakten { display: grid; gap: .3rem; margin: 0 0 .8rem; } .vb-fakten div { display: grid; grid-template-columns: 9.5rem 1fr; gap: .8rem; } .vb-fakten dt { opacity: .75; } .vb-fakten dd { margin: 0; overflow-wrap: anywhere; }
+.vb-test { min-height: 1.5em; margin: 0 0 .6rem; overflow-wrap: anywhere; } .vb-test[data-gut="true"]::before { content: '✓ '; color: #35b56f; font-weight: 700; } .vb-test[data-gut="false"]::before { content: '✕ '; color: #e5484d; font-weight: 700; } .ebene.verbindung [hidden] { display: none !important; } .ebene.verbindung a.knopf { text-decoration: none; }
+@media (max-width: 560px) { .vb-fakten div { grid-template-columns: 1fr; gap: 0; } }

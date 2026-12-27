@@ -153,7 +153,7 @@ Der PC steht zu Hause, der Laptop ist unterwegs, mal im Auto, mal am Flughafen, 
 Kontor arbeitet trotzdem weiter: Es nimmt die Kopie auf der eigenen Festplatte und schreibt jede Änderung in ein Merkbuch. Ist das Netz zurück, wird abgeglichen.
 Die Datenbank ist dabei der Schiedsrichter. Nur sie vergibt Rechnungsnummern, und immer nur ein Rechner ist dran. Haben zwei dasselbe geändert, rät Kontor nicht, sondern fragt.
 
-In Kontor selbst reicht ein Klick auf die Verbindungsanzeige oben links, dann läuft diese Animation. Alle Regeln und die ehrliche Liste, was nicht geht, stehen in
+In Kontor selbst zeigt ein Klick auf „Supabase“, „IONOS“ oder „Lokal“ genau diese eine Verbindung: grün mit Haken oder rot und durchgekreuzt, mit Testknopf. Bei „Lokal“ lässt sich dort auch der Ordner oder eine externe Festplatte wählen. Über „Demo ansehen“ läuft dann diese Animation, seit 3.2.62 mit fliegendem Teppich und Qualle am Himmel. Alle Regeln und die ehrliche Liste, was nicht geht, stehen in
 [Mehrere Rechner, dieselben Daten](docs/ABGLEICH.md).
 
 ```
