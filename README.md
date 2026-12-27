@@ -165,6 +165,15 @@ OK
 
 Ebenfalls neu seit 3.2.55: Der Kontoauszug wird aus dem Ordner „Downloads“ geholt, und Buchungen, die schon in einem früheren Auszug standen, fliegen von selbst raus.
 
+Seit 3.2.63 geht es danach von allein weiter: Kontor verbucht jede Zahlung, die eindeutig zu einer Rechnung gehört, auch Teilzahlungen, monatliche Abschläge und eine Überweisung für mehrere Rechnungen. Passt nur der Betrag, fragt es lieber nach. Alles steht im Protokoll und lässt sich zurücknehmen. Welche Tage Geld bringen sollen, zeigen jetzt Säulen: je höher, desto mehr.
+
+<img src="bilder/zahlungseingaenge.jpg" alt="Karte „Erwartete Zahlungseingänge“ mit erfundenen Beträgen: große Summe, darunter 14 Tage als Säulen, über jeder Säule der Betrag, darunter Wochentag und Datum">
+
+```
+C:\KONTOR> buchen auszug.csv
+4 Zahlungen verbucht. 2 Fragen. 0 Ordner mit Kontoauszügen im Schrank.
+```
+
 Seit 3.2.56 gibt es die Animation auch als Bildschirmschoner: Die „Datenreise“ erzählt in elf kurzen Kapiteln, wie ein kleines Datenpaket vom Büro durch die Glasfaser, am Satelliten vorbei und zum Schiedsrichter nach Frankfurt kommt.
 
 ## So sieht es aus

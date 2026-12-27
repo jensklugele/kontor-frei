@@ -40,6 +40,9 @@ export function heuteIso(jetzt = new Date()) {
 const cent = x => Math.round(Number(x || 0) * 100);
 const euro = c => c / 100;
 const summeVon = liste => euro(liste.reduce((s, r) => s + cent(r.brutto), 0));
+/* Was auf eine Rechnung noch fehlt: Brutto abzüglich gebuchter Teilzahlungen und Abschläge (gezahlt kommt aus dem Zahlbuch) */
+export const offenVon = r => (r.gezahlt ? euro(Math.max(0, cent(r.brutto) - cent(r.gezahlt))) : r.brutto);
+const offenSumme = liste => euro(liste.reduce((s, r) => s + cent(offenVon(r)), 0));
 
 /* ---------- Bruttobetrag – genau wie im Rechnungs-Kern von Kontor 2.2.1 (calc) ---------- */
 const r2alt = v => Math.round((Number(v) + Number.EPSILON) * 100) / 100;
@@ -109,28 +112,30 @@ export function erwartet(rechnungen, { heute, tage = STANDARD_ZEITRAUM, standard
   const bis = plusTage(heute, Number(tage) - 1);          // „14 Tage“ = heute und die 13 folgenden Tage
   const unbezahlt = rechnungen.filter(istUnbezahlt);
   const ohneAbschlag = unbezahlt.filter(r => !istAbschlagsrechnung(r));
-  const imZeitraum = [], ueberfaellig = [];
+  const imZeitraum = [], ueberfaellig = [], spaeter = [];
   for (const r of ohneAbschlag) {
     const f = faelligAm(r, standardZiel);
     if (!f) continue;
     if (f < heute) ueberfaellig.push(r);
     else if (f <= bis) imZeitraum.push(r);
+    else spaeter.push(r);
   }
   /* Zeitleiste: jeder Tag des Zeitraums, mit den an diesem Tag fälligen Rechnungen */
   const tageListe = [];
   for (let i = 0; i < Number(tage); i++) {
     const datum = plusTage(heute, i);
     const faellige = imZeitraum.filter(r => faelligAm(r, standardZiel) === datum)
-      .sort((a, b) => cent(b.brutto) - cent(a.brutto));
-    tageListe.push({ datum, summe: summeVon(faellige), rechnungen: faellige });
+      .sort((a, b) => cent(offenVon(b)) - cent(offenVon(a)));
+    tageListe.push({ datum, summe: offenSumme(faellige), rechnungen: faellige });
   }
   const abschlag = unbezahlt.filter(istAbschlagsrechnung);
   return {
     von: heute, bis, zeitraum: Number(tage),
-    summe: summeVon(imZeitraum), anzahl: imZeitraum.length,
+    summe: offenSumme(imZeitraum), anzahl: imZeitraum.length,
     tage: tageListe,
-    ueberfaellig: { summe: summeVon(ueberfaellig), anzahl: ueberfaellig.length },
-    jahresrechnungen: { anzahl: abschlag.length, summe: summeVon(abschlag) }
+    ueberfaellig: { summe: offenSumme(ueberfaellig), anzahl: ueberfaellig.length },
+    spaeter: { summe: offenSumme(spaeter), anzahl: spaeter.length },
+    jahresrechnungen: { anzahl: abschlag.length, summe: offenSumme(abschlag) }
   };
 }
 
@@ -155,7 +160,8 @@ export function zuletzt(rechnungen, { heute, filter = 'zehn', mitJahresrechnunge
   const zeilen = liste.map(r => ({
     ...r, faelligAm: faelligAm(r, standardZiel), zahlStatus: zahlStatus(r, heute, standardZiel)
   }));
-  return { zeilen, summe: summeVon(zeilen), anzahl: zeilen.length };
+  const bezahlt = zeilen.filter(r => r.status === 'bezahlt'), offen = zeilen.filter(r => r.status !== 'bezahlt');
+  return { zeilen, summe: summeVon(zeilen), anzahl: zeilen.length, bezahlt: { summe: summeVon(bezahlt), anzahl: bezahlt.length }, offen: { summe: offenSumme(offen), anzahl: offen.length } };
 }
 
 /* Offene Forderungen je Jahr, das laufende Jahr immer dabei (auch mit 0, dann ist alles da). Höchstens drei Zeilen:
@@ -165,7 +171,7 @@ export function offeneJeJahr(offen, heute, hoechstens = 3) {
   for (const r of offen) { const j = leistungsjahr(r) || jetzt; if (!M.has(j)) M.set(j, []); M.get(j).push(r); }
   const J = [...M].sort((a, b) => a[0].localeCompare(b[0])).map(([jahr, l]) => ({ jahr, bis: false, liste: l }));
   while (J.length > hoechstens) { const [a, b] = J.splice(0, 2); J.unshift({ jahr: b.jahr, bis: true, liste: [...a.liste, ...b.liste] }); }
-  return J.map(({ jahr, bis, liste }) => ({ jahr, bis, summe: summeVon(liste), anzahl: liste.length }));
+  return J.map(({ jahr, bis, liste }) => ({ jahr, bis, summe: offenSumme(liste), anzahl: liste.length }));
 }
 
 /* ---------- Die vier Kacheln der Übersicht (unverändert in der Bedeutung wie in 2.2.1) ---------- */
@@ -175,8 +181,8 @@ export function kacheln(rechnungen, { heute, standardZiel = STANDARD_ZIEL }) {
   const bezahlt = rechnungen.filter(r => r.status === 'bezahlt' && String(r.bezahltAm || '').slice(0, 4) === jahr);
   const ueberfaellig = offen.filter(r => zahlStatus(r, heute, standardZiel) === 'ueberfaellig');
   return {
-    offeneForderungen: { summe: summeVon(offen), anzahl: offen.length, jahre: offeneJeJahr(offen, heute) },
-    ueberfaellig: { summe: summeVon(ueberfaellig), anzahl: ueberfaellig.length },
+    offeneForderungen: { summe: offenSumme(offen), anzahl: offen.length, jahre: offeneJeJahr(offen, heute) },
+    ueberfaellig: { summe: offenSumme(ueberfaellig), anzahl: ueberfaellig.length },
     entwuerfe: { anzahl: rechnungen.filter(r => r.status === 'entwurf').length },
     nichtVersendet: { anzahl: rechnungen.filter(r => r.status === 'offen' && !istStornobeleg(r)).length },
     bezahlt: { jahr, anzahl: bezahlt.length,

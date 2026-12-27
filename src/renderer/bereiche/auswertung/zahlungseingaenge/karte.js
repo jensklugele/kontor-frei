@@ -2,7 +2,7 @@
    JK Soft · Jens Kutzscher, Leipzig · Apache 2.0
    Eigenes Modul im Bereich Übersicht/Auswertung. Rechnet nichts selbst – alles kommt aus rechnen.js. */
 import './karte.css';
-import { erwartet, zuletzt, ZEITRAEUME, STANDARD_ZEITRAUM, LISTENFILTER, tageZwischen } from './rechnen.js';
+import { erwartet, zuletzt, offenVon, ZEITRAEUME, STANDARD_ZEITRAUM, LISTENFILTER, tageZwischen } from './rechnen.js';
 
 const EUR = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' });
 const eur = x => EUR.format(Number(x || 0));
@@ -94,20 +94,22 @@ export function zahlungseingaengeAnbringen(el, quelle) {
     animation = requestAnimationFrame(schritt);
   }
 
-  /* ---------- Zeitleiste ---------- */
+  /* ---------- Säulen: jeder Tag eine Säule, die Höhe ist der Betrag ---------- */
+  const rund = x => Math.round(x).toLocaleString('de-DE') + ' €';
   function leisteZeichnen(e) {
-    const max = Math.max(...e.tage.map(t => t.summe), 1);
-    const groesse = s => (s >= max * 0.66 ? 'g3' : s >= max * 0.33 ? 'g2' : 'g1');
-    $(`#${id}-leiste`).className = 'zk-leiste z' + e.zeitraum;
-    $(`#${id}-leiste`).innerHTML = `<ol class="zk-tage">${e.tage.map((t, i) => {
-      const wt = D(t.datum).getUTCDay();
-      const beschriftung = i === 0 ? 'Heute' : (i === e.tage.length - 1 || (wt === 1 && e.zeitraum > 7) || e.zeitraum === 7) ? dm(t.datum) : '';
-      const punkt = t.rechnungen.length
-        ? `<button type="button" class="zk-punkt ${groesse(t.summe)}" data-tag="${t.datum}" aria-pressed="${Z.tag === t.datum}"
-             aria-label="${esc(lang(t.datum))}: ${t.rechnungen.length} ${t.rechnungen.length === 1 ? 'Rechnung' : 'Rechnungen'} fällig, ${esc(eur(t.summe))}"
-             title="${esc(wtag(t.datum))} · ${esc(eur(t.summe))}"></button>` : '';
-      return `<li class="${wt === 0 || wt === 6 ? 'we' : ''}${i === 0 ? ' heute' : ''}">${punkt}<span class="zk-strich" aria-hidden="true"></span>${beschriftung ? `<span class="zk-datum">${beschriftung}</span>` : ''}</li>`;
+    const max = Math.max(...e.tage.map(t => t.summe), 1), viele = e.zeitraum > 14;
+    const leiste = $(`#${id}-leiste`); leiste.className = 'zk-leiste z' + e.zeitraum;
+    leiste.innerHTML = `${e.anzahl ? '<p class="zk-lesehilfe klein">Jede Säule ist ein Tag. Je höher, desto mehr Geld ist an dem Tag fällig. Antippen zeigt die Rechnungen.</p>' : ''}
+      <ol class="zk-tage">${e.tage.map((t, i) => {
+      const wt = D(t.datum).getUTCDay(), da = t.rechnungen.length > 0, hoch = da ? Math.max(5, Math.round(t.summe / max * 100)) : 0;
+      const zeigt = i === 0 || !viele || (wt === 1 && i > 2), n = t.rechnungen.length + (t.rechnungen.length === 1 ? ' Rechnung' : ' Rechnungen');
+      const kopf = `<span class="zk-datum${zeigt ? '' : ' leer'}" aria-hidden="true"><b>${i === 0 ? 'Heute' : D(t.datum).toLocaleDateString('de-DE', { weekday: 'short', timeZone: 'UTC' })}</b><span>${dm(t.datum)}</span></span>`;
+      const saeule = da
+        ? `<button type="button" class="zk-saeule" data-tag="${t.datum}" aria-pressed="${Z.tag === t.datum}" data-hoch="${hoch}" data-nr="${i}"
+             aria-label="${esc(lang(t.datum))}: ${n} fällig, ${esc(eur(t.summe))}" title="${esc(wtag(t.datum))}: ${esc(eur(t.summe))}, ${n}"><span class="zk-wert${t.summe === max ? ' groesste' : ''}">${esc(rund(t.summe))}</span><span class="zk-balken"></span></button>` : '';
+      return `<li class="${wt === 0 || wt === 6 ? 'we' : ''}${i === 0 ? ' heute' : ''}"><div class="zk-feld">${saeule}</div>${kopf}</li>`;
     }).join('')}</ol>`;
+    leiste.querySelectorAll('.zk-saeule').forEach(b => { b.style.setProperty('--hoch', b.dataset.hoch + '%'); b.style.setProperty('--nr', b.dataset.nr); });
     tagZeigen(e);
   }
   function tagZeigen(e) {
@@ -115,7 +117,7 @@ export function zahlungseingaengeAnbringen(el, quelle) {
     const t = Z.tag && e.tage.find(x => x.datum === Z.tag);
     if (!t || !t.rechnungen.length) { box.hidden = true; box.classList.remove('ein'); return; }
     box.innerHTML = `<p class="zk-tag-kopf"><b>${esc(lang(t.datum))}</b><span>${t.rechnungen.length} ${t.rechnungen.length === 1 ? 'Rechnung' : 'Rechnungen'} · ${esc(eur(t.summe))}</span></p>
-      <ul>${t.rechnungen.map(r => `<li><span class="nr">${esc(r.nr)}</span><span class="kd">${esc(r.kunde)}</span><span class="re">${esc(eur(r.brutto))}</span></li>`).join('')}</ul>`;
+      <ul>${t.rechnungen.map(r => `<li><span class="nr">${esc(r.nr)}</span><span class="kd">${esc(r.kunde)}</span><span class="re">${esc(eur(offenVon(r)))}${r.gezahlt ? ' Rest' : ''}</span></li>`).join('')}</ul>`;
     box.hidden = false;
     requestAnimationFrame(() => box.classList.add('ein'));
   }
@@ -141,7 +143,7 @@ export function zahlungseingaengeAnbringen(el, quelle) {
         <span role="cell" class="dat">${esc(dmy(String(r.festgeschriebenAm || r.datum)))}</span>
         <span role="cell" class="nr">${esc(r.nr)}</span>
         <span role="cell" class="kd">${esc(r.kunde)}</span>
-        <span role="cell" class="re betrag">${esc(eur(r.brutto))}</span>
+        <span role="cell" class="re betrag">${esc(eur(r.brutto))}${!bezahlt && r.gezahlt ? `<span class="klein rest">Rest ${esc(eur(offenVon(r)))}</span>` : ''}</span>
         <span role="cell" class="fae"><span class="etikett">Fällig </span>${r.faelligAm ? esc(dmy(r.faelligAm)) : '–'}</span>
         <span role="cell" class="st"><span class="pille ${r.zahlStatus}">${STATUS[r.zahlStatus]}${esc(seit)}</span>${bezahlt && r.bezahltAm ? `<span class="klein am">am ${esc(dmy(r.bezahltAm))}</span>` : ''}</span>
         <span role="cell" class="akt">${quelle.nurLesen ? '' : bezahlt
@@ -155,7 +157,7 @@ export function zahlungseingaengeAnbringen(el, quelle) {
       </div>`;
     }).join('') : `<p class="zk-leer klein">Keine Rechnungen in diesem Zeitraum.</p>`;
     $(`#${id}-gesamt`).innerHTML = (z.anzahl
-      ? `<span>${z.anzahl} ${z.anzahl === 1 ? 'Rechnung' : 'Rechnungen'} angezeigt</span><b>${esc(eur(z.summe))}</b>` : '')
+      ? `<span>Von ${z.anzahl === 1 ? 'dieser Rechnung' : 'diesen ' + z.anzahl + ' Rechnungen'} (zusammen ${esc(eur(z.summe))}):</span><span class="zk-teile"><span>schon bezahlt <b>${esc(eur(z.bezahlt.summe))}</b></span><span>noch offen <b>${esc(eur(z.offen.summe))}</b></span></span>` : '')
       + (quelle.nurLesen ? `<span class="zk-nurlesen">Nur lesen – Abhaken ist bei dieser Verbindung gesperrt.</span>` : '');
     const f = Z.offenBei && el.querySelector(`[data-form="${CSS.escape(Z.offenBei)}"] input`);
     if (f) f.focus();
@@ -201,9 +203,10 @@ export function zahlungseingaengeAnbringen(el, quelle) {
     $(`#${id}-unter`).innerHTML = (e.anzahl
       ? `${e.anzahl} ${e.anzahl === 1 ? 'Rechnung wird' : 'Rechnungen werden'} in den nächsten ${e.zeitraum} Tagen fällig · brutto`
       : `In den nächsten ${e.zeitraum} Tagen wird keine Rechnung fällig`)
-      + (e.ueberfaellig.anzahl ? ` <span class="pille ueberfaellig">+ ${esc(eur(e.ueberfaellig.summe))} überfällig (${e.ueberfaellig.anzahl})</span>` : '');
+      + (e.ueberfaellig.anzahl ? ` <span class="pille ueberfaellig">+ ${esc(eur(e.ueberfaellig.summe))} überfällig (${e.ueberfaellig.anzahl})</span>` : '')
+      + (e.spaeter.anzahl ? ` <span class="zk-spaeter">Danach kommen noch ${esc(eur(e.spaeter.summe))} (${e.spaeter.anzahl} ${e.spaeter.anzahl === 1 ? 'Rechnung' : 'Rechnungen'}).</span>` : '');
     $(`#${id}-hinweis`).textContent = e.jahresrechnungen.anzahl
-      ? `Nicht enthalten: ${e.jahresrechnungen.anzahl} Jahresrechnungen mit monatlichen Abschlägen (zusammen ${eur(e.jahresrechnungen.summe)} brutto).` : '';
+      ? `Nicht enthalten: ${e.jahresrechnungen.anzahl} ${e.jahresrechnungen.anzahl === 1 ? 'Jahresrechnung' : 'Jahresrechnungen'} mit monatlichen Abschlägen (zusammen ${eur(e.jahresrechnungen.summe)} brutto).` : '';
     leisteZeichnen(e);
     listeZeichnen();
   }

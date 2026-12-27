@@ -159,6 +159,15 @@ OK
 
 Also new in 3.2.55: Kontor picks up the bank statement from your downloads folder and leaves out bookings that were already in an earlier statement.
 
+Since 3.2.63 it carries on by itself: Kontor books every payment that clearly belongs to an invoice, including part payments, monthly instalments and one transfer covering several invoices. If only the amount matches, it asks. Everything is logged and can be undone. Bars now show on which days money is due: the taller the bar, the more is due.
+
+<img src="bilder/zahlungseingaenge.jpg" alt="Card with expected payments, invented amounts: a large total, below it 14 days as bars, each with its amount above and the weekday and date below. The interface is in German">
+
+```
+C:\KONTOR> book statement.csv
+4 payments booked. 2 questions. 0 folders of bank statements in the cupboard.
+```
+
 Since 3.2.56, the animation is also available as a screensaver: in eleven short chapters, the "Datenreise" (data journey) follows a small data packet from the office through the fibre, past a satellite and on to the referee in Frankfurt.
 
 ## What it looks like

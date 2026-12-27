@@ -21,26 +21,29 @@
   font-variant-numeric: tabular-nums; }
 .zk-unter { margin: .45rem 0 0; color: var(--text-leise); display: flex; flex-wrap: wrap; gap: .4rem .6rem; align-items: center; }
 
-/* Zeitleiste */
-.zk-leiste { margin: 1.2rem 0 .3rem; }
-.zk-tage { list-style: none; margin: 0; padding: 0; display: flex; position: relative; height: 46px; }
-.zk-tage::before { content: ""; position: absolute; left: 0; right: 0; top: 15px; height: 2px; border-radius: 2px; background: var(--linie); }
-.zk-tage li { flex: 1 1 0; position: relative; display: flex; justify-content: center; min-width: 0; }
-.zk-strich { position: absolute; top: 12px; width: 1px; height: 8px; background: var(--linie); }
-.zk-tage li.we .zk-strich { opacity: .45; }
-.zk-tage li.heute .zk-strich { background: var(--lila); width: 2px; height: 12px; top: 10px; border-radius: 1px; }
-.zk-datum { position: absolute; top: 26px; font-size: .72rem; color: var(--text-leise); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.zk-tage li:first-child .zk-datum { left: 0; } .zk-tage li:last-child .zk-datum { right: 0; }
-.zk-tage li.heute .zk-datum { color: var(--lila); font-weight: 600; }
-.zk-punkt { position: absolute; top: 16px; transform: translateY(-50%); z-index: 1; padding: 0; border: 0; border-radius: 50%;
-  background: var(--lila); box-shadow: 0 0 0 3px var(--flaeche), 0 2px 8px rgba(124,58,237,.35);
-  animation: punkt-ein 380ms var(--kurve) both; transition: transform var(--dauer) var(--kurve), background var(--dauer) var(--kurve); }
-.zk-punkt.g1 { width: 10px; height: 10px; } .zk-punkt.g2 { width: 13px; height: 13px; } .zk-punkt.g3 { width: 16px; height: 16px; }
-.zk-punkt:hover { transform: translateY(-50%) scale(1.25); }
-.zk-punkt[aria-pressed="true"] { background: var(--lila-tief); box-shadow: 0 0 0 3px var(--flaeche), 0 0 0 6px var(--lila-hauch); }
-/* Klickfläche größer als der Punkt (Finger auf Handy/Tablet) */
-.zk-punkt::after { content: ""; position: absolute; inset: -12px; }
-@keyframes punkt-ein { from { opacity: 0; transform: translateY(-50%) scale(.3); } }
+/* Säulen: ein Tag, eine Säule. Eine Farbe, die Höhe trägt die Aussage */
+.zk-leiste { margin: 1rem 0 .3rem; }
+.zk-lesehilfe { margin: 0 0 .5rem; }
+.zk-tage { list-style: none; margin: 0; padding: 0; display: flex; }
+.zk-tage li { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+.zk-feld { height: 132px; padding-top: 20px; box-sizing: border-box; display: flex; align-items: flex-end; justify-content: center; border-bottom: 2px solid var(--linie); }
+.zk-tage li.we .zk-feld { background: color-mix(in srgb, var(--segment-grund) 45%, transparent); }
+.zk-tage li.heute .zk-feld { border-bottom-color: var(--lila); }
+.zk-saeule { position: relative; width: 100%; height: 100%; padding: 0; border: 0; background: none; display: flex; align-items: flex-end; justify-content: center; cursor: pointer; }
+.zk-balken { display: block; width: min(34px, calc(100% - 4px)); height: var(--hoch); border-radius: 4px 4px 0 0; background: var(--lila); transform-origin: bottom;
+  animation: saeule-ein 520ms var(--kurve) both; animation-delay: calc(var(--nr) * 14ms); transition: background var(--dauer) var(--kurve), box-shadow var(--dauer) var(--kurve); }
+.zk-saeule:hover .zk-balken, .zk-saeule[aria-pressed="true"] .zk-balken { background: var(--lila-tief); box-shadow: 0 0 0 3px var(--lila-hauch); }
+.zk-saeule:focus-visible { outline: 2px solid var(--lila); outline-offset: 2px; border-radius: 6px; }
+.zk-wert { position: absolute; left: 50%; bottom: calc(var(--hoch) + 3px); transform: translateX(-50%); z-index: 1; font-size: .78rem; font-weight: 600; color: var(--text); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.zk-datum { display: flex; flex-direction: column; align-items: center; padding-top: .35rem; font-size: .72rem; line-height: 1.25; color: var(--text-leise); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.zk-datum b { font-weight: 600; } .zk-datum.leer { visibility: hidden; }
+.zk-tage li.heute .zk-datum { color: var(--lila-tief); }
+@keyframes saeule-ein { from { transform: scaleY(0); } }
+/* 30 Tage: nur der größte Betrag steht dauerhaft da, die anderen beim Zeigen oder Antippen */
+.zk-leiste.z30 .zk-wert:not(.groesste) { opacity: 0; }
+.zk-leiste.z30 .zk-tage:has(.zk-saeule:hover) .zk-wert, .zk-leiste.z30 .zk-tage:has(.zk-saeule[aria-pressed="true"]) .zk-wert { opacity: 0; }
+.zk-leiste.z30 .zk-tage .zk-saeule:hover .zk-wert, .zk-leiste.z30 .zk-tage:not(:has(.zk-saeule:hover)) .zk-saeule[aria-pressed="true"] .zk-wert { opacity: 1; }
+.zk-spaeter { flex-basis: 100%; }
 
 .zk-tag { margin: .4rem 0 .2rem; padding: .7rem .9rem; border-radius: 12px; background: var(--lila-hauch);
   opacity: 0; transform: translateY(-4px); transition: opacity var(--dauer) var(--kurve), transform var(--dauer) var(--kurve); }
@@ -106,7 +109,8 @@
   color: var(--text-leise); font-size: .92rem; }
 .zk-gesamt b { color: var(--text); font-size: 1.05rem; font-variant-numeric: tabular-nums; }
 .zk-leer { padding: .8rem .5rem; }
-.zk-gesamt { flex-wrap: wrap; }
+.zk-gesamt { flex-wrap: wrap; } .zk-teile { display: flex; gap: .3rem 1.4rem; flex-wrap: wrap; }
+.zk-zeile .rest { display: block; }
 .zk-nurlesen { flex: 1 1 100%; font-size: .84rem; }
 
 /* Tablet: Spalte „Datum“ fällt weg */
@@ -130,11 +134,13 @@
   .zk-zeile .dat { display: none; }
   .zk-frage { justify-content: stretch; } .zk-frage label { flex: 1 1 100%; justify-content: space-between; }
   .zk-schalter { margin-left: 0; }
-  .zk-tage { height: 42px; }
-  .zk-tage li .zk-datum { display: none; }
-  .zk-tage li:first-child .zk-datum, .zk-tage li:last-child .zk-datum { display: block; }
+  .zk-feld { height: 112px; }
+  .zk-datum span { font-size: .62rem; } .zk-datum b { font-size: .66rem; }
+  .zk-leiste.z14 .zk-tage li:nth-child(even) .zk-datum { visibility: hidden; }
+  .zk-leiste.z14 .zk-wert:not(.groesste), .zk-leiste.z14 .zk-tage:has(.zk-saeule[aria-pressed="true"]) .zk-wert { opacity: 0; }
+  .zk-leiste.z14 .zk-tage .zk-saeule[aria-pressed="true"] .zk-wert { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .zk-punkt, .zk-frage { animation: none; }
+  .zk-balken, .zk-frage { animation: none; }
   .zahlkarte:hover { transform: none; }
 }

@@ -1,5 +1,5 @@
 // Bank: Kontoauszug (CSV im CAMT-Format oder CAMT.053-XML) lesen und Zahlungseingänge offenen Rechnungen zuordnen – Regeln 1:1 wie Kontor 2.2.4.
-// Ohne Oberfläche, damit es getestet werden kann. Nichts wird automatisch geändert.
+// Ohne Oberfläche, damit es getestet werden kann. Was davon ohne Nachfrage verbucht werden darf, entscheidet zahlbuch.js.
 import { tabelle } from '../../kern/csv.js';
 
 /* Leer oder unverständlich ergibt NaN, nie still 0. „1.500“ sind eintausendfünfhundert, „12,50-“ ist ein Abgang */
@@ -68,6 +68,7 @@ export function abdruecke(U) { const n = new Map(); return U.map(u => { const k 
 /* bekannt: Fingerabdrücke früherer Importe; zeitraeume: frühere Importe ohne Fingerabdrücke [{ von, bis }]. Deren letzter Tag gilt als unsicher (Export mitten am Tag) */
 export function trennen(U, { bekannt = new Set(), zeitraeume = [] } = {}) {
   const gebucht = U.filter(u => !u.vorgemerkt), A = abdruecke(gebucht), neu = [], doppelt = [];
+  gebucht.forEach((u, i) => { u.abdruck = A[i]; });
   gebucht.forEach((u, i) => (bekannt.has(A[i]) || zeitraeume.some(z => u.datum >= z.von && u.datum < z.bis) ? doppelt : neu).push(u));
   return { neu, doppelt, vorgemerkt: U.length - gebucht.length, abdruecke: A };
 }

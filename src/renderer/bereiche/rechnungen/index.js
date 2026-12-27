@@ -5,9 +5,12 @@ import { kontextLaden, editorZeigen, stornieren, kopieAlsEntwurf, neueNummerKopi
 import { neueRechnung, heute, istEntwurfsId } from './schreiben.js';
 import { rechnungsdatei, vorschauZeichnen, stornoStempel, pdfsVerbinden, pdfBilder } from '../../kern/pdf.js';
 import { anlagen, hatNachtrag, hatPreisanpassung } from './anlagen.js';
+import { bankZahl } from '../bank/kern.js';
 import { STUFEN, istUeberfaellig, faelligAm, naechsteStufe } from '../mahnungen/kern.js';
 import { zeilen as geraetZeilen, siegel } from '../../kern/geraet.js';
-import { STATUS, STL, betragsTafel, ausZeile, jahre, filtern, summen, statusText, dateiname, sgn, istGesperrt } from './kern.js';
+import { zahlbuch, ZAHLBUCH_SQL, gezahlt, restVon } from '../bank/zahlbuch.js';
+import { teilBuchen, teilZurueck, vollZurueck } from '../bank/buchen.js';
+import { STATUS, STL, betragsTafel, ausZeile, wofuer, jahre, filtern, summen, statusText, dateiname, sgn, istGesperrt } from './kern.js';
 
 const F = { jahr: '', status: '', q: '' };
 let OFFEN = null;   // Nummer der geöffneten Rechnung
@@ -134,7 +137,7 @@ function liste(el, d) {
     el.querySelector('#r-alle').hidden = !(F.jahr || F.status || F.q || F.leistung);
     el.querySelector('#r-zeilen').innerHTML = L.map(i => `<tr class="klickbar" tabindex="0" data-nr="${esc(i.nr)}" aria-label="Rechnung ${esc(i.nr)} öffnen">
       <td>${istGesperrt(i) ? '<span title="festgeschrieben" aria-label="festgeschrieben">🔒</span> ' : ''}${istEntwurfsId(i.nr) ? '<span class="blass" title="Nummer wird beim Festschreiben vergeben">Entwurf</span>' : esc(i.nr)}${i.art === 'storno' ? `<br><span class="blass">Storno zu ${esc(i.bezug && i.bezug.nr)}</span>` : ''}${i.status === 'storniert' ? `<br><span class="hinweiszeile">STORNIERT${i.storniertDurch ? ' durch ' + esc(i.storniertDurch) : ''}</span>` : ''}</td>
-      <td>${dmy(i.datum)}</td><td>${esc(i.objekt || '')}<br><span class="blass">${esc((i.empfaenger || [])[0] || '')}</span></td>
+      <td>${dmy(i.datum)}</td><td>${esc(wofuer(i))}<br><span class="blass">${esc(i.objekt ? (i.empfaenger || [])[0] || '' : i.betreff || 'ohne einzelnes Objekt')}</span></td>
       <td class="zahl b-netto">${EUR.format(sgn(i) * window.HMS.calc(i).netto)}</td><td class="zahl b-brutto">${EUR.format(sgn(i) * window.HMS.calc(i).brutto)}</td><td>${pille(i)}${siegel(i.geraet && (i.geraet.erstellt || i.geraet.zuletzt))}</td></tr>`).join('') || '<tr><td colspan="6" class="blass">Keine Rechnungen gefunden.</td></tr>';
     el.querySelectorAll('tr.klickbar').forEach(tr => { const o = () => einzeln(el, d, tr.dataset.nr); tr.onclick = o; tr.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); o(); } }; });
   };
@@ -175,6 +178,8 @@ async function einzeln(el, d, nr) {
   const c = window.HMS.calc(inv); const a = window.HMS.arbeitskosten(inv); const g = sgn(inv);
   const kunde = d.kunden.get(String(inv.kdnr));
   const prot = await db.abfrage('select seq, zeit, aktion, details from rechnung.protokoll where nr = $1 order by seq', [nr]).catch(() => []);
+  const buch = await db.abfrage(ZAHLBUCH_SQL).then(zahlbuch).catch(() => null);
+  const eingang = (buch && buch.rechnungen.get(nr)) || { summe: 0, buchungen: [] }, rest = restVon(c.brutto, gezahlt(buch, nr)), unbezahlt = (inv.status === 'offen' || inv.status === 'versendet') && inv.art !== 'storno';
   /* Druck-Erinnerung: versendet, aber noch nicht gedruckt → Druckknopf leuchtet mit kreisendem Rand */
   const druckFehlt = !!inv.versendetAm && inv.status !== 'storniert' && !((d.firma && d.firma.gedruckt) || {})[inv.nr];
   const FL = filtern(d.liste, F); const pos = FL.findIndex(i => i.nr === nr); const vor = pos > 0 ? FL[pos - 1].nr : null; const nach = pos >= 0 && pos < FL.length - 1 ? FL[pos + 1].nr : null;
@@ -185,13 +190,14 @@ async function einzeln(el, d, nr) {
       <dt>Datum</dt><dd>${dmy(inv.datum)}</dd>
       ${inv.von || inv.bis ? `<dt>Leistungszeitraum</dt><dd>${dmy(inv.von)} – ${dmy(inv.bis)}</dd>` : ''}
       <dt>Empfänger</dt><dd>${(inv.empfaenger || []).map(esc).join('<br>')}</dd>
-      ${inv.objekt ? `<dt>Objekt</dt><dd>${esc(inv.objekt)}</dd>` : ''}${inv.betreff ? `<dt>Betreff</dt><dd>${esc(inv.betreff)}</dd>` : ''}
+      ${inv.objekt ? `<dt>Objekt</dt><dd>${esc(inv.objekt)}</dd>` : wofuer(inv) ? `<dt>Kunde</dt><dd>${esc(wofuer(inv))} <span class="blass">(kein einzelnes Objekt eingetragen)</span></dd>` : ''}${inv.betreff ? `<dt>Betreff</dt><dd>${esc(inv.betreff)}</dd>` : ''}
       ${inv.kdnr ? `<dt>Kd-Nr.</dt><dd>${esc(inv.kdnr)}</dd>` : ''}
       ${z.festgeschrieben_am ? `<dt>Festgeschrieben</dt><dd>${zeit(z.festgeschrieben_am)}</dd>` : ''}
       ${geraetZeilen(inv)}
       ${inv.versendetAm ? `<dt>Versendet</dt><dd>${zeit(inv.versendetAm)}${inv.versendetAn ? ' an ' + esc(inv.versendetAn) : ''}</dd>` : ''}
       ${inv.bezahltAm ? `<dt>Bezahlt am</dt><dd>${dmy(inv.bezahltAm)}</dd>` : ''}
     </dl></div>
+    ${eingang.buchungen.length ? `<div class="karte tabellenrahmen"><h2 class="unter">Eingegangene Teilbeträge</h2><table class="liste"><tbody>${eingang.buchungen.map(b => `<tr><td>${dmy(b.datum)}</td><td>${b.art === 'abschlag' ? 'Abschlag' : 'Teilzahlung'} <span class="blass">${esc(b.quelle)}</span></td><td class="zahl">${EUR.format(b.betrag)}</td><td>${unbezahlt ? `<button type="button" class="knopf klein" data-tz="${esc(b.id)}">Zurücknehmen</button>` : ''}</td></tr>`).join('')}</tbody></table><p><strong>${inv.status === 'bezahlt' ? 'Vollständig bezahlt' : 'Noch offen: ' + EUR.format(rest)}</strong></p></div>` : ''}
     <div class="karte tabellenrahmen"><table class="liste"><thead><tr><th scope="col">Pos.</th><th scope="col">Leistung</th><th scope="col" class="zahl">Menge</th><th scope="col" class="zahl">Einzelpreis</th><th scope="col" class="zahl">Gesamt</th></tr></thead><tbody>
       ${(() => { let n = 0; return c.alle.map(p => p.typ === 'kommentar' ? `<tr><td></td><td colspan="4" class="blass">${esc(p.text)}</td></tr>`
         : `<tr><td>${++n}</td><td>${esc(p.text).replace(/\n/g, '<br>')}</td><td class="zahl">${esc(String(p.menge ?? ''))} ${esc(p.einheit || '')}</td><td class="zahl">${EUR.format(Number(p.ep) || 0)}</td><td class="zahl">${EUR.format(g * p.gp)}</td></tr>`).join(''); })()}
@@ -207,7 +213,7 @@ async function einzeln(el, d, nr) {
       <button type="button" class="knopf" id="r-xml">XRechnung speichern (XML)</button>
       ${inv.status === 'offen' || inv.status === 'versendet' ? `<button type="button" class="knopf haupt" id="r-mail">${inv.status === 'versendet' ? 'Erneut senden' : 'Per E-Mail senden'}</button>` : ''}
       ${inv.status === 'offen' && inv.art !== 'storno' ? '<button type="button" class="knopf" id="r-post">Per Post verschicken</button>' : ''}
-      ${(inv.status === 'offen' || inv.status === 'versendet') && inv.art !== 'storno' ? '<button type="button" class="knopf" id="r-bezahlt">Als bezahlt markieren</button>' : ''}
+      ${(inv.status === 'offen' || inv.status === 'versendet') && inv.art !== 'storno' ? '<button type="button" class="knopf" id="r-bezahlt">Als bezahlt markieren</button><button type="button" class="knopf" id="r-teil">Teilzahlung eintragen</button>' : ''}${inv.status === 'bezahlt' ? '<button type="button" class="knopf" id="r-offen">Zahlung zurücknehmen</button>' : ''}
       ${istUeberfaellig(inv, d.firma) ? `<button type="button" class="knopf warnknopf" id="r-mahnen" title="Rechnung ist seit ${dmy(faelligAm(inv, d.firma))} fällig">⚠ ${STUFEN[naechsteStufe(inv)].t}</button>` : ''}
       ${inv.art !== 'storno' ? '<button type="button" class="knopf" id="r-kopie">Als neuen Entwurf kopieren</button>' : ''}
       ${['offen', 'versendet', 'bezahlt', 'archiv'].includes(inv.status) && inv.art !== 'storno' ? '<button type="button" class="knopf gefahr" id="r-storno">Stornieren</button>' : ''}
@@ -281,6 +287,20 @@ async function einzeln(el, d, nr) {
     try { await db.abfrage('select rechnung.zahlung_eingang($1, $2::date, $3::jsonb)', [nr, am, JSON.stringify({ quelle: 'Rechnungsansicht' })]); meldung('Rechnung ' + nr + ' als bezahlt markiert'); einzeln(el, await laden(), nr); }
     catch (e) { meldung(fehlertext(e), true); }
   });
+  knopf('#r-teil', async () => {
+    const t = await frageWert('Teilzahlung eintragen', 'Betrag in Euro (noch offen: ' + EUR.format(rest) + ')', { ja: 'Weiter', pflicht: true }); if (t == null) return;
+    const b = bankZahl(t); if (!(b > 0)) { meldung('Bitte einen Betrag eintragen, zum Beispiel 250,00.', true); return; }
+    if (Math.round(b * 100) > Math.round(rest * 100)) { meldung('Es sind nur noch ' + EUR.format(rest) + ' offen.', true); return; }
+    const am = await frageWert('Teilzahlung eintragen', 'Eingegangen am', { art: 'date', wert: heute(), ja: 'Eintragen' }); if (!am) return;
+    if (am > heute()) { meldung('Das Zahlungsdatum darf nicht in der Zukunft liegen.', true); return; }
+    try {
+      if (Math.round(b * 100) === Math.round(rest * 100)) await db.abfrage('select rechnung.zahlung_eingang($1, $2::date, $3::jsonb)', [nr, am, JSON.stringify({ quelle: 'Rechnungsansicht', betrag: b, restzahlung: true })]);
+      else await teilBuchen(nr, { id: crypto.randomUUID(), datum: am, betrag: b, art: inv.abschlag ? 'abschlag' : 'teil', quelle: 'von Hand' });
+      meldung('Eingetragen: ' + EUR.format(b)); einzeln(el, await laden(), nr);
+    } catch (e) { meldung(fehlertext(e), true); }
+  });
+  el.querySelectorAll('[data-tz]').forEach(b => { b.onclick = async () => { if (!await frage('Teilzahlung zurücknehmen?', 'Der Betrag gilt dann wieder als offen. Beides bleibt im Protokoll sichtbar.', { ja: 'Zurücknehmen' })) return; try { await teilZurueck(nr, b.dataset.tz); einzeln(el, await laden(), nr); } catch (e) { meldung(fehlertext(e), true); } }; });
+  knopf('#r-offen', async () => { if (!await frage('Zahlung zurücknehmen?', 'Rechnung ' + nr + ' gilt dann wieder als offen. Beides bleibt im Protokoll sichtbar.', { ja: 'Zurücknehmen' })) return; try { await vollZurueck(nr, 'Rechnungsansicht'); meldung('Rechnung ' + nr + ' ist wieder offen.'); einzeln(el, await laden(), nr); } catch (e) { meldung(fehlertext(e), true); } });
   knopf('#r-kopie', async () => { const k = await kontextLaden(); bearbeiten(el, kopieAlsEntwurf(inv, { nr: neueNummerKopie(k), firma: k.firma }), k); meldung('Kopie als neuer Entwurf – noch nicht gespeichert'); });
   knopf('#r-storno', async () => {
     const grund = await frageWert('Rechnung stornieren', `Grund für das Storno von ${nr} (wird auf die Stornorechnung gedruckt)`, { ja: 'Stornorechnung erstellen' }); if (grund == null) return;

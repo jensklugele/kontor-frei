@@ -12,6 +12,8 @@ export const statusText = i => (i && i.art === 'storno' && ['offen', 'versendet'
 /* Datenbankzeile → Rechnung wie in 2.2.4 (doc + Nummer + Status aus der Zeile) */
 export const ausZeile = z => ({ ...z.doc, nr: z.nr, status: z.status, art: z.art ?? z.doc.art, _festAm: z.festgeschrieben_am || null });
 
+/* Wofür ist die Rechnung? Das Objekt. Ist keins eingetragen (z. B. mehrere Häuser auf einer Rechnung): der Kundenname, sonst E-Mail, sonst Kundennummer. So bleibt die Stelle nie leer. */
+export const wofuer = i => { const t = x => String(x || '').trim(); return t(i.objekt) || (Array.isArray(i.empfaenger) ? i.empfaenger : String(i.empfaenger || '').split('\n')).map(t).find(Boolean) || t(i.email) || (i.kdnr ? 'Kunde ' + i.kdnr : ''); };
 export function jahre(liste) { return [...new Set(liste.map(i => String(i.jahr)).filter(j => j && j !== 'undefined'))].sort().reverse(); }
 
 /* leistung: „2027“ = Leistungszeitraum 2027, „-2025“ = 2025 und älter (kommt von der Kachel „Offene Forderungen“, Stornobelege zählen dort nicht) */

@@ -19,12 +19,12 @@ export const naechsteStufe = I => Math.min(3, mahnungen(I).length + 1);
 export const istUeberfaellig = (I, firma, h = heute()) => offenFaehig(I) && faelligAm(I, firma) < h;
 
 /* Abschlagsrechnung: fällig sind nur die Monatsraten bis heute, nicht der Jahresbetrag. c = Ergebnis des Rechenkerns (brutto, abschlag).
-   Teilzahlungen kennt Kontor nicht, darum ist die Summe ein Vorschlag, den man im Mahndialog anpasst. */
+   schon = gebuchte Abschläge und Teilzahlungen. Die Summe bleibt ein Vorschlag, den man im Mahndialog anpassen kann. */
 const plusMonate = (iso, n) => { const [j, m, t] = String(iso).slice(0, 10).split('-').map(Number); const e = new Date(Date.UTC(j, m - 1 + n + 1, 0, 12)); e.setUTCDate(Math.min(t, e.getUTCDate())); return e.toISOString().slice(0, 10); };
-export function raten(I, firma, c, h = heute()) {
+export function raten(I, firma, c, h = heute(), schon = 0) {
   const erste = faelligAm(I, firma), rate = Number(c.abschlag) || r2(c.brutto / 12); let n = 0;
   while (n < 12 && plusMonate(erste, n) < h) n++;
-  return { anzahl: n, rate, erste, summe: n >= 12 ? c.brutto : r2(rate * n) };
+  return { anzahl: n, rate, erste, summe: Math.max(0, r2((n >= 12 ? c.brutto : rate * n) - schon)) };
 }
 
 /* A: überfällige Rechnungen, B: Jahres-/Abschlagsrechnungen (Zahlungen selbst prüfen) – nach Fälligkeit sortiert */
@@ -39,7 +39,7 @@ export const anrede = kunde => (kunde && kunde.anrede) || 'Sehr geehrte Damen un
 export const mahnName = (I, st) => (st === 1 ? 'Zahlungserinnerung_' : st === 2 ? 'Mahnung_' : 'Letzte_Mahnung_') + I.nr + '.pdf';
 
 /* Texte für Schreiben und E-Mail. brutto = Rechnungsbetrag (aus dem Rechenkern) */
-export function texte(I, st, frist, geb, { firma = {}, kunde = {}, brutto, rate = null }) {
+export function texte(I, st, frist, geb, { firma = {}, kunde = {}, brutto, rate = null, schon = 0 }) {
   const f = firma; const gesamt = brutto + gebuehren(I) + geb; const vorher = mahnungen(I); const letzte = vorher[vorher.length - 1];
   const iban = f.iban ? (' (IBAN ' + f.iban + (f.bank ? ', ' + f.bank : '') + ')') : '';
   const ref = 'Rechnung Nr. ' + I.nr + ' vom ' + dmy(I.datum) + (I.objekt ? ' – ' + I.objekt : '');
@@ -68,6 +68,7 @@ export function texte(I, st, frist, geb, { firma = {}, kunde = {}, brutto, rate 
       : st === 2 ? 'zu unserer ' + ref + ' sind ' + summe + ' trotz ' + (letzte ? 'unserer Zahlungserinnerung vom ' + dmy(letzte.am) : 'Fälligkeit') + ' bisher nicht bei uns eingegangen.'
       : 'zu unserer ' + ref + ' sind ' + summe + ' trotz ' + (vorher.length ? 'unserer Schreiben vom ' + vorher.map(m => dmy(m.am)).join(' und ') : 'Fälligkeit') + ' weiterhin offen.';
   }
+  if (schon > 0 && !rate) p[0] += ' Ihre Teilzahlung von ' + eur(schon) + ' ist dabei schon abgezogen.';
   return {
     betreff: b + (f.name ? ' – ' + f.name : ''), absaetze: p, gesamt,
     mail: anrede(kunde) + '\n\n' + p.join('\n\n') + '\n\nDie Rechnung und das Schreiben finden Sie im Anhang.\n\nMit freundlichen Grüßen\n' + (f.inhaber || f.name || '')

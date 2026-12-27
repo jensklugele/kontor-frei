@@ -6,6 +6,8 @@
 import { abfrage, liste } from '../kern/speicher.js';
 import { belegAusZeile, alsBezahlt, zahlungZuruecknehmen, heuteIso, STANDARD_ZIEL } from '../bereiche/auswertung/zahlungseingaenge/rechnen.js';
 
+import { ZAHLBUCH_SQL, zahlbuch, gezahlt } from '../bereiche/bank/zahlbuch.js';
+
 const QUELLE_TEXT = 'Übersicht · Erwartete Zahlungseingänge';
 
 /* abfrage(sql, werte) → Zeilen. nurLesen: Abhaken gesperrt (z. B. Entwicklungsfassung am echten Server). */
@@ -18,7 +20,7 @@ export async function datenbankQuelle(abfrage, { nurLesen = false, jetzt = () =>
     if (f && Number(f.tage) > 0) standardZiel = Number(f.tage);
   } catch (e) { /* ohne Firmenprofil gilt 14 Tage */ }
 
-  const laden = async () => (await alle()).map(belegAusZeile);
+  const laden = async () => { const [zeilen, buch] = await Promise.all([alle(), abfrage(ZAHLBUCH_SQL).then(zahlbuch)]); return zeilen.map(z => ({ ...belegAusZeile(z), gezahlt: gezahlt(buch, z.nr) })); };
   const finden = async nr => (await abfrage('select nr, status, art, doc, festgeschrieben_am from rechnung.rechnungen where nr = $1', [nr])).map(belegAusZeile)[0];
   const sperre = () => { if (nurLesen) throw new Error('Die Datenbank ist nur zum Lesen geöffnet – Abhaken ist hier gesperrt.'); };
   const dbFehler = e => new Error(String((e && e.message) || e).replace(/^.*?Error: /, '').replace(/^Error invoking remote method '[^']+': /, ''));

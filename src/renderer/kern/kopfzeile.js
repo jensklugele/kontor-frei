@@ -2,6 +2,7 @@
 // Schnellsuche (Strg+K): Rechnungen (Nr., Objekt, Empfänger, Betreff) und Kunden (Name, Kd-Nr., Objekte, Verwaltung).
 import { esc } from './oberflaeche.js';
 import { paketSuche } from '../bereiche/steuerberater/paket-kern.js';
+import { wofuer } from '../bereiche/rechnungen/kern.js';
 import { schalterHtml, schalterAnbringen } from './sicht.js';
 import { jahresuhrAnbringen } from './jahresuhr.js';
 
@@ -16,7 +17,7 @@ export function suchtreffer(q, rechnungen, kunden, n = 8, pakete = new Map()) {
   const teile = s.split(/\s+/); const passt = t => teile.every(x => t.includes(x));
   const R = rechnungen.filter(r => passt([r.nr, r.objekt, r.betreff, (r.empfaenger || []).join(' '), r.kdnr].join(' ').toLowerCase()))
     .sort((a, b) => String(b.nr).localeCompare(String(a.nr), 'de', { numeric: true })).slice(0, n)
-    .map(r => ({ art: 'rechnung', id: r.nr, titel: r.nr + (r.objekt ? ' · ' + r.objekt : ''), unter: ((r.empfaenger || [])[0] || '') + (r.status === 'entwurf' ? ' · Entwurf' : '') }));
+    .map(r => ({ art: 'rechnung', id: r.nr, titel: r.nr + (wofuer(r) ? ' · ' + wofuer(r) : ''), unter: ((r.empfaenger || [])[0] || '') + (r.status === 'entwurf' ? ' · Entwurf' : '') }));
   const K = kunden.filter(k => passt([k.kdnr, k.name, k.verwaltung, (k.objekte || []).join(' '), k.email].join(' ').toLowerCase()))
     .map(k => ({ k, rang: nummer(k) === s ? 0 : nummer(k).startsWith(s) ? 1 : 2 }))
     .sort((a, b) => a.rang - b.rang || (a.rang === 1 ? nummer(a.k).localeCompare(nummer(b.k), 'de', { numeric: true }) : 0))

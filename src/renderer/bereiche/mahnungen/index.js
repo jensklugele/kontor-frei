@@ -6,18 +6,21 @@ import { ausZeile, dateiname } from '../rechnungen/kern.js';
 import { empfaengerVon, mailHtml, b64 } from '../rechnungen/versand.js';
 import { sende, versandMoeglich } from '../../kern/mailversand.js';
 import { STUFEN, eur, dmy, heute, plusTage, tageZwischen, einstellungen, gebuehrFuer, faelligAm, mahnungen, naechsteStufe, ueberfaellig, texte, mahnName, eintrag, raten } from './kern.js';
+import { ZAHLBUCH_SQL, zahlbuch, gezahlt, restVon } from '../bank/zahlbuch.js';
 import { mahnPdf } from './pdf.js';
 import './mahnungen.css';
 
 async function laden() {
-  const [zeilen, firma, kunden] = await Promise.all([
+  const [zeilen, firma, kunden, buch] = await Promise.all([
     db.liste('rechnungen').then(r => r.filter(z => z.status === 'offen' || z.status === 'versendet')),
     db.abfrage('select doc from rechnung.firma where id = 1').then(r => (r[0] || {}).doc || {}),
-    db.liste('kunden').then(r => new Map(r.map(z => [String(z.kdnr), { ...z.doc, kdnr: z.kdnr }])))
+    db.liste('kunden').then(r => new Map(r.map(z => [String(z.kdnr), { ...z.doc, kdnr: z.kdnr }]))),
+    db.abfrage(ZAHLBUCH_SQL).then(zahlbuch)
   ]);
-  return { liste: zeilen.map(ausZeile), firma, kunden };
+  return { liste: zeilen.map(z => ({ ...ausZeile(z), _gezahlt: gezahlt(buch, z.nr) })), firma, kunden };
 }
-const brutto = I => window.HMS.calc(I).brutto;
+/* Was noch fehlt: Rechnungsbetrag abzüglich gebuchter Teilzahlungen */
+const brutto = I => restVon(window.HMS.calc(I).brutto, I._gezahlt);
 
 /* Anzahl überfälliger Rechnungen – für das Abzeichen im Menü */
 export async function anzahlUeberfaellig() { try { const d = await laden(); return ueberfaellig(d.liste, d.firma).A.length; } catch (e) { return 0; } }
@@ -43,8 +46,8 @@ export async function mahnDialog(nr, { fertig = () => {} } = {}) {
   const status = await db.status();
   const f = d.firma; const m = einstellungen(f); const kunde = d.kunden.get(String(I.kdnr)) || {};
   const st0 = naechsteStufe(I); const frist0 = plusTage(heute(), m.frist); const geb0 = gebuehrFuer(st0, m);
-  const Rt = I.abschlag ? raten(I, f, window.HMS.calc(I)) : null; const offen0 = Rt ? Rt.summe : brutto(I);
-  const T0 = texte(I, st0, frist0, geb0, { firma: f, kunde, brutto: offen0, rate: Rt && Rt.rate });
+  const Rt = I.abschlag ? raten(I, f, window.HMS.calc(I), heute(), I._gezahlt) : null; const offen0 = Rt ? Rt.summe : brutto(I);
+  const T0 = texte(I, st0, frist0, geb0, { firma: f, kunde, brutto: offen0, rate: Rt && Rt.rate, schon: I._gezahlt });
   const vorher = mahnungen(I); const an = empfaengerVon(I, kunde);
   const sperre = await versandMoeglich(f);
   const mailGeht = an.length && !sperre;
@@ -58,7 +61,7 @@ export async function mahnDialog(nr, { fertig = () => {} } = {}) {
       <label class="feld"><span>Stufe</span><select id="mh-st">${[1, 2, 3].map(s => `<option value="${s}" ${s === st0 ? 'selected' : ''}>${STUFEN[s].t}</option>`).join('')}</select></label>
       <label class="feld"><span>Neue Zahlungsfrist</span><input id="mh-fr" type="date" value="${frist0}"></label>
       <label class="feld"><span>Mahngebühr (€)</span><input id="mh-gb" type="number" min="0" step="0.5" value="${geb0}"></label>
-      ${Rt ? `<label class="feld breit"><span>Offener Betrag (€)</span><input id="mh-offen" type="number" min="0.01" step="0.01" required value="${offen0.toFixed(2)}"><small class="blass">Bis heute fällig: ${Rt.anzahl} ${Rt.anzahl === 1 ? 'Abschlag' : 'Abschläge'} zu je ${eur(Rt.rate)}. Kontor kennt Teilzahlungen nicht, bitte abziehen, was schon bezahlt ist.</small></label>` : ''}
+      ${Rt ? `<label class="feld breit"><span>Offener Betrag (€)</span><input id="mh-offen" type="number" min="0.01" step="0.01" required value="${offen0.toFixed(2)}"><small class="blass">Bis heute fällig: ${Rt.anzahl} ${Rt.anzahl === 1 ? 'Abschlag' : 'Abschläge'} zu je ${eur(Rt.rate)}. ${I._gezahlt ? 'Schon gebucht und abgezogen: ' + eur(I._gezahlt) + '.' : 'Bisher ist kein Abschlag gebucht. Bitte vorher den neuesten Kontoauszug einlesen.'}</small></label>` : ''}
       <label class="feld breit"><span>Betreff</span><input id="mh-b" value="${esc(T0.betreff)}"></label>
       <label class="feld breit"><span>E-Mail-Text</span><textarea id="mh-t" rows="11">${esc(T0.mail)}</textarea></label>
     </div>
@@ -68,7 +71,7 @@ export async function mahnDialog(nr, { fertig = () => {} } = {}) {
   const $ = s => e.querySelector(s);
   const offen = () => (Rt ? Math.round(Number(String($('#mh-offen').value).replace(',', '.')) * 100) / 100 || 0 : brutto(I));
   const betragDa = () => { if (offen() > 0) return true; meldung('Bitte den offenen Betrag eintragen. Ist nichts offen, brauchst du auch keine Mahnung.', true); $('#mh-offen').focus(); return false; };
-  const neu = () => { const s = Number($('#mh-st').value), fr = $('#mh-fr').value, g = Number($('#mh-gb').value || 0); const o = offen(); return { s, fr, g, o, T: texte(I, s, fr, g, { firma: f, kunde, brutto: o, rate: Rt && Rt.rate }) }; };
+  const neu = () => { const s = Number($('#mh-st').value), fr = $('#mh-fr').value, g = Number($('#mh-gb').value || 0); const o = offen(); return { s, fr, g, o, T: texte(I, s, fr, g, { firma: f, kunde, brutto: o, rate: Rt && Rt.rate, schon: I._gezahlt }) }; };
   const pdf = n => mahnPdf(window.jspdf.jsPDF, { I, st: n.s, frist: n.fr, geb: n.g, T: n.T, firma: f, kunde, brutto: n.o, rate: Rt && Rt.rate });
   $('#mh-st').onchange = () => { const s = Number($('#mh-st').value); $('#mh-gb').value = gebuehrFuer(s, m); const n = neu(); $('#mh-b').value = n.T.betreff; $('#mh-t').value = n.T.mail; $('#mh-h').textContent = STUFEN[n.s].t + ' · Rechnung ' + I.nr; };
   $('#mh-fr').onchange = $('#mh-gb').onchange = () => { $('#mh-t').value = neu().T.mail; };
@@ -120,7 +123,7 @@ function tabelle(L, f, abschlag, h) {
     const fristOffen = l && l.frist && l.frist >= h;
     return `<tr class="klickbar" data-nr="${esc(I.nr)}"><td><strong>${esc(I.nr)}</strong><br><span class="blass">${dmy(I.datum)}</span></td>
       <td>${esc((I.empfaenger || [])[0] || '')}<br><span class="blass">${esc(I.objekt || '')}</span></td>
-      <td class="zahl">${eur(window.HMS.calc(I).brutto)}${abschlag ? '<br><span class="blass">Abschlag ' + eur(window.HMS.calc(I).abschlag) + '/Monat</span>' : ''}</td>
+      <td class="zahl">${eur(brutto(I))}${abschlag ? '<br><span class="blass">Abschlag ' + eur(window.HMS.calc(I).abschlag) + '/Monat</span>' : ''}</td>
       <td>${dmy(fa)}<br><span class="${t > 30 ? 'mahn-spaet' : 'blass'}">${t} Tage überfällig</span></td>
       <td>${l ? esc((STUFEN[l.stufe] || {}).k || '') + ' am ' + dmy(l.am) + '<br><span class="blass">Frist bis ' + dmy(l.frist) + (l.versand === 'post' ? ' · Post' : '') + '</span>' : '<span class="blass">noch keine</span>'}</td>
       <td class="zahl"><button type="button" class="knopf ${fristOffen ? '' : 'haupt'}" data-m="${esc(I.nr)}" ${v.length >= 3 ? 'disabled title="Alle drei Stufen sind verschickt – nächster Schritt: gerichtliches Mahnverfahren"' : ''}>${v.length >= 3 ? 'Alle Stufen erledigt' : esc(STUFEN[n].t)}</button>${fristOffen ? '<br><span class="blass">Frist läuft noch</span>' : ''}</td></tr>`;
@@ -130,14 +133,14 @@ function tabelle(L, f, abschlag, h) {
 async function zeigen(el) {
   if (!window.HMS) { el.innerHTML = '<h1>Mahnungen</h1><p class="hinweiszeile">Der Rechnungskern ist nicht geladen.</p>'; return; }
   let d; try { d = await laden(); } catch (e) { el.innerHTML = `<h1>Mahnungen</h1><p class="hinweiszeile">${esc(fehlertext(e))}</p>`; return; }
-  const h = heute(); const f = d.firma; const { A, B } = ueberfaellig(d.liste, f, h); const sum = A.reduce((s, I) => s + brutto(I), 0); const m = einstellungen(f);
+  const h = heute(); const f = d.firma; const { A, B: alleB } = ueberfaellig(d.liste, f, h); const B = alleB.filter(I => raten(I, f, window.HMS.calc(I), h, I._gezahlt).summe > 0); const sum = A.reduce((s, I) => s + brutto(I), 0); const m = einstellungen(f);
   const status = await db.status();
   el.innerHTML = `<h1>Mahnungen</h1>
     <div class="mahn-kacheln"><div class="karte mahn-kachel"><span>Überfällige Rechnungen</span><b>${A.length}</b></div><div class="karte mahn-kachel"><span>Überfällig gesamt (brutto)</span><b>${eur(sum)}</b></div><div class="karte mahn-kachel"><span>Abschlagsrechnungen zu prüfen</span><b>${B.length}</b></div></div>
     <h2 class="unter">Überfällige Rechnungen</h2>
     ${A.length ? tabelle(A, f, false, h) : '<div class="karte"><p class="blass">Keine überfälligen Rechnungen. 👍</p></div>'}
     <p class="blass">Ablauf: Zahlungserinnerung → 1. Mahnung → letzte Mahnung, jeweils mit neuer Frist (Standard ${m.frist} Tage). Nichts wird automatisch verschickt – jede Mahnung siehst du vorher und bestätigst sie. Jede Mahnung steht im Protokoll und an der Rechnung. Bezahlte Rechnungen verschwinden hier, sobald du sie als bezahlt markierst oder im Bankabgleich zuordnest.</p>
-    ${B.length ? `<details class="karte"><summary><strong>Jahres- und Abschlagsrechnungen (${B.length})</strong> – bitte Zahlungen selbst prüfen</summary><p class="blass">Diese Rechnungen werden in monatlichen Abschlägen bezahlt. Kontor erfasst Teilzahlungen nicht einzeln, deshalb werden sie nicht automatisch als überfällig geführt. Wenn Abschläge fehlen, kannst du hier trotzdem eine Erinnerung schicken.</p>${tabelle(B, f, true, h)}</details>` : ''}
+    ${B.length ? `<details class="karte"><summary><strong>Jahres- und Abschlagsrechnungen (${B.length})</strong> – hier fehlt ein Abschlag</summary><p class="blass">Diese Rechnungen werden in monatlichen Abschlägen bezahlt. Hier stehen die, bei denen bis heute ein Abschlag fehlt. Gebuchte Abschläge sind abgezogen. Lies vor einer Erinnerung den neuesten Kontoauszug ein.</p>${tabelle(B, f, true, h)}</details>` : ''}
     <details class="karte"><summary><strong>Einstellungen Mahnwesen</strong></summary>
       <div class="felder"><label class="feld"><span>Neue Zahlungsfrist je Stufe (Tage)</span><input id="km-fr" type="number" min="1" value="${m.frist}"></label>
       <label class="feld"><span>Mahngebühr 1. Mahnung (€)</span><input id="km-g2" type="number" min="0" step="0.5" value="${m.geb2}"></label>
