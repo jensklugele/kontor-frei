@@ -181,6 +181,7 @@ export function editorZeigen(el, E, k, { zurueck, oeffnen }) {
     <h1>${E._neu ? 'Neue Rechnung' : ST ? 'Stornorechnung ' + esc(E.nr) : 'Rechnung' + (istEntwurfsId(E.nr) ? '' : ' ' + esc(E.nr))} <span class="pille entwurf">Entwurf</span></h1>
     ${E.geraet && (E.geraet.erstellt || E.geraet.zuletzt) ? `<dl class="werte geraet-zeile">${geraetZeilen(E)}</dl>` : ''}
     <p class="blass">Entwurf – frei bearbeitbar. Erst mit „Festschreiben“ wird die Rechnung endgültig (GoBD).</p>
+    ${E._hinweise && E._hinweise.length ? `<div class="karte" role="status"><h2 class="unter">Bitte noch ansehen</h2><ul class="fehlerliste">${E._hinweise.map(h => `<li>${esc(h)}</li>`).join('')}</ul></div>` : ''}
     <form id="e-form" novalidate>
     ${ST ? '<input type="hidden" id="e-art" value="storno">' : `<div class="karte art-karte"><h2 class="unter" id="e-art-t">Was für eine Rechnung?</h2><input type="hidden" id="e-art" value="${E.art === 'jahresrechnung' ? 'jahresrechnung' : 'einzelrechnung'}">
       <div class="art-wahl" role="radiogroup" aria-labelledby="e-art-t"><button type="button" role="radio" data-art="einzelrechnung"><b>Einzelrechnung</b><small>eine Leistung oder ein Monat</small></button><button type="button" role="radio" data-art="jahresrechnung"><b>Jahresrechnung</b><small>ganzes Jahr, oder ab deinem Beginn bis 31.12.</small></button></div>
@@ -276,7 +277,7 @@ export function editorZeigen(el, E, k, { zurueck, oeffnen }) {
     $('#e-pos').innerHTML = E.positionen.map((p, i) => p.typ === 'kommentar'
       ? `<tr data-i="${i}" class="kommentar"><td><span class="blass">Kom.</span></td><td colspan="7"><textarea data-k="text" rows="2" aria-label="Kommentar (ohne Preis)" placeholder="Kommentar – erscheint hervorgehoben auf der Rechnung, ohne Preis">${esc(p.text)}</textarea><div class="fmt-vorschau" data-fv ${Array.isArray(p.fmt) && p.fmt.length ? '' : 'hidden'}>${vorschauHtml(p.text || '', p.fmt)}</div></td><td><button type="button" class="knopf klein" data-weg aria-label="Kommentar entfernen">✕</button></td></tr>`
       : `<tr data-i="${i}"><td>${++n}.</td><td><textarea data-k="text" rows="2" aria-label="Beschreibung Position ${n}">${esc(p.text)}</textarea><div class="fmt-vorschau" data-fv ${Array.isArray(p.fmt) && p.fmt.length ? '' : 'hidden'}>${vorschauHtml(p.text || '', p.fmt)}</div></td>
-          <td><input data-k="menge" class="rechts" inputmode="decimal" value="${esc(String(p.menge ?? ''))}" aria-label="Menge"></td>
+          <td><input data-k="menge" class="rechts" inputmode="decimal" value="${esc(String(p.menge ?? '').replace('.', ','))}" aria-label="Menge"></td>
           <td><input data-k="einheit" list="e-einh" value="${esc(p.einheit || '')}" aria-label="Einheit"></td>
           <td class="sp-netto"><input data-k="ep" class="rechts preis-netto" inputmode="decimal" value="${komma(p.ep)}" aria-label="Einzelpreis netto"></td>
           <td class="sp-brutto"><input data-epb class="rechts preis-brutto" inputmode="decimal" value="${komma(r2(p.ep * (1 + satz() / 100)))}" aria-label="Einzelpreis brutto" title="Brutto eingeben – Kontor rechnet den Nettopreis aus"></td>
@@ -413,7 +414,7 @@ export function editorZeigen(el, E, k, { zurueck, oeffnen }) {
   if (getauscht) meldung('Leistungszeitraum war vertauscht und wurde richtiggestellt – bitte prüfen und speichern.');
 
   $('#e-zur').onclick = e => { e.preventDefault(); zurueck(); };
-  $('#e-form').onsubmit = async ev => { ev.preventDefault(); lesen(); if (await entwurfSpeichern(E, k)) { meldung('Gespeichert'); editorZeigen(el, E, k, { zurueck, oeffnen }); } };
+  $('#e-form').onsubmit = async ev => { ev.preventDefault(); lesen(); if (await entwurfSpeichern(E, k)) { delete E._hinweise; meldung('Gespeichert'); editorZeigen(el, E, k, { zurueck, oeffnen }); } };
   $('#e-fest').onclick = async () => { lesen(); if (await festschreiben(E, k)) oeffnen(E.nr); };
   $('#e-senden').onclick = async () => { lesen(); const { perEmail } = await import('./versand-ui.js'); if (await perEmail({ E, k })) oeffnen(E.nr, true); };
   if ($('#e-post')) $('#e-post').onclick = async () => { lesen(); const { perPost } = await import('./versand-ui.js'); if (await perPost({ E, k })) oeffnen(E.nr); };

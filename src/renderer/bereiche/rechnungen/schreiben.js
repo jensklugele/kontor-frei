@@ -44,7 +44,8 @@ export function naechsteFeste(firma, zeilen, jahr, datum) {
 }
 /* Zähler nach dem Speichern einer neuen Rechnung fortschreiben (nur nach oben) */
 export function zaehlerNach(firma, nr, jahr, feld = 'naechsteNr') {
-  const m = /(\d+)$/.exec(nr); if (!m) return null;
+  const fmt = feld === 'naechsteStorno' ? ((firma || {}).stornoFormat || 'ST-{JAHR}-{NR}') : ((firma || {}).nummernFormat || '{JAHR}-{NR}');
+  const m = nummerMuster(fmt, jahr).exec(String(nr)) || /(\d+)$/.exec(nr); if (!m) return null;   // „ST-1001-2026“: gezählt wird 1001, nicht das Jahr
   const nn = { ...((firma || {})[feld] || {}) }; const j = String(jahr);
   if (Number(m[1]) >= Number(nn[j] || 0)) { nn[j] = Number(m[1]) + 1; return nn; }
   return null;
@@ -135,6 +136,7 @@ export function stornoAus(orig, { nr, grund, iso = heute() }) {
 /* Kopie einer Rechnung als neuer Entwurf (ohne Festschreibungs-, Versand- und Zahlungsdaten) */
 export function kopieAlsEntwurf(orig, { nr, iso = heute(), firma }) {
   const c = JSON.parse(JSON.stringify(orig));
-  ['_id', '_orig', '_db', '_festAm', 'quelle', 'geraet', 'festgeschrieben', 'storniertDurch', 'storniertAm', 'versendetAm', 'versendetAn', 'versandArt', 'bezahltAm', 'mailId', 'importStatus', 'mahnungen', 'gedruckt', 'scans'].forEach(k => delete c[k]);
+  ['_id', '_orig', '_db', '_festAm', 'quelle', 'geraet', 'festgeschrieben', 'storniertDurch', 'storniertAm', 'versendetAm', 'versendetAn', 'versandArt', 'bezahltAm', 'mailId', 'importStatus', 'mahnungen', 'gedruckt', 'scans', 'faellig', 'altRundung', 'rundung', 'steuerfrei', 'bezug', 'grund', 'importBrutto'].forEach(k => delete c[k]);
+  if (orig.art === 'storno' && /^Stornorechnung zu/.test(c.betreff || '')) c.betreff = '';   // die Kopie ist eine neue Rechnung und hebt nichts auf
   return { ...c, _neu: true, nr, jahr: Number(iso.slice(0, 4)), datum: iso, status: 'entwurf', art: c.art === 'storno' ? 'einzelrechnung' : (c.art || 'einzelrechnung'), ustSatz: ustFuer(firma, c.bis || c.von || iso) };
 }

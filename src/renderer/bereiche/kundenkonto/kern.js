@@ -2,7 +2,8 @@
 // Grundsatz: Es wird nichts erfunden. Was nicht im Vertrag steht oder nicht bekannt ist, bleibt leer und wird so angezeigt.
 
 export const MAX_DATEI = 25 * 1024 * 1024;
-export const rund = n => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+/* Cent-Rundung wie im Rechenkern (ohne Gleitkomma-Rest, symmetrisch) */
+export const rund = n => { const x = Number(n) || 0; return (x < 0 ? -1 : 1) * Math.round(Number((Math.abs(x) * 100).toPrecision(15))) / 100; };
 
 /* Gleiches Haus, verschieden geschrieben: „Musterstr. 5 (Hof)“, „Musterstraße 5 – Reinigung“ und „Musterstrasse 5, Leipzig“ */
 export function hausSchluessel(text) {
@@ -18,7 +19,7 @@ export function rechnungZahlen(doc) {
   const satz = Number(doc.ustSatz ?? 19), P = (doc.positionen || []).filter(p => Number(p.ep) && Number(p.menge));
   const netto = rund(P.reduce((s, p) => s + rund(p.menge * p.ep), 0));
   const monate = Math.max(1, monateZwischen(doc.von, doc.bis) || Math.max(1, ...P.map(p => (/monat/i.test(p.einheit || '') ? Number(p.menge) : 1))));
-  return { netto, brutto: rund(netto * (1 + satz / 100)), satz, monate, monat: rund(netto / monate), leistungen: P.map(p => ({ text: String(p.text || '').replace(/<[^>]+>/g, '').trim(), monat: rund(p.menge * p.ep / monate) })) };
+  return { netto, brutto: rund(netto + rund(netto * satz / 100)), satz, monate, monat: rund(netto / monate), leistungen: P.map(p => ({ text: String(p.text || '').replace(/<[^>]+>/g, '').trim(), monat: rund(p.menge * p.ep / monate) })) };
 }
 const zaehlt = r => r.art === 'jahresrechnung' && r.status !== 'storniert';
 export const jahrVon = r => Number(String(r.doc.von || r.doc.datum || '').slice(0, 4)) || Number(r.doc.jahr) || 0;

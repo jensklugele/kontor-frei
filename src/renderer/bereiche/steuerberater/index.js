@@ -37,7 +37,7 @@ export async function bauen(art, wert, d) {
     } catch (e) { fehlt.push(i.nr + ': ' + fehlertext(e)); }
     await new Promise(r => setTimeout(r));
   }
-  teile.push({ name: 'LIESMICH.txt', data: liesmich({ firmaName: d.firma.name, ...Z, art, fehlt }), mime: 'text/plain' });
+  teile.push({ name: 'LIESMICH.txt', data: liesmich({ firmaName: d.firma.name, ...Z, art, fehlt, altUnklar: D.altUnklar }), mime: 'text/plain' });
   const belegBlob = D.belege.length ? await zb.generateAsync({ type: 'uint8array', compression: 'DEFLATE' }) : null;
   return { art, ...Z, D, pdf, teile, belegBlob, fehlt };
 }

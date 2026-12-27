@@ -8,7 +8,8 @@ export function rechne(ausdruck) {
   const zahl = () => { const m = s.slice(i).match(/^\d*\.?\d+(e[+-]?\d+)?|^\d+\./i); if (!m) throw new Error('Zahl erwartet'); i += m[0].length; let v = parseFloat(m[0]); if (s[i] === '%') { i++; v /= 100; } return v; };
   const faktor = () => { if (s[i] === '-') { i++; return -faktor(); } if (s[i] === '+') { i++; return faktor(); } if (s[i] === '(') { i++; const v = summe(); if (s[i] !== ')') throw new Error('Klammer fehlt'); i++; return v; } return zahl(); };
   const produkt = () => { let v = faktor(); while (s[i] === '*' || s[i] === '/') { const o = s[i++]; const w = faktor(); if (o === '/' && w === 0) throw new Error('Teilen durch 0'); v = o === '*' ? v * w : v / w; } return v; };
-  const summe = () => { let v = produkt(); while (s[i] === '+' || s[i] === '-') { const o = s[i++]; const w = produkt(); v = o === '+' ? v + w : v - w; } return v; };
+  /* „100+19%“ sind 119, wie auf jedem Taschenrechner: Prozent hinter Plus oder Minus gelten für alles davor */
+  const summe = () => { let v = produkt(); while (s[i] === '+' || s[i] === '-') { const o = s[i++]; const anteil = /^(\d*\.?\d+)%(?![*/])/.test(s.slice(i)); let w = produkt(); if (anteil) w *= v; v = o === '+' ? v + w : v - w; } return v; };
   if (!s) return 0;
   const v = summe(); if (i !== s.length) throw new Error('Unerwartetes Zeichen'); if (!Number.isFinite(v)) throw new Error('Ungültig');
   return Math.round(v * 1e10) / 1e10;

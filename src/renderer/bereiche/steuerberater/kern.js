@@ -58,6 +58,8 @@ export function posten(i, von, bis, calc, modus, orig) {
   return out;
 }
 const nrSort = (a, b) => String(a).localeCompare(String(b), 'de', { numeric: true });
+/* Übernommene Altrechnungen (Archiv) haben kein Zahlungsdatum. Offen sind sie nur, wenn das alte Programm das ausdrücklich so vermerkt hat. */
+export const altErledigt = i => i.status === 'archiv' && !/offen|f(ä|ae)llig|teil/i.test(String(i.importStatus || ''));
 export function daten(liste, von, bis, calc) {
   const inZ = d => d && String(d).slice(0, 10) >= von && String(d).slice(0, 10) <= bis;
   const fest = liste.filter(i => i.status && i.status !== 'entwurf');
@@ -66,17 +68,20 @@ export function daten(liste, von, bis, calc) {
   const R = fest.flatMap(i => posten(i, von, bis, calc, undefined, orig(i))).sort((a, b) => a.datum.localeCompare(b.datum) || nrSort(a.i.nr, b.i.nr));
   const belege = fest.filter(i => inZ(i.datum)).sort((a, b) => nrSort(a.nr, b.nr));
   const Z = fest.filter(i => inZ(i.bezahltAm) && i.art !== 'storno').map(i => ({ ...posten(i, von, bis, calc, 'voll')[0], datum: String(i.bezahltAm).slice(0, 10) })).sort((a, b) => a.datum.localeCompare(b.datum));
-  const storniert = new Set(fest.filter(i => i.art === 'storno' && i.bezug).map(i => String(i.bezug.nr || i.bezug)));
-  const OP = fest.filter(i => i.art !== 'storno' && i.status !== 'storniert' && !storniert.has(i.nr) && String(i.datum).slice(0, 10) <= bis && (!i.bezahltAm || String(i.bezahltAm).slice(0, 10) > bis))
+  /* Storniert zählt ab dem Tag des Stornos: Zum 30.11. war eine Rechnung noch offen, die erst im Dezember storniert wurde */
+  const storniert = new Map(fest.filter(i => i.art === 'storno' && i.bezug).map(i => [String(i.bezug.nr || i.bezug), String(i.datum).slice(0, 10)]));
+  const schonStorniert = i => { const am = storniert.get(String(i.nr)) || (i.status === 'storniert' ? String(i.storniertAm || i.datum).slice(0, 10) : ''); return !!am && am <= bis; };
+  const OP = fest.filter(i => i.art !== 'storno' && !schonStorniert(i) && !altErledigt(i) && String(i.datum).slice(0, 10) <= bis && (!i.bezahltAm || String(i.bezahltAm).slice(0, 10) > bis))
     .map(i => posten(i, von, bis, calc, 'voll')[0]).sort((a, b) => nrSort(a.i.nr, b.i.nr));
   const sum = L => L.reduce((s, p) => { s.n += p.n; s.u += p.u; s.b += p.b; const k = String(p.satz); s.s[k] = s.s[k] || { n: 0, u: 0 }; s.s[k].n += p.n; s.s[k].u += p.u; return s; }, { n: 0, u: 0, b: 0, s: {} });
-  return { R, Z, OP, belege, sR: sum(R), sZ: sum(Z), sOP: sum(OP) };
+  const altUnklar = fest.filter(i => i.status === 'archiv' && !i.importStatus && String(i.datum).slice(0, 10) <= bis).length;
+  return { R, Z, OP, belege, altUnklar, sR: sum(R), sZ: sum(Z), sOP: sum(OP) };
 }
 
 export const KOPF = ['Beleg-Nr.', 'Art', 'Buchungsdatum', 'Rechnungsdatum', 'Anteil', 'Kd-Nr.', 'Kunde', 'Objekt', 'Leistung von', 'Leistung bis', 'Netto', 'USt-Satz', 'USt', 'Brutto', 'Status', 'Bezahlt am', 'Bezug', 'Storno-Vermerk'];
 export const zeile = p => { const i = p.i; return [i.nr, i.art === 'storno' ? 'Storno' : (i.art === 'jahresrechnung' ? 'Jahresrechnung' : 'Rechnung'), dmy(p.datum), dmy(String(i.datum).slice(0, 10)), p.anteil || 'voll', i.kdnr || '', (i.empfaenger || [])[0] || '', i.objekt || '', i.von ? dmy(i.von) : '', i.bis ? dmy(i.bis) : '', dez(p.n), p.satz, dez(p.u), dez(p.b), stl(i), i.bezahltAm ? dmy(String(i.bezahltAm).slice(0, 10)) : '', i.bezug ? String(i.bezug.nr || i.bezug) : '', vermerk(i)]; };
 
-export function liesmich({ firmaName, titel, von, bis, art, fehlt }) {
+export function liesmich({ firmaName, titel, von, bis, art, fehlt, altUnklar = 0 }) {
   return `Unterlagen für die Buchhaltung – ${firmaName || 'Kontor'}
 ${titel} (${dmy(von)} bis ${dmy(bis)}), erstellt am ${new Date().toLocaleString('de-DE')} mit Kontor.
 
@@ -91,7 +96,7 @@ CSV-Dateien: Semikolon-getrennt, UTF-8, Dezimalkomma – direkt in Excel bzw. DA
 Hinweise für die Steuerberatung:
 - Jahresrechnungen (Pauschalen) werden zu Jahresbeginn für das ganze Jahr ausgestellt und monatlich in Abschlägen gezahlt. Der Leistungszeitraum steht in „Leistung von/bis“.
 - Zahlungseingänge enthalten nur vollständig bezahlte Rechnungen; Abschläge bitte aus dem Kontoauszug übernehmen.
-- Enthalten sind nur Ausgangsrechnungen. Eingangsrechnungen, Kasse und Bank sind nicht Teil dieses Programms.
+${altUnklar ? '- ' + altUnklar + ' übernommene Altrechnungen haben keinen Vermerk, ob sie bezahlt sind. Sie stehen nicht unter „Offene Posten“, bitte bei Bedarf nachfragen.\n' : ''}- Enthalten sind nur Ausgangsrechnungen. Eingangsrechnungen, Kasse und Bank sind nicht Teil dieses Programms.
 - Alle Belege sind festgeschrieben (GoBD) und in einer manipulationssicheren Protokollkette nachgewiesen.
 ${fehlt.length ? '\nNicht enthalten / Fehler:\n- ' + fehlt.join('\n- ') + '\n' : ''}`;
 }

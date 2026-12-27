@@ -1,5 +1,5 @@
 /* Übernommen unverändert aus Kontor 2.2.4 (index.html), JK Soft · Jens Kutzscher, Leipzig · Apache 2.0.
-   Nicht von Hand ändern ohne Vergleichstest (tests/rechnungskern.test.mjs). */
+   Nicht von Hand ändern ohne Vergleichstest. Geändert in 3.2.60: Steuerzeichen im XML, Preise und Mengen mit mehr als zwei Nachkommastellen. */
 /* HMS Rechnungsprogramm – Kern: Rechnen, PDF, E-Rechnung (XRechnung CII). Läuft im Browser und in Node. */
 (function (root) {
   /* Kaufmännisch auf Cent runden. r2 rechnet ohne Gleitkomma-Rest (Fall 0,29 × 7,5 = 2,175 → 2,18) und symmetrisch für Minusbeträge.
@@ -9,6 +9,7 @@
   const rundungFuer = (inv) => (inv && (inv.altRundung || (inv.festgeschrieben && !inv.rundung)) ? r2alt : r2);   // altRundung: Storno einer sehr alten Rechnung, auf den Cent wie das Original
   const eur = (v) => (v == null || isNaN(v) ? '' : r2(v).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €');
   const num = (v, d = 2) => Number(v).toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const stellen = (v) => Math.min(4, Math.max(2, (String(Number(Number(v || 0).toFixed(6))).split('.')[1] || '').length));   // so viele Nachkommastellen, wie da sind
   const dmy = (iso) => { if (!iso) return ''; const [y, m, d] = String(iso).slice(0, 10).split('-'); return `${d}.${m}.${y}`; };
 
   function calc(inv) {
@@ -241,8 +242,8 @@
       if (K) { doc.setFillColor(...tint(0.92)); doc.rect(L, y - 3.9, W, h - 1, 'F'); doc.setFillColor(...col); doc.rect(L, y - 3.9, 1.2, h - 1, 'F'); doc.setFontSize(9.4); if (RICH) richDraw(doc, lines, L + 4.5, y, LHmm(9.4), setSt, col); else { doc.setTextColor(...col); doc.text(lines, L + 4.5, y); } doc.setTextColor(0); doc.setFontSize(9.2); y += h; return; }
       if (TH === 'modern' && i % 2 === 1) { doc.setFillColor(...tint(0.92)); doc.rect(L, y - 3.2, W, h, 'F'); }
       doc.text(String(i + 1) + '.', X.pos + 1, y); if (RICH) richDraw(doc, lines, X.txt, y, LHmm(9.2), setSt, [0, 0, 0]); else doc.text(lines, X.txt, y);
-      doc.text(num(p.menge, Number(p.menge) % 1 ? 2 : 0), X.mg, y, { align: 'right' }); doc.text(String(p.einheit || ''), X.ein, y);
-      doc.text(eur(sg * p.ep), X.ep + 8, y, { align: 'right' }); doc.text(eur(sg * p.gp), X.gp - 1, y, { align: 'right' });
+      doc.text(num(p.menge, Number(p.menge) % 1 ? stellen(p.menge) : 0), X.mg, y, { align: 'right' }); doc.text(String(p.einheit || ''), X.ein, y);
+      doc.text(stellen(p.ep) > 2 ? num(sg * p.ep, stellen(p.ep)) + ' €' : eur(sg * p.ep), X.ep + 8, y, { align: 'right' }); doc.text(eur(sg * p.gp), X.gp - 1, y, { align: 'right' });
       lauf += p.gp; y += h; if (TH !== 'modern') { doc.setDrawColor(TH === 'elegant' ? 232 : 220); doc.setLineWidth(TH === 'elegant' ? 0.1 : 0.15); doc.line(L, y - 3.2, R, y - 3.2); }
     });
     // Summen
@@ -296,7 +297,8 @@
   }
 
   /* ---------- XRechnung 3.0 (UN/CEFACT CII) ---------- */
-  const xe = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  /* Steuerzeichen (z. B. der Zeilenumbruch aus Word) sind in XML verboten und machen die ganze E-Rechnung unlesbar */
+  const xe = (s) => String(s == null ? '' : s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, ' ').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const d8 = (iso) => String(iso || '').slice(0, 10).replace(/-/g, '');
   const UNIT = { 'Woche': 'WEE', 'Monat': 'MON', 'Std.': 'HUR', 'Std': 'HUR', 'Stk.': 'H87', 'Stk': 'H87', 'pauschal': 'LS', 'm²': 'MTK', 'm': 'MTR', 'km': 'KMT' };
   function splitAddr(lines) {
@@ -307,14 +309,15 @@
   /* Minuszeilen (Rabatt): EN 16931 verbietet negative Einzelpreise (BR-27), deshalb positiver Preis und negative Menge */
   function xrechnung(inv, firma, kunde, opt) {
     const c = calc(inv); const b = splitAddr(inv.empfaenger); const f = firma; const f2 = (v) => r2(v).toFixed(2); const ST = inv.art === 'storno'; const g = ST ? -1 : 1;
+    const preis = (v) => { const x = Math.abs(Number(v) || 0), t = String(Number(x.toFixed(6))); return (t.split('.')[1] || '').length > 2 ? t : f2(x); };   // 0,125 € je Einheit bleibt 0,125
     const KAT = c.satz === 0 ? 'E' : 'S';   // E = steuerfrei (Kleinunternehmer), S = Regelsteuersatz
     const mail = String(inv.email || (kunde && kunde.email) || '').split(/\s*[,;]\s*/)[0].trim();
     const lines = c.pos.map((p, i) => `
     <ram:IncludedSupplyChainTradeLineItem>
       <ram:AssociatedDocumentLineDocument><ram:LineID>${i + 1}</ram:LineID></ram:AssociatedDocumentLineDocument>
       <ram:SpecifiedTradeProduct><ram:Name>${xe(p.text)}</ram:Name></ram:SpecifiedTradeProduct>
-      <ram:SpecifiedLineTradeAgreement><ram:NetPriceProductTradePrice><ram:ChargeAmount>${f2(Math.abs(Number(p.ep) || 0))}</ram:ChargeAmount></ram:NetPriceProductTradePrice></ram:SpecifiedLineTradeAgreement>
-      <ram:SpecifiedLineTradeDelivery><ram:BilledQuantity unitCode="${UNIT[p.einheit] || 'C62'}">${(Number(p.ep) < 0 ? -g : g) * Number(p.menge)}</ram:BilledQuantity></ram:SpecifiedLineTradeDelivery>
+      <ram:SpecifiedLineTradeAgreement><ram:NetPriceProductTradePrice><ram:ChargeAmount>${preis(p.ep)}</ram:ChargeAmount></ram:NetPriceProductTradePrice></ram:SpecifiedLineTradeAgreement>
+      <ram:SpecifiedLineTradeDelivery><ram:BilledQuantity unitCode="${UNIT[p.einheit] || 'C62'}">${Number(((Number(p.ep) < 0 ? -g : g) * Number(p.menge)).toFixed(6))}</ram:BilledQuantity></ram:SpecifiedLineTradeDelivery>
       <ram:SpecifiedLineTradeSettlement>
         <ram:ApplicableTradeTax><ram:TypeCode>VAT</ram:TypeCode><ram:CategoryCode>${KAT}</ram:CategoryCode><ram:RateApplicablePercent>${c.satz}</ram:RateApplicablePercent></ram:ApplicableTradeTax>
         <ram:SpecifiedTradeSettlementLineMonetarySummation><ram:LineTotalAmount>${f2(g * p.gp)}</ram:LineTotalAmount></ram:SpecifiedTradeSettlementLineMonetarySummation>

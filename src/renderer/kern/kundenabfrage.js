@@ -57,7 +57,8 @@ export async function entwurfMitKunde(text, k, { festKdnr = null, festName = '',
   const obj = festObjekt || (vor ? auswerten(text, { ...rest, vorgabe: vor }).E.objekt : '');
   const kunde = await kundeBestaetigen({ kunden, kunde: vor, objekt: obj, vorschlaege: im.kunde ? [im.kunde] : im.vorschlaege, hinweis });
   if (!kunde) return null;
-  const { E } = auswerten(text, { ...rest, vorgabe: kunde });
+  const { E, hinweise } = auswerten(text, { ...rest, vorgabe: kunde });
+  if (hinweise.length) E._hinweise = hinweise;   // steht im Editor oben, bis der Entwurf gespeichert ist
   if (festObjekt && (!vor || String(kunde.kdnr) === String(vor.kdnr))) E.objekt = festObjekt;
   return E;
 }

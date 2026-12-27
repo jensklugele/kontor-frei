@@ -100,12 +100,21 @@ export function kundeFinden(text, kunden) {
 
 /* Text in Leistungsteile zerlegen: Kommas, Punkte, „und dann“; Kunden-/Objektangaben werden übersprungen */
 const LEISTUNG = /stunde|\bstd|minute|fahrt|euro|€|\bst(ü|ue)?c?k\b|\w+iert\b|\bge\w+t\b/i;
+const HAT_STUNDEN = /(?:stunden?|std\.?)(?=\s|$|,)/i;
+/* „Rasen gemäht 2 Stunden und Hecke geschnitten 3 Stunden“ sind zwei Arbeiten. „Eine Stunde und 30 Minuten“ ist eine. */
+function arbeitenTrennen(s) {
+  const T = s.split(/\s+(?:und|sowie|plus)\s+/i), aus = [T[0]]; if (T.length < 2 || /\bhalbe\s+stunde/i.test(s) && !/stunden?\s+(?:und|sowie|plus)\s/i.test(s)) return [s];
+  for (const t of T.slice(1)) { if (HAT_STUNDEN.test(aus[aus.length - 1]) && HAT_STUNDEN.test(t)) aus.push(t); else aus[aus.length - 1] += ' und ' + t; }
+  return aus.length > 1 ? aus : [s];
+}
+/* Uhrzeit-Schreibweise und Kürzel: „1:30 Stunden“ sind eineinhalb, nie dreißig. „2,5h“ sind zweieinhalb Stunden. */
+const zeitGlatt = t => t.replace(/(\d{1,2}):([0-5]\d)\s*(?:stunden?|std\.?|h)(?=\s|$|[.,;])/gi, (m, h, min) => String(Math.round((Number(h) + Number(min) / 60) * 100) / 100).replace('.', ',') + ' Stunden').replace(/(\d)\s*h(?=\s|$|[.,;])/g, '$1 Stunden');
 export function teile(text) {
-  return String(text || '').replace(/str\.(?=\s|$)/gi, m => (m[0] === 'S' ? 'Straße' : 'straße')).replace(/(^|\s)à(?=\s)/gi, '$1je').replace(/(\d)\s*(?:1\/2|½)/g, '$1,5').replace(/(^|\s)(?:1\/2|½)(?=\s)/g, '$10,5')
+  return zeitGlatt(String(text || '')).replace(/str\.(?=\s|$)/gi, m => (m[0] === 'S' ? 'Straße' : 'straße')).replace(/(^|\s)à(?=\s)/gi, '$1je').replace(/(\d)\s*(?:1\/2|½)/g, '$1,5').replace(/(^|\s)(?:1\/2|½)(?=\s)/g, '$10,5')
     /* „Siphon getauscht und Anfahrt und 2 Stunden“: die Anfahrt steht immer für sich */
     .replace(/\s+(?:und|sowie|plus)\s+(?=(?:\d+\s*x\s*)?(?:an-?\s*(?:und|\/)\s*abfahrt|anfahrt|fahrtkosten))/gi, ', ')
     .replace(/((?:an-?\s*(?:und|\/)\s*)?abfahrt|anfahrt|fahrtkosten)\s+(?:und|sowie|plus)(?:\s+(?:dann|noch))*\s+/gi, '$1, ')
-    .split(/\n|;|,(?!\d)|(?<!\d\.\d{1,2})\.(?!\d)|\bund dann\b|\bdanach\b/i).map(s => s.trim()).filter(Boolean)
+    .split(/\n|;|,(?!\d)|(?<!\d\.\d{1,2})\.(?!\d)|\bund dann\b|\bdanach\b/i).map(s => s.trim()).filter(Boolean).flatMap(arbeitenTrennen)
     /* Kunden- und Objektangaben sind keine Leistung, außer es steht eine dabei („Rechnung an Müller drei Stunden Arbeit“) */
     .filter(s => (!/^(rechnung|neue rechnung)\b.*\b(an|fuer|für)\b/i.test(s) && !/^(objekt|kunde|fuer|für|an(?!-?\s*(?:und|\/)\s*abfahrt))\s/i.test(s)) || (/^(neue )?rechnung\b/i.test(s) && LEISTUNG.test(s)));
 }
@@ -127,6 +136,27 @@ export function zeilen(text) {
     return m && !/^(rechnung|kunde|objekt)\b/i.test(m[1]) && /stunde|\bstd|fahrt|euro|€|\d+\s*x\s/i.test(m[2]) ? { kopf: m[1].trim(), rest: m[2] } : { kopf: '', rest: z };
   });
 }
+
+/* „2 Anfahrten“, „zweimal Anfahrt“, „Anfahrt 2x“ → 2 */
+const FAHRT = '(?:an ?(?:und )?)?(?:ab|an)?fahrt(?:en|skosten)?';
+function anzahlFahrten(n) {
+  const m = new RegExp('\\b([a-z0-9]+?) ?(?:x|mal)? ' + FAHRT + '\\b').exec(n) || new RegExp('\\b' + FAHRT + ' ([a-z0-9]+?) ?(?:x|mal)(?: |$)').exec(n);
+  const z = m ? zahlWort(m[1].replace(/mal$/, '')) : null; return z && Number.isInteger(z) && z <= 12 ? z : null;
+}
+/* „2 x 3 Stunden“ und „zwei Mann je 3 Stunden“: Stunden mal Anzahl. Ohne „je“ ist es nicht eindeutig, dann wird nachgefragt statt geraten. */
+const LEUTE = '(?:mann|leute|personen|mitarbeiter|kollegen|hausmeister|monteure|helfer)';
+function malStunden(n) {
+  let m = /\b([a-z0-9]+) ?(?:x|mal) ([a-z0-9]+(?:[.,][0-9]+)?) (?:stunden?|std)\b/.exec(n); if (m && zahlWort(m[1].replace(/mal$/, '')) > 1) return { zahl: zahlWort(m[1]), sicher: true };
+  m = new RegExp('\\b([a-z0-9]+) ' + LEUTE + '\\b(.*)').exec(n); const z = m ? zahlWort(m[1]) : null;
+  return z > 1 ? { zahl: z, sicher: /\b(je|jeweils|pro)\b/.test(m[2]) } : null;
+}
+/* „2 Lampen zu 12 Euro“, „5 Meter Kabel je 3 Euro“: Anzahl, Sache und Einzelpreis */
+function stueckpreis(teil) {
+  const m = /^(\S+)\s+(?:(meter|m|m²|quadratmeter|km|st(?:ü|ue)ck|stk\.?)\s+)?(.+?)\s+(?:zu\s+je|zu|je)\s+\d[\d.,]*\s*(?:euro|eur|€)\s*$/i.exec(teil); if (!m) return null;
+  const z = zahlWort(m[1]); if (!(z > 0) || /\b(stunden?|std)\b/i.test(teil)) return null;
+  return { menge: z, einheit: /^(m|meter)$/i.test(m[2] || '') ? 'm' : /^(m²|quadratmeter)$/i.test(m[2] || '') ? 'm²' : /^km$/i.test(m[2] || '') ? 'km' : 'Stk.', text: m[3].replace(/^./, c => c.toUpperCase()) };
+}
+const NACHLASS = /\b(minus|abzueglich|abzgl|rabatt|nachlass|skonto|gutschrift)\b/;
 
 /* Hauptfunktion. vorgabe = Kunde steht schon fest (Notiz, Auswahl): dann wird im Text kein anderer mehr gesucht.
    liefert { E: Teilrechnung (kdnr, empfaenger, email, objekt, positionen), hinweise } */
@@ -154,9 +184,11 @@ export function auswerten(text, { kunden = [], produkte = [], firma = {}, vorgab
       for (const w of [kunde.name, objekt]) if (flach(w)) u = u.replace(' ' + flach(w) + ' ', ' ');
       if (u !== vor && !u.replace(/ (?=\S)/g, '  ').replace(/ (rechnung|entwurf|an|fuer|bei|in|im|der|die|das|objekt|kunde|weg|heute|gestern) /g, ' ').trim()) continue; }
     if (ohneFahrt && /^(keine?|ohne)\b/.test(n)) continue;   // „keine Anfahrt“ heißt: nicht berechnen
+    /* Ein Nachlass darf nie als Plusbetrag auf der Rechnung landen */
+    if (NACHLASS.test(n) && stunden(teil) == null) { hinweise.push('Nachlass „' + teil + '“ nicht übernommen: Bitte im Editor unter „Konditionen“ als Rabatt einfügen.'); continue; }
     if (!ohneFahrt && /\b(an|ab)\s*(und|\/)?\s*abfahrt|anfahrt|fahrtkosten/.test(n)) {
       const p = fahrtSatz ? positionAusSatz(fahrtSatz) : fahrtProdukt ? positionAusProdukt(fahrtProdukt) : { text: 'An- und Abfahrt', menge: 1, einheit: 'pauschal', ep: 0, material: false, art: 'fahrt' };
-      const mal = /\b(\d{1,2})\s*x\s*(?:an|fahrt)/.exec(n); if (mal) p.menge = Number(mal[1]);
+      const mal = anzahlFahrten(n); if (mal) p.menge = mal;
       const fp = euro(teil); if (fp != null && stunden(teil) == null) p.ep = fp;   // genannter Preis geht vor
       positionen.push(p);
       const ohne = n.replace(/\ban (und )?abfahrt\w*|\b(ab|an)fahrt\w*|\bfahrtkosten\b/g, ' | ');
@@ -166,6 +198,9 @@ export function auswerten(text, { kunden = [], produkte = [], firma = {}, vorgab
     if (h != null) {
       const p = stundePos(kopf + ' ' + teil);
       p.menge = h;
+      const mal = malStunden(n);
+      if (mal && mal.sicher) { p.menge = Math.round(h * mal.zahl * 100) / 100; hinweise.push(mal.zahl + ' × ' + String(h).replace('.', ',') + ' Stunden als ' + String(p.menge).replace('.', ',') + ' Stunden gerechnet.'); }
+      else if (mal) hinweise.push('„' + teil + '“: Sind die ' + String(h).replace('.', ',') + ' Stunden zusammen oder je Person gemeint? Kontor hat sie einmal gerechnet, bitte die Menge prüfen.');
       /* „Heizung repariert 2 Stunden“: die Beschreibung bleibt als Text der Position stehen */
       const was = beschreibung(teil, kunde, objekt); if (was && !produktPasst(p.text, teil)) p.text = was;
       /* genannter Satz („3 Stunden je 55 Euro“) geht vor; ein Betrag ohne „je“ ist unklar und wird gemeldet */
@@ -182,6 +217,8 @@ export function auswerten(text, { kunden = [], produkte = [], firma = {}, vorgab
     const mz = new RegExp('(?:^|\\s)' + ZAHL + '\\s+(?:stueck|stk)\\b').exec(n);
     if (mz && zahlWort(mz[1]) != null) { p.menge = zahlWort(mz[1]); p.einheit = 'Stk.'; p.text = p.text.replace(/\s*\S+\s+(?:stück|stueck|stk)\b\.?(?:\s+(?:je|zu))?\s*/i, ' ').replace(/\s+(je|zu)\s*$/i, '').trim().replace(/^./, c => c.toUpperCase()) || 'Position'; }
     if (e != null) p.ep = e;
+    const sp = e != null && !mz ? stueckpreis(tausender(teil)) : null;
+    if (sp) { p.menge = sp.menge; p.einheit = sp.einheit; if (!(bestP && bp >= 0.5)) p.text = sp.text; }
     if (p.text) positionen.push(p);
   }
     if (kopf) { const neu = positionen.slice(ab), std = neu.find(p => p.einheit === 'Std.'); const K = kopf.replace(/^./, c => c.toUpperCase());
