@@ -38,6 +38,10 @@
     --schatten-hoch: 0 2px 4px rgba(0,0,0,.45), 0 14px 32px rgba(0,0,0,.5);
   }
 }
+/* Zahlungsstand, überall in Kontor gleich: Grün = bezahlt, Gelb = offen, Rot = überfällig, Lila = Entwurf, Grau = storniert/Archiv */
+:root { --st-bezahlt: #14713d; --st-bezahlt-hauch: #dcf5e5; --st-bezahlt-punkt: linear-gradient(135deg, #34d399, #059669);
+  --st-offen: #7a5600; --st-offen-hauch: #fff0bd; --st-offen-punkt: linear-gradient(135deg, #fde047, #f59e0b); --st-rot-punkt: linear-gradient(135deg, #fb7185, #e11d48); }
+@media (prefers-color-scheme: dark) { :root { --st-bezahlt: #6ee7a8; --st-bezahlt-hauch: #11301f; --st-offen: #ffd84d; --st-offen-hauch: #362c0e; } }
 @media (prefers-reduced-motion: reduce) { :root { --dauer: 0ms; } }
 
 /* Netto/Brutto im Rechnungseditor klar unterscheidbar: Netto in Lila, Brutto in warmem Bernstein */

@@ -10,7 +10,7 @@ import { STUFEN, istUeberfaellig, faelligAm, naechsteStufe } from '../mahnungen/
 import { zeilen as geraetZeilen, siegel } from '../../kern/geraet.js';
 import { zahlbuch, ZAHLBUCH_SQL, gezahlt, restVon } from '../bank/zahlbuch.js';
 import { teilBuchen, teilZurueck, vollZurueck } from '../bank/buchen.js';
-import { STATUS, STL, betragsTafel, ausZeile, wofuer, jahre, filtern, summen, statusText, dateiname, sgn, istGesperrt } from './kern.js';
+import { STATUS, STL, betragsTafel, ausZeile, wofuer, jahre, filtern, summen, statusArt, statusSchild, dateiname, sgn, istGesperrt } from './kern.js';
 
 const F = { jahr: '', status: '', q: '' };
 let OFFEN = null;   // Nummer der geöffneten Rechnung
@@ -45,7 +45,7 @@ export function listeZeigen(f = {}) { Object.assign(F, { jahr: '', status: '', q
 export function rechnungOeffnen(nr) { SPRUNG = nr; if (location.hash === '#rechnungen') window.dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = '#rechnungen'; }
 const dmy = d => (d ? String(d).slice(0, 10).split('-').reverse().join('.') : '');
 const zeit = v => { const d = new Date(v); return isNaN(d) ? '' : d.toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) + ' Uhr'; };
-const pille = i => `<span class="pille ${i.status === 'bezahlt' ? 'bezahlt' : i.status === 'storniert' || (i.art === 'storno' && i.status !== 'entwurf') ? 'storniert' : i.status === 'entwurf' ? 'entwurf' : 'offen'}">${esc(statusText(i))}</span>`;
+const FARBEN = [['bezahlt', 'Bezahlt'], ['offen', 'Offen'], ['ueberfaellig', 'Überfällig'], ['entwurf', 'Entwurf'], ['storniert', 'Storniert']];
 
 const krume = t => window.dispatchEvent(new CustomEvent('kontor:krume', { detail: t }));
 async function laden() {
@@ -130,15 +130,16 @@ function liste(el, d) {
       <p class="blass" id="r-zahl" aria-live="polite"></p>
       <div class="knoepfe"><button type="button" class="knopf haupt" id="r-neu">+ Neue Rechnung</button><button type="button" class="knopf" id="r-zip">Angezeigte als ZIP</button><button type="button" class="knopf" id="r-sdruck" title="Alle per E-Mail versendeten Rechnungen, die noch nicht gedruckt sind, als ein PDF – ohne Anschreiben">Versendete drucken (${sammelOffen(d).length})</button><button type="button" class="knopf" id="r-alle" hidden>Alle Rechnungen anzeigen</button></div>
     </div>
+    <ul class="farbhilfe" aria-label="Bedeutung der Farben">${FARBEN.map(([a, t]) => `<li class="pille ${a}">${t}</li>`).join('')}</ul>
     <div class="karte tabellenrahmen"><table class="liste"><thead><tr><th scope="col">Nr.</th><th scope="col">Datum</th><th scope="col">Kunde / Objekt</th><th scope="col" class="zahl sp-netto"><span class="preismarke netto">Netto</span></th><th scope="col" class="zahl sp-brutto"><span class="preismarke brutto">Brutto</span></th><th scope="col">Status</th></tr></thead><tbody id="r-zeilen"></tbody></table></div>`;
   const zeichnen = () => {
     const L = filtern(d.liste, F); const s = summen(L, window.HMS.calc);
     el.querySelector('#r-zahl').textContent = `${L.length} Belege · netto ${EUR.format(s.netto)} · brutto ${EUR.format(s.brutto)}` + (s.entwuerfe ? ` · ${s.entwuerfe} Entwürfe noch nicht festgeschrieben` : '') + ((F.jahr || F.status || F.q || F.leistung) ? ` · gefiltert (${L.length} von ${d.liste.length})` : '');
     el.querySelector('#r-alle').hidden = !(F.jahr || F.status || F.q || F.leistung);
-    el.querySelector('#r-zeilen').innerHTML = L.map(i => `<tr class="klickbar" tabindex="0" data-nr="${esc(i.nr)}" aria-label="Rechnung ${esc(i.nr)} öffnen">
+    el.querySelector('#r-zeilen').innerHTML = L.map(i => `<tr class="klickbar st-${statusArt(i, d.firma)}" tabindex="0" data-nr="${esc(i.nr)}" aria-label="Rechnung ${esc(i.nr)} öffnen">
       <td>${istGesperrt(i) ? '<span title="festgeschrieben" aria-label="festgeschrieben">🔒</span> ' : ''}${istEntwurfsId(i.nr) ? '<span class="blass" title="Nummer wird beim Festschreiben vergeben">Entwurf</span>' : esc(i.nr)}${i.art === 'storno' ? `<br><span class="blass">Storno zu ${esc(i.bezug && i.bezug.nr)}</span>` : ''}${i.status === 'storniert' ? `<br><span class="hinweiszeile">STORNIERT${i.storniertDurch ? ' durch ' + esc(i.storniertDurch) : ''}</span>` : ''}</td>
       <td>${dmy(i.datum)}</td><td>${esc(wofuer(i))}<br><span class="blass">${esc(i.objekt ? (i.empfaenger || [])[0] || '' : i.betreff || 'ohne einzelnes Objekt')}</span></td>
-      <td class="zahl b-netto">${EUR.format(sgn(i) * window.HMS.calc(i).netto)}</td><td class="zahl b-brutto">${EUR.format(sgn(i) * window.HMS.calc(i).brutto)}</td><td>${pille(i)}${siegel(i.geraet && (i.geraet.erstellt || i.geraet.zuletzt))}</td></tr>`).join('') || '<tr><td colspan="6" class="blass">Keine Rechnungen gefunden.</td></tr>';
+      <td class="zahl b-netto">${EUR.format(sgn(i) * window.HMS.calc(i).netto)}</td><td class="zahl b-brutto">${EUR.format(sgn(i) * window.HMS.calc(i).brutto)}</td><td>${statusSchild(i, d.firma)}${siegel(i.geraet && (i.geraet.erstellt || i.geraet.zuletzt))}</td></tr>`).join('') || '<tr><td colspan="6" class="blass">Keine Rechnungen gefunden.</td></tr>';
     el.querySelectorAll('tr.klickbar').forEach(tr => { const o = () => einzeln(el, d, tr.dataset.nr); tr.onclick = o; tr.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); o(); } }; });
   };
   zeichnen();
@@ -185,7 +186,7 @@ async function einzeln(el, d, nr) {
   const FL = filtern(d.liste, F); const pos = FL.findIndex(i => i.nr === nr); const vor = pos > 0 ? FL[pos - 1].nr : null; const nach = pos >= 0 && pos < FL.length - 1 ? FL[pos + 1].nr : null;
   el.innerHTML = `<div class="blaettern"><a href="#rechnungen" class="zurueck" id="r-zur">← zurück zu Rechnungen</a>
     <span class="blaettern-knoepfe"><button type="button" class="knopf klein" id="r-vor" ${vor ? '' : 'disabled'} title="${vor ? esc('Vorherige: ' + vor) : ''}" aria-label="Vorherige Rechnung">‹</button><span class="blass">${pos >= 0 ? (pos + 1) + ' / ' + FL.length : ''}</span><button type="button" class="knopf klein" id="r-nach" ${nach ? '' : 'disabled'} title="${nach ? esc('Nächste: ' + nach) : ''}" aria-label="Nächste Rechnung">›</button></span></div>
-    <h1>${inv.art === 'storno' ? 'Stornorechnung' : 'Rechnung'} ${istEntwurfsId(inv.nr) ? 'Entwurf' : esc(inv.nr)} ${pille(inv)}</h1>
+    <h1>${inv.art === 'storno' ? 'Stornorechnung' : 'Rechnung'} ${istEntwurfsId(inv.nr) ? 'Entwurf' : esc(inv.nr)} ${statusSchild(inv, d.firma)}</h1>
     <div class="karte"><dl class="werte">
       <dt>Datum</dt><dd>${dmy(inv.datum)}</dd>
       ${inv.von || inv.bis ? `<dt>Leistungszeitraum</dt><dd>${dmy(inv.von)} – ${dmy(inv.bis)}</dd>` : ''}

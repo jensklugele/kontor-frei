@@ -1,5 +1,5 @@
 // Rechnungen – Liste, Filter, Summen, Status (Regeln wie Kontor 2.2.4). Rechnen selbst: window.HMS (unveränderter Kern).
-import { leistungsjahr } from '../auswertung/zahlungseingaenge/rechnen.js';
+import { leistungsjahr, zahlStatus } from '../auswertung/zahlungseingaenge/rechnen.js';
 export const STATUS = ['entwurf', 'offen', 'versendet', 'bezahlt', 'storniert', 'archiv'];
 export const STL = { entwurf: 'Entwurf', offen: 'Offen', versendet: 'Versendet', bezahlt: 'Bezahlt', storniert: 'Storniert', archiv: 'Archiv (Sevdesk)' };
 export const sgn = i => (i && i.art === 'storno' ? -1 : 1);
@@ -8,6 +8,18 @@ export const istPost = i => !!i && (i.versandArt === 'post' || /post/i.test(Stri
 /* Ein Stornobeleg ist nie offen: Er hebt die alte Rechnung auf und ist damit erledigt */
 export const statusText = i => (i && i.art === 'storno' && ['offen', 'versendet', 'bezahlt'].includes(i.status)) ? (i.status === 'versendet' ? 'Storno, verschickt' : 'Storno, erledigt')
   : (i && i.status === 'versendet' && istPost(i)) ? '✉ Per Post' : STL[i && i.status] || (i && i.status) || '';
+
+/* Zahlungsstand für die Farbe: bezahlt (grün) · offen (gelb) · ueberfaellig (rot) · entwurf (lila) · storniert/archiv (grau).
+   Überfällig rechnet wie die Karte „Erwartete Zahlungseingänge“; Jahresrechnungen in Abschlägen werden nie als Ganzes rot. */
+const isoHeute = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+export function statusArt(i, firma = {}, heute = isoHeute()) {
+  if (!i) return 'offen';
+  if (i.status === 'entwurf') return 'entwurf';
+  if (i.status === 'storniert' || i.art === 'storno') return 'storniert';
+  if (i.status === 'archiv') return /offen|f(ä|ae)llig|teil/i.test(String(i.importStatus || '')) ? 'offen' : /bezahlt/i.test(String(i.importStatus || '')) ? 'bezahlt' : 'archiv';
+  return zahlStatus(i, heute, Number((firma || {}).zahlungszielTage) || 14);
+}
+export const statusSchild = (i, firma, heute) => { const a = statusArt(i, firma, heute); return `<span class="pille ${a}">${statusText(i)}${a === 'ueberfaellig' ? ' · überfällig' : ''}</span>`; };
 
 /* Datenbankzeile → Rechnung wie in 2.2.4 (doc + Nummer + Status aus der Zeile) */
 export const ausZeile = z => ({ ...z.doc, nr: z.nr, status: z.status, art: z.art ?? z.doc.art, _festAm: z.festgeschrieben_am || null });

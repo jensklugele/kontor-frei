@@ -165,7 +165,7 @@ OK
 
 Ebenfalls neu seit 3.2.55: Der Kontoauszug wird aus dem Ordner „Downloads“ geholt, und Buchungen, die schon in einem früheren Auszug standen, fliegen von selbst raus.
 
-Seit 3.2.63 geht es danach von allein weiter: Kontor verbucht jede Zahlung, die eindeutig zu einer Rechnung gehört, auch Teilzahlungen, monatliche Abschläge und eine Überweisung für mehrere Rechnungen. Passt nur der Betrag, fragt es lieber nach. Alles steht im Protokoll und lässt sich zurücknehmen. Welche Tage Geld bringen sollen, zeigen jetzt Säulen: je höher, desto mehr.
+Seit 3.2.63 geht es danach von allein weiter: Kontor verbucht jede Zahlung, die eindeutig zu einer Rechnung gehört, auch Teilzahlungen, monatliche Abschläge und eine Überweisung für mehrere Rechnungen. Passt nur der Betrag, fragt es lieber nach. Alles steht im Protokoll und lässt sich zurücknehmen. Welche Tage Geld bringen sollen, zeigen jetzt Säulen: je höher, desto mehr. Seit 3.2.64 sagt die Farbe, wie es um eine Rechnung steht: Grün ist bezahlt, Gelb ist offen, Rot ist überfällig, Lila ist noch ein Entwurf.
 
 <img src="bilder/zahlungseingaenge.jpg" alt="Karte „Erwartete Zahlungseingänge“ mit erfundenen Beträgen: große Summe, darunter 14 Tage als Säulen, über jeder Säule der Betrag, darunter Wochentag und Datum">
 

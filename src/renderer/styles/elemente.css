@@ -65,8 +65,21 @@ input.rechts { text-align: right; font-variant-numeric: tabular-nums; }
 .filterzeile { display: flex; flex-wrap: wrap; gap: .9rem; align-items: end; }
 .filterzeile .feld { min-width: 150px; } .filterzeile .feld.breit { flex: 1 1 260px; }
 .gestrichen { text-decoration: line-through; opacity: .6; }
-.pille.storniert { background: var(--rot-hauch, #fbe7e8); color: var(--rot, #b4232c); }
-.pille.entwurf { background: transparent; border: 1px dashed var(--linie); color: var(--text-leise); }
+/* Status-Schilder: Punkt und Farbe zeigen den Zahlungsstand, das Wort steht immer dabei */
+.pille { display: inline-flex; align-items: center; gap: .4rem; padding: .12rem .6rem .12rem .5rem; border-radius: 999px; font-size: .78rem; font-weight: 600; white-space: nowrap; }
+.pille::before { content: ''; flex: none; width: .56rem; height: .56rem; border-radius: 50%; background: var(--text-leise); box-shadow: inset 0 1px 1px rgba(255,255,255,.45); }
+.pille.bezahlt { background: var(--st-bezahlt-hauch); color: var(--st-bezahlt); } .pille.bezahlt::before { background: var(--st-bezahlt-punkt); }
+.pille.offen { background: var(--st-offen-hauch); color: var(--st-offen); } .pille.offen::before { background: var(--st-offen-punkt); }
+.pille.ueberfaellig { background: var(--rot-hauch); color: var(--rot); } .pille.ueberfaellig::before { background: var(--st-rot-punkt); }
+.pille.entwurf { background: var(--lila-hauch); color: var(--lila-tief); } .pille.entwurf::before { background: var(--lila); }
+.pille.storniert, .pille.archiv { background: var(--segment-grund); color: var(--text-leise); } .pille.storniert { text-decoration: line-through; }
+/* Zeilen tragen dieselbe Farbe als schmale Kante links, bezahlte Beträge sind grün */
+tr.st-bezahlt > td:first-child { box-shadow: inset 3px 0 0 #10b981; } tr.st-offen > td:first-child { box-shadow: inset 3px 0 0 #f5b301; }
+tr.st-ueberfaellig > td:first-child { box-shadow: inset 3px 0 0 #e11d48; } tr.st-entwurf > td:first-child { box-shadow: inset 3px 0 0 var(--lila); }
+tr.st-storniert > td:first-child, tr.st-archiv > td:first-child { box-shadow: inset 3px 0 0 var(--linie); }
+/* Grün heißt nur bezahlt: Der Betrag einer offenen Rechnung steht in normaler Schrift, auch in der Netto-Ansicht */
+.liste tr[class*="st-"] > td.zahl[class] { color: var(--text); } .liste tbody tr.st-bezahlt > td.zahl[class] { color: var(--st-bezahlt); }
+.farbhilfe { display: flex; flex-wrap: wrap; gap: .35rem .5rem; margin: .2rem 0 .8rem; padding: 0; list-style: none; }
 .liste.positionen { table-layout: fixed; min-width: 860px; }
 .liste.positionen .sp-nr { width: 42px; } .liste.positionen .sp-menge { width: 90px; } .liste.positionen .sp-einheit { width: 100px; }
 .liste.positionen .sp-preis { width: 104px; } .liste.positionen .sp-gesamt { width: 104px; } .liste.positionen .sp-mat { width: 52px; } .liste.positionen .sp-weg { width: 52px; }

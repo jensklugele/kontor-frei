@@ -157,7 +157,7 @@ export function zahlungseingaengeAnbringen(el, quelle) {
       </div>`;
     }).join('') : `<p class="zk-leer klein">Keine Rechnungen in diesem Zeitraum.</p>`;
     $(`#${id}-gesamt`).innerHTML = (z.anzahl
-      ? `<span>Von ${z.anzahl === 1 ? 'dieser Rechnung' : 'diesen ' + z.anzahl + ' Rechnungen'} (zusammen ${esc(eur(z.summe))}):</span><span class="zk-teile"><span>schon bezahlt <b>${esc(eur(z.bezahlt.summe))}</b></span><span>noch offen <b>${esc(eur(z.offen.summe))}</b></span></span>` : '')
+      ? `<span>Von ${z.anzahl === 1 ? 'dieser Rechnung' : 'diesen ' + z.anzahl + ' Rechnungen'} (zusammen ${esc(eur(z.summe))}):</span><span class="zk-teile"><span>schon bezahlt <b class="bezahlt">${esc(eur(z.bezahlt.summe))}</b></span><span>noch offen <b class="offen">${esc(eur(z.offen.summe))}</b></span></span>` : '')
       + (quelle.nurLesen ? `<span class="zk-nurlesen">Nur lesen – Abhaken ist bei dieser Verbindung gesperrt.</span>` : '');
     const f = Z.offenBei && el.querySelector(`[data-form="${CSS.escape(Z.offenBei)}"] input`);
     if (f) f.focus();

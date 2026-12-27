@@ -66,8 +66,8 @@
 .zk-schalter { display: inline-flex; align-items: center; gap: .4rem; margin-left: auto; cursor: pointer; }
 .zk-schalter input { accent-color: var(--lila); width: 16px; height: 16px; padding: 0; }
 
-.zk-zeile { display: grid; grid-template-columns: 5.8rem 6.6rem minmax(8rem, 1fr) 6.6rem 6rem 8.6rem 6.8rem; gap: .2rem .7rem; align-items: center;
-  padding: .55rem .5rem; border-radius: 10px; font-size: .92rem; transition: background var(--dauer) var(--kurve), opacity var(--dauer) var(--kurve); }
+.zk-zeile { display: grid; grid-template-columns: 5.8rem 6.6rem minmax(8rem, 1fr) 6.6rem 6rem 9.6rem 6.8rem; gap: .2rem .7rem; align-items: center;
+  padding: .55rem .5rem .55rem .75rem; border-radius: 0 8px 8px 0; font-size: .92rem; transition: background var(--dauer) var(--kurve), opacity var(--dauer) var(--kurve); }
 .zk-zeile:not(.zk-th):hover { background: var(--zeile-hover); }
 .zk-th { color: var(--text-leise); font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; padding-top: 0; }
 .zk-zeile .re { text-align: right; }
@@ -77,21 +77,18 @@
 .zk-zeile .st { display: flex; flex-direction: column; align-items: flex-start; gap: .1rem; }
 .zk-zeile .am { font-size: .76rem; }
 .zk-zeile .akt { text-align: right; }
-.zk-zeile.bezahlt .betrag, .zk-zeile.bezahlt .kd { color: var(--text-leise); }
+.zk-zeile { box-shadow: inset 3px 0 0 #f5b301; } .zk-zeile.zk-th { box-shadow: none; } .zk-zeile.bezahlt { box-shadow: inset 3px 0 0 #10b981; } .zk-zeile.ueberfaellig { box-shadow: inset 3px 0 0 #e11d48; }
+.zk-zeile.bezahlt .betrag, .zk-zeile.bezahlt .am { color: var(--st-bezahlt); } .zk-zeile.bezahlt .betrag { font-weight: 600; }
 .zk-zeile.ueberfaellig .fae { color: var(--rot); font-weight: 600; }
 
-.pille { display: inline-block; padding: .12rem .55rem; border-radius: 999px; font-size: .78rem; font-weight: 600; white-space: nowrap; }
-.pille.offen { background: var(--segment-grund); color: var(--text-leise); }
-.pille.bezahlt { background: var(--lila-hauch); color: var(--lila-tief); }
-.pille.ueberfaellig { background: var(--rot-hauch); color: var(--rot); }
 
 .haken { display: inline-flex; align-items: center; gap: .35rem; border: 1px solid var(--feld-rand); background: var(--flaeche); color: var(--text);
   padding: .3rem .7rem .3rem .4rem; border-radius: 999px; font-size: .84rem;
   transition: border-color var(--dauer) var(--kurve), background var(--dauer) var(--kurve); }
 .haken svg { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--text-leise); padding: 2px; fill: none; stroke: transparent; stroke-width: 2.6;
   stroke-linecap: round; stroke-linejoin: round; transition: all var(--dauer) var(--kurve); }
-.haken:hover, .haken[aria-expanded="true"] { border-color: var(--lila); }
-.haken:hover svg, .haken[aria-expanded="true"] svg { border-color: var(--lila); background: var(--lila); stroke: #fff; }
+.haken:hover, .haken[aria-expanded="true"] { border-color: #059669; }
+.haken:hover svg, .haken[aria-expanded="true"] svg { border-color: #059669; background: #059669; stroke: #fff; }
 .leise { border: 0; background: none; color: var(--lila-tief); padding: .3rem .4rem; font-size: .86rem; border-radius: 6px; }
 .leise:hover { text-decoration: underline; }
 .primaer { border: 0; background: var(--lila); color: #fff; padding: .42rem .9rem; border-radius: 9px; font-weight: 600; font-size: .88rem;
@@ -108,6 +105,7 @@
 .zk-gesamt { display: flex; justify-content: space-between; gap: 1rem; margin: .5rem 0 0; padding: .7rem .5rem 0; border-top: 1px solid var(--linie);
   color: var(--text-leise); font-size: .92rem; }
 .zk-gesamt b { color: var(--text); font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.zk-gesamt b.bezahlt { color: var(--st-bezahlt); } .zk-gesamt b.offen { color: var(--st-offen); }
 .zk-leer { padding: .8rem .5rem; }
 .zk-gesamt { flex-wrap: wrap; } .zk-teile { display: flex; gap: .3rem 1.4rem; flex-wrap: wrap; }
 .zk-zeile .rest { display: block; }
@@ -115,7 +113,7 @@
 
 /* Tablet: Spalte „Datum“ fällt weg */
 @container (max-width: 820px) {
-  .zk-zeile { grid-template-columns: 7rem minmax(6rem, 1fr) 6.6rem 6.2rem 8.6rem 7rem; }
+  .zk-zeile { grid-template-columns: 7rem minmax(6rem, 1fr) 6.6rem 6.2rem 9.6rem 7rem; }
   .zk-zeile .dat, .zk-th span:first-child { display: none; }
 }
 /* Handy: jede Rechnung als kleine Karte */

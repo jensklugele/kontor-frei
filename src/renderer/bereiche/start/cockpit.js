@@ -3,7 +3,7 @@ import { verhext } from '../../kern/schoner-wahl.js';
 import { VERHEXT } from '../../kern/bruecke.js';
 import { esc, meldung, fehlertext, db } from '../../kern/oberflaeche.js';
 import { MED, medStand, medWert, medErreicht, medNeu, zuErledigen, zuletzt, kw, hms, hm, monate, zeitkontoMonat, zeitkontoCsv, uhrDe } from './cockpit-kern.js';
-import { ausZeile, wofuer, sgn, istPost, statusText } from '../rechnungen/kern.js';
+import { ausZeile, wofuer, sgn, istPost, statusArt, statusSchild } from '../rechnungen/kern.js';
 
 const EUR = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' });
 const MONN = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
@@ -105,7 +105,7 @@ export function erledigenHtml(d, druckOffen) {
 export function zuletztHtml(d, ansicht = 'brutto') {
   const L = zuletzt(d.liste, 6); const calc = window.HMS && window.HMS.calc;
   return `<h2 class="unter">Zuletzt bearbeitet</h2><div class="tabellenrahmen"><table class="liste"><thead><tr><th scope="col">Nr.</th><th scope="col">Objekt</th><th scope="col" class="zahl">${ansicht === 'netto' ? 'Netto' : 'Brutto'}</th><th scope="col">Status</th></tr></thead><tbody>
-    ${L.map(i => `<tr class="klickbar${istPost(i) && i.status !== 'storniert' ? ' postzeile' : ''}" tabindex="0" data-nr="${esc(i.nr)}"><td>${esc(i.nr)}</td><td>${esc(wofuer(i))}</td><td class="zahl">${calc ? EUR.format(sgn(i) * calc(i)[ansicht === 'netto' ? 'netto' : 'brutto']) : ''}</td><td><span class="pille ${i.status === 'bezahlt' ? 'bezahlt' : i.status === 'storniert' ? 'storniert' : i.status === 'entwurf' ? 'entwurf' : 'offen'}">${esc(statusText(i))}</span></td></tr>`).join('') || '<tr><td colspan="4" class="blass">Noch keine Rechnungen.</td></tr>'}
+    ${L.map(i => `<tr class="klickbar st-${statusArt(i, d.firma)}${istPost(i) && i.status !== 'storniert' ? ' postzeile' : ''}" tabindex="0" data-nr="${esc(i.nr)}"><td>${esc(i.nr)}</td><td>${esc(wofuer(i))}</td><td class="zahl">${calc ? EUR.format(sgn(i) * calc(i)[ansicht === 'netto' ? 'netto' : 'brutto']) : ''}</td><td>${statusSchild(i, d.firma)}</td></tr>`).join('') || '<tr><td colspan="4" class="blass">Noch keine Rechnungen.</td></tr>'}
     </tbody></table></div>`;
 }
 
