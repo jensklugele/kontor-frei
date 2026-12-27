@@ -181,7 +181,7 @@ async function abgleichen(server, liste, { protokoll = () => {}, konflikt = () =
 
 /* Streitfälle als Datei: bleiben stehen, bis der Mensch entschieden hat */
 function konfliktListe(datei) {
-  const lesen = () => { try { const j = JSON.parse(fs.readFileSync(datei, 'utf8')); return Array.isArray(j) ? j : []; } catch (e) { return []; } };
+  const lesen = () => { let t; try { t = fs.readFileSync(datei, 'utf8'); } catch (e) { if (e.code === 'ENOENT') return []; throw e; } try { const j = JSON.parse(t); if (Array.isArray(j)) return j; } catch (e) { /* unten */ } fs.renameSync(datei, datei + '.defekt-' + Date.now()); return []; };
   const schreiben = l => { fs.writeFileSync(datei + '.neu', JSON.stringify(l)); fs.renameSync(datei + '.neu', datei); };
   return { alle: lesen, hinzu: k => { const l = lesen(); if (!l.some(x => x.op === k.op)) { l.push({ ...k, zeit: new Date().toISOString() }); schreiben(l); } }, weg: op => schreiben(lesen().filter(x => x.op !== op)) };
 }
