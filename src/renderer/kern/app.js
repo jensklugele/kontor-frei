@@ -1,4 +1,5 @@
 // Kontor – Oberfläche: Menü, Wechsel zwischen den Bereichen, Versionsanzeige.
+import { VERHEXT } from './bruecke.js';   // muss als Erstes kommen: legt fest, mit welcher Brücke alles spricht
 import { macAnbringen } from './mac.js';
 import BEREICHE from '../bereiche/liste.js';
 import { jensiAnbringen } from '../bereiche/jensi/index.js';
@@ -172,6 +173,7 @@ async function start() {
   ueberallRollen();
   macAnbringen();
   import('./zeichen3d.js').then(m => m.zeichenEinsetzen(document.querySelector('.marke .logo'), 'sanft')).catch(() => {});
+  import('./hexe.js').then(m => m.hexeAnbringen()).catch(() => {});
   import('./medien.js').then(m => m.medienAnbringen()).catch(() => {});
   import('./spickzettel.js').then(m => m.spickzettelAnbringen()).catch(() => {});
   import('./privat.js').then(m => m.privatsphaereStarten()).catch(() => {});
@@ -181,16 +183,16 @@ async function start() {
   if (window.kontor && window.kontor.vorSchliessen) window.kontor.vorSchliessen(() => import('../bereiche/sicherung/allessichern.js').then(m => m.allesSichern({ aus: true })).catch(() => window.kontor.beenden()));
   await sp.fertig();
   await zugangPruefen();
-  await import('./sperre-ui.js').then(m => m.sperreStart()).catch(() => {});
+  await import('./sperre-ui.js').then(m => m.sperreStart({ gleich: !VERHEXT })).catch(() => {});
   await erststartWennNoetig();
   await import('./staerken.js').then(async m => { await m.introWennNeu(); await m.staerkenWennNeu(INFO.version); }).catch(() => {});
   import('./uebernahme.js').then(m => m.uebernahmeNachfragen()).catch(() => {});
   import('./updatesuche.js').then(m => setTimeout(m.updateSuchen, 5000)).catch(() => {});
   import('../bereiche/start/cockpit.js').then(m => m.arbeitszeitAutomatisch()).catch(() => {});
-  import('../bereiche/sicherung/index.js').then(m => setTimeout(m.autoSicherung, 4000)).catch(() => {});
+  if (!VERHEXT) import('../bereiche/sicherung/index.js').then(m => setTimeout(m.autoSicherung, 4000)).catch(() => {});
   const mahnZahl = () => import('../bereiche/mahnungen/index.js').then(async m => m.abzeichen(await m.anzahlUeberfaellig())).catch(() => {});
   mahnZahl();
-  import('../bereiche/sicherung/jahresabschluss.js').then(m => { setTimeout(m.abschlussPruefen, 6000); setInterval(m.abschlussPruefen, 6 * 3600e3); }).catch(() => {}); window.addEventListener('hashchange', () => setTimeout(mahnZahl, 800));
+  if (!VERHEXT) import('../bereiche/sicherung/jahresabschluss.js').then(m => { setTimeout(m.abschlussPruefen, 6000); setInterval(m.abschlussPruefen, 6 * 3600e3); }).catch(() => {}); window.addEventListener('hashchange', () => setTimeout(mahnZahl, 800));
   window.addEventListener('hashchange', zeigen);
   import('./speicher.js').then(m => setTimeout(m.vorwaermen, 1500)).catch(() => {});
   /* Logo oben links = zurück ins Hauptmenü (auch wenn man schon dort ist: neu zeigen) */

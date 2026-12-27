@@ -1,4 +1,4 @@
-import { vorfuehrungUmschalten, vorfuehrungAn } from './vorfuehrung.js';
+import { VERHEXT } from './bruecke.js';
 import filmUrl from '../assets/Kontor-Film.mp4';
 // „Das kann Kontor“: Slogans für den Startbildschirm und eine kurze Kennenlern-Animation beim ersten Start einer Version.
 export const SLOGANS = [
@@ -42,7 +42,7 @@ export function staerkenZeigen() {
       <p class="staerken-slogan" aria-live="polite">${SLOGANS[0]}</p>
       <ul class="staerken-liste">${STAERKEN.map((s, i) => `<li data-i="${i}">${svg(s.s)}<div><b>${s.t}</b><span>${s.x}</span>${s.h ? `<em>${s.h}</em>` : ''}</div></li>`).join('')}
         <li class="vorfuehr-karte test-karte" role="button" tabindex="0" id="st-test" hidden>${svg('M4 4h16v12H4zM8 20h8M9 10l2 2 4-4')}<div><b>Mit Beispieldaten testen</b><span>Kontor füllt sich mit einer erfundenen Firma, Kunden, Produkten und einem Jahr Rechnungen – zum gefahrlosen Ausprobieren.</span></div></li>
-      <li class="vorfuehr-karte" role="button" tabindex="0" id="st-vorf">${svg('M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z')}<div><b>${vorfuehrungAn() ? 'Vorführung beenden' : 'Vorführmodus'}</b><span>${vorfuehrungAn() ? 'Zurück zu den echten Zahlen.' : 'Kontor zeigen, ohne deine Umsätze zu verraten: Alle Beträge werden zu Fantasiezahlen – nur in der Anzeige.'}</span></div></li></ul>
+      <li class="vorfuehr-karte" role="button" tabindex="0" id="st-vorf">${svg('M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z')}<div><b>${VERHEXT ? 'Zauber aufheben' : 'Kontorhexe: Vorführmodus'}</b><span>${VERHEXT ? 'Zurück zu deinen echten Daten.' : 'Kontor zeigen, ohne etwas zu verraten: Kunden, Adressen und Beträge sind erfunden. Geht auch mit Klick auf das K oben links.'}</span></div></li></ul>
       <div class="knoepfe"><button type="button" class="knopf film-knopf" id="st-film">▶ Kurzfilm ansehen (1½ Min.)</button><button type="button" class="knopf haupt" id="st-los">Los geht's</button></div></div>`;
     document.body.append(e);
     const zu = () => { clearInterval(t); hinfliegen(e); e.classList.add('weg'); setTimeout(() => { e.remove(); fertig(); }, 280); };
@@ -50,7 +50,7 @@ export function staerkenZeigen() {
     e.querySelector('#st-film').onclick = filmZeigen;
     const tk = e.querySelector('#st-test');
     import('./beispieldaten.js').then(async m => { if (await m.istLeer()) { tk.hidden = false; const los = () => { zu(); setTimeout(() => m.testmodusStarten(), 320); }; tk.onclick = los; tk.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); los(); } }; } }).catch(() => {});
-    const vf = e.querySelector('#st-vorf'); const vfLos = () => { vorfuehrungUmschalten(); zu(); };
+    const vf = e.querySelector('#st-vorf'); const vfLos = () => { zu(); setTimeout(() => import('./hexe.js').then(m => m.hexeRufen()), 320); };
     vf.onclick = vfLos; vf.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); vfLos(); } };
     e.addEventListener('keydown', ev => { if (ev.key === 'Escape') zu(); });
     const sl = e.querySelector('.staerken-slogan'); let n = 0;

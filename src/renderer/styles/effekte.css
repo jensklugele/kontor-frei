@@ -181,9 +181,6 @@ html.d-ruhig .rb-licht { animation: none; }
   animation: vf-kreisen 5s linear infinite; }
 .staerken-liste li.vorfuehr-karte:hover, .staerken-liste li.vorfuehr-karte:focus-visible { box-shadow: 0 0 18px rgba(139,92,246,.35); outline: none; }
 @keyframes vf-kreisen { to { --vf-winkel: 360deg; } }
-.vorfuehr-schild { position: fixed; top: .7rem; left: 50%; transform: translateX(-50%); z-index: 60; font: 600 .78rem var(--schrift); letter-spacing: .04em;
-  padding: .3rem .8rem; border-radius: 999px; border: 1px solid rgba(139,92,246,.5); background: rgba(20,12,32,.82); color: #c4b5fd; cursor: pointer; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-.vorfuehrung .pdfbox, .vorfuehrung .pdf-vorschau, .vorfuehrung canvas.pdfseite { filter: blur(14px); pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .staerken-liste li.vorfuehr-karte::before { animation: none; } }
 
 /* Werbefilm */
@@ -231,15 +228,6 @@ button.vs-chip { cursor: pointer; } .vs-chip-neu { border-color: rgba(139,92,246
 .kuerzel-liste { display: grid; grid-template-columns: auto 1fr; gap: .45rem 1rem; margin: .6rem 0 1rem; align-items: center; }
 .kuerzel-liste dt { white-space: nowrap; } .kuerzel-liste dd { margin: 0; color: var(--text-leise); }
 .kuerzel-liste kbd { display: inline-block; min-width: 1.6em; padding: .1rem .4rem; border-radius: 6px; border: 1px solid var(--linie); border-bottom-width: 2px; background: var(--grund); font: 600 .78rem var(--schrift); text-align: center; }
-/* Vorführmodus: „Echte Zahlen“ links unter dem Menü statt Schild oben */
-.vorfuehr-schild { position: static; transform: none; display: flex; align-items: center; gap: .6rem; width: calc(100% - 1.6rem); margin: .6rem .8rem 0; padding: .55rem .8rem; text-align: left;
-  border-radius: 12px; border: 1px solid rgba(167,139,250,.55); background: linear-gradient(135deg, rgba(124,58,237,.28), rgba(91,33,182,.18)); color: #ede9fe; letter-spacing: 0;
-  box-shadow: 0 0 18px -6px rgba(167,139,250,.6); animation: vfAtmen 2.6s ease-in-out infinite; }
-.vorfuehr-schild span:last-child { display: flex; flex-direction: column; line-height: 1.2; } .vorfuehr-schild b { font-size: .9rem; } .vorfuehr-schild small { font-size: .72rem; color: #c4b5fd; font-weight: 500; }
-.vf-funke { font-size: 1.1rem; color: #c4b5fd; }
-.vorfuehr-schild:hover { background: linear-gradient(135deg, rgba(124,58,237,.45), rgba(91,33,182,.3)); }
-@keyframes vfAtmen { 50% { box-shadow: 0 0 26px -4px rgba(167,139,250,.85); } }
-@media (prefers-reduced-motion: reduce) { .vorfuehr-schild { animation: none; } }
 
 /* „Das kann Kontor“: alle Karten bleiben sichtbar – kleiner, dichter, bei Bedarf scrollbar ohne Balken */
 .dialog.staerken { width: min(100%, 980px); max-height: 88vh; overflow-y: auto; scrollbar-width: none; }

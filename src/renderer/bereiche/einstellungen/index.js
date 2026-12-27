@@ -95,6 +95,7 @@ function zeichnen(el, f, jahre, nurLesen) {
     </form>
     <div class="karte" id="s-betrieb"><h2 class="unter">Betrieb, Branche und Layout-Katalog</h2><p class="blass">Branche, Rechtsform und Mitarbeiter. Ein Layout aus dem Katalog gilt für das laufende Geschäftsjahr. Das Startpaket ergänzt nur, was noch fehlt.</p><div id="s-betrieb-form"></div>
       <div class="knoepfe"><button type="button" class="knopf haupt" id="s-betrieb-sp" ${nurLesen ? 'disabled' : ''}>Betrieb speichern</button></div></div>
+    <div class="karte" id="s-hexe"><h2 class="unter">Vorführung (verhexen)</h2><p class="blass">Kontor jemandem zeigen, ohne echte Kunden, Adressen oder Beträge zu verraten. Geht jederzeit auch mit Klick auf das K oben links.</p><div class="knoepfe"><button type="button" class="knopf" id="s-hexe-los">Kontorhexe rufen</button></div></div>
     <div class="karte"><h2 class="unter">Darstellung</h2><div class="wahlschalter" role="radiogroup" aria-label="Darstellung" id="s-dar"><button type="button" role="radio" data-d="system">Automatisch</button><button type="button" role="radio" data-d="light">Hell</button><button type="button" role="radio" data-d="dark">Dunkel</button></div><p class="blass">„Automatisch“ folgt der Einstellung von Windows bzw. macOS. Gilt nur für diesen Rechner.</p><p class="blass" id="s-dar-hz" hidden>„Horizont“ ist immer dunkel. Hell und Automatisch gehören zu „Klassisch“.</p><h3 class="unter">Bewegung</h3><div class="wahlschalter" role="radiogroup" aria-label="Bewegung" id="s-bew"><button type="button" role="radio" data-b="0">Mit Animationen</button><button type="button" role="radio" data-b="1">Ruhig</button></div><p class="blass">„Ruhig“ schaltet Startbildschirm-Effekte, Lichtstreifen und atmende Kugeln ab.</p>
       <h3 class="unter">Privatsphäre</h3><div class="felder">
       <label class="feld"><span>Beträge verschwimmen nach</span><select id="s-pb"><option value="5">5 Sekunden</option><option value="10">10 Sekunden</option><option value="20">20 Sekunden</option><option value="60">1 Minute</option><option value="aus">nie</option></select></label>
@@ -135,6 +136,7 @@ function zeichnen(el, f, jahre, nurLesen) {
   import('../../kern/zugang.js').then(m => m.zugangKarte($('#s-zugang'), meldung)).catch(() => {});
   import('../../kern/tresor-ui.js').then(m => m.tresorKarte($('#s-tresor'), meldung)).catch(() => {});
   import('../../kern/sperre-ui.js').then(m => m.sperreKarte($('#s-sperre'), meldung)).catch(() => {});
+  $('#s-hexe-los').onclick = () => import('../../kern/hexe.js').then(m => m.hexeRufen());
   import('../../kern/zeichen3d.js').then(m => m.zeichenEinsetzen($('.jk-zeichen'), 'dreh')).catch(() => {});
   $('#s-g-ok').onclick = () => { const n = $('#s-g-name'); n.value = nameSetzen(n.value); $('#s-g-siegel').innerHTML = siegel(signatur()); meldung('Dieser Rechner unterschreibt jetzt als „' + (n.value || standardName()) + '“.'); };
   updateKarte($('#s-update'));

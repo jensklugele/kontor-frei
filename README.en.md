@@ -120,6 +120,25 @@ Since 3.2.52, invoices with a discount can be finalised, and the e-invoice is co
 
 Since 3.2.53, an annual invoice for the new year also appears in the DATEV export of that year, reminders for instalment invoices only claim the instalments that are due, and dictation understands more ways of saying hours, minutes and quantities. Most of these bugs were found in a [review by Ille](https://github.com/jensklugele/kontor-frei/issues/1). Thank you!
 
+## New: the Kontor witch
+
+Want to show someone your invoicing program without showing who your customers are and what is on their invoices? There is now a witch living in it. Click the K in the top left corner and she arrives on her broom. The wind turns, the water rises, the fire dances, and three devils count the money again. After that everything is made up: the customers are called Drachenzahn Immobilien AG (Dragon Tooth Real Estate) or Mr Balduin Moosbart, and one hour of caretaking with owl supervision costs 1,850 euros.
+
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="bilder/ruhig/kontorhexe-en.jpg"><img src="bilder/kontorhexe-en.webp" alt="A witch flies on her broom in front of a full moon. Storm, water, fire and three devils follow, then a whirl. When the spell is lifted everything burns red." width="480"></picture>
+
+![The Kontor home page under the spell: the witch in the top left corner and invented amounts in the millions](bilder/verhext.webp)
+
+**What is behind it:** the previous version only enlarged euro amounts on the screen. Customer names and addresses stayed real, and you notice that when somebody is already looking. Now the bewitched Kontor runs on a second database of its own, in memory only and with invented data only. Everything that would normally talk to your data, your mail or your files goes through a single door ([kern/bruecke.js](src/renderer/kern/bruecke.js)), and that door stays shut. So you can click around and write invoices as you like, nothing leaves the program. If the spell ever fails, Kontor stays empty instead of showing real figures.
+
+Click the witch once more and the broom catches fire. Then everything is back to normal.
+
+```
+C:\KONTOR> HEX.COM /ON
+Heating cauldron .............. OK
+Real customers ................ NOT TOUCHED
+Owls on duty .................. 13
+```
+
 ## New: several computers, the same data
 
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="bilder/ruhig/datenfluss-en.jpg"><img src="bilder/datenfluss-en.webp" alt="Animation in six steps: a Windows PC at home, a laptop on the road. Dots of data travel through fibre, cell tower and satellite to the database in Frankfurt, the referee. Offline, the laptop writes into a notebook and hands it over line by line later." width="100%"></picture>

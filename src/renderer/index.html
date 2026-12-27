@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https:; media-src 'self' https: blob:; frame-src https://www.youtube-nocookie.com; font-src 'self'; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: https:; media-src 'self' https: blob:; frame-src https://www.youtube-nocookie.com; font-src 'self'; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Kontor</title>
 <link rel="stylesheet" href="./styles/farben.css">
 <link rel="stylesheet" href="./styles/grundlagen.css">
@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="./styles/medien.css">
 <link rel="stylesheet" href="./styles/horizont.css">
 <link rel="stylesheet" href="./styles/jahresuhr.css">
+<link rel="stylesheet" href="./styles/hexe.css">
 </head>
 <body>
 <div id="splash" role="status" aria-live="polite" aria-label="Kontor wird gestartet">

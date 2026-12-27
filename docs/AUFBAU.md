@@ -102,7 +102,7 @@ Steuerberater bereit.
 - **Steuer**: Jahresabschluss mit Sperre zum Stichtag, Zusammenfassung aller Rechnungen,
   DATEV-Export, Umsatzsteuer im Monatsblick.
 - **Übersicht**: Monatsblick mit Umsatzring, stärksten Monaten und besten Zahlern, Zeitkonto,
-  Meilensteine, Vorführmodus für Vorführungen ohne echte Zahlen.
+  Meilensteine, Kontorhexe (Vorführung mit einer eigenen, erfundenen Datenbank, siehe kern/bruecke.js).
 - **Spickzettel**: Notizen per Diktat, rechts unter den besten Kunden. Die Einträge liegen in der
   Datenbank, stehen also auf beiden Rechnern; beim Festschreiben einer Rechnung wird der passende
   Eintrag abgehakt.

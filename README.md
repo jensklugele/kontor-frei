@@ -126,6 +126,25 @@ bekommt den nötigen Hinweis auf § 19 UStG automatisch in Rechnung und E-Rechnu
 Seit 3.2.53 steht eine Jahresrechnung fürs neue Jahr auch im DATEV-Export des neuen Jahres, Mahnungen bei Abschlägen fordern nur die fälligen Raten, und das Diktat versteht
 „eine Stunde und 30 Minuten“ genauso wie „vier Stück je 25 Euro“. Gefunden hat die meisten dieser Fehler ein [Prüfbericht von Ille](https://github.com/jensklugele/kontor-frei/issues/1). Danke dafür!
 
+## Neu: die Kontorhexe
+
+Du willst jemandem dein Rechnungsprogramm zeigen, aber nicht, wer deine Kunden sind und was auf den Rechnungen steht? Dafür wohnt jetzt eine Hexe im Programm. Ein Klick auf das K oben links, und sie kommt auf dem Besen angeflogen. Erst dreht sich der Wind, dann steigt das Wasser, das Feuer tanzt, und drei Teufel zählen das Geld neu. Danach ist überall alles erfunden: Die Kunden heißen Drachenzahn Immobilien AG oder Herr Balduin Moosbart, und eine Stunde Hausmeisterdienst mit Eulenaufsicht kostet 1.850 Euro.
+
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="bilder/ruhig/kontorhexe-de.jpg"><img src="bilder/kontorhexe-de.webp" alt="Eine Hexe fliegt auf ihrem Besen vor dem Vollmond. Nacheinander kommen Sturm, Wasser, Feuer und drei Teufel, dann ein Wirbel. Beim Aufheben brennt alles rot." width="480"></picture>
+
+![Die Startseite von Kontor im verhexten Zustand: oben links die Hexe, dazu erfundene Millionenbeträge](bilder/verhext.webp)
+
+**Was dahinter steckt:** Der Vorgänger hat nur Eurobeträge auf dem Bildschirm vergrößert. Kundennamen und Adressen blieben echt, und das merkt man erst, wenn schon jemand zuschaut. Jetzt läuft im verhexten Kontor eine zweite, eigene Datenbank, nur im Arbeitsspeicher und nur mit erfundenen Daten. Alles, was sonst mit deinen Daten, dem Mailversand oder deinen Dateien spricht, geht durch eine einzige Tür ([kern/bruecke.js](src/renderer/kern/bruecke.js)), und die bleibt zu. Man darf also nach Herzenslust klicken und Rechnungen anlegen, es geht nichts raus. Klappt der Zauber einmal nicht, bleibt Kontor leer, statt echte Zahlen zu zeigen.
+
+Ein zweiter Klick auf die Hexe, und der Besen fängt Feuer. Dann ist alles wieder beim Alten.
+
+```
+C:\KONTOR> HEX.COM /AN
+Kessel wird vorgeheizt ........ OK
+Echte Kunden .................. NICHT ANGERUEHRT
+Eulen im Dienst ............... 13
+```
+
 ## Neu: mehrere Rechner, dieselben Daten
 
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="bilder/ruhig/datenfluss-de.jpg"><img src="bilder/datenfluss-de.webp" alt="Animation in sechs Schritten: Zuhause steht ein Windows-PC, unterwegs ein Laptop. Datenpunkte laufen durch Glasfaser, Funkmast und Satellit nach Frankfurt zur Datenbank, dem Schiedsrichter. Ohne Netz schreibt der Laptop in ein Merkbuch, danach überträgt er es Zeile für Zeile." width="100%"></picture>
@@ -227,7 +246,7 @@ Wie das Programm innen aufgebaut ist, steht in [`docs/AUFBAU.md`](docs/AUFBAU.md
       mail/          SMTP-Versand im lokalen Betrieb
     src/preload/     Brücke Oberfläche zu Hauptprozess, nur fest benannte Funktionen
     src/renderer/    Oberfläche
-      kern/          Start, Navigation, Jensi, Medien, Rechner, Vorführmodus, Beispieldaten
+      kern/          Start, Navigation, Jensi, Medien, Rechner, Kontorhexe (Vorführung), Beispieldaten
       bereiche/      ein Ordner je Menüpunkt (Rechnungen, Kontakte, Produkte, Auswertung …)
       styles/        farben.css (alle Farben an einer Stelle), grundlagen.css, rahmen.css
     src/shared/      Gemeinsames, unter anderem die Namensnennung

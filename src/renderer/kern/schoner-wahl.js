@@ -1,6 +1,6 @@
 // Einstellungen des Bildschirmschoners (nur dieser Rechner) und der Zustand „verhext“, auf den die Uhren hören.
 const lies = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch (e) { return d; } }, merke = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* ohne Speicher */ } };
-export const STAERKEN = [['1', 'Zart'], ['2', 'Lebendig'], ['3', 'Verhext']];
+export const STAERKEN = [['1', 'Zart'], ['2', 'Lebendig'], ['3', 'Wild']];
 /* Jedes Ding hat seinen eigenen Schalter: [Schlüssel, Text, neu]. Was „neu“ ist, bleibt aus, bis es jemand zuschaltet, damit der gewohnte Schoner so bleibt, wie er ist */
 export const EXTRAS = [
   ['Elemente', [['frost', 'Frost'], ['wasser', 'Wasser'], ['ranke', 'Pflanzen und Blüten'], ['feuer', 'Feuer'], ['kaelte', 'Absolute Kälte', 1], ['hitze', 'Absolute Hitze', 1]]],

@@ -79,7 +79,7 @@ test('Karte: kein Netzzugriff, Quelle genannt, Sicherheitsregel unverändert', (
   for (const d of [true, false]) { const s = stil(d); assert.equal(s.glyphs, undefined); assert.equal(s.sprite, undefined); for (const q of Object.values(s.sources)) for (const t of q.tiles) assert.match(t, /^kontorkarte:\/\//); }
   const lies = p => fs.readFileSync(path.join(WURZEL, p), 'utf8'), k = lies('src/renderer/bereiche/kundenkonto/karte/index.js');
   assert.match(k, /© OpenStreetMap-Mitwirkende/); assert.match(lies('NOTICE'), /ODbL/); assert.match(lies('NOTICE'), /MapLibre/);
-  assert.match(lies('src/renderer/index.html'), /script-src 'self'; style-src 'self';.*connect-src 'self'; worker-src 'self'/);
+  assert.match(lies('src/renderer/index.html'), /script-src 'self' 'wasm-unsafe-eval'; style-src 'self';.*connect-src 'self'; worker-src 'self'/);
   assert.deepEqual([...k.matchAll(/https?:\/\/[^'"/]+/g)].map(m => m[0]), ['https://maps.apple.com'], 'nur der Link zu Apple, und der erst auf Klick');
 });
 test('Oben rechts der Knopf Kundenkonto, im Menü nach den Kontakten', () => {

@@ -1,5 +1,6 @@
 // Startseite (Cockpit) – Oberfläche: große Uhr, Arbeitszeit mit Zeitkonto, Zu erledigen, Zuletzt bearbeitet, Meilensteine.
 import { verhext } from '../../kern/schoner-wahl.js';
+import { VERHEXT } from '../../kern/bruecke.js';
 import { esc, meldung, fehlertext, db } from '../../kern/oberflaeche.js';
 import { MED, medStand, medWert, medErreicht, medNeu, zuErledigen, zuletzt, kw, hms, hm, monate, zeitkontoMonat, zeitkontoCsv, uhrDe } from './cockpit-kern.js';
 import { ausZeile, sgn, istPost, statusText } from '../rechnungen/kern.js';
@@ -110,12 +111,12 @@ export function zuletztHtml(d, ansicht = 'brutto') {
 
 /* ---------- Meilensteine ---------- */
 const gesehen = () => { try { return JSON.parse(localStorage.getItem(MED_KEY) || 'null'); } catch (e) { return null; } };
-const merken = ids => { try { localStorage.setItem(MED_KEY, JSON.stringify(ids)); } catch (e) { /* ohne Speicher */ } };
+const merken = ids => { if (VERHEXT) return; /* erfundene Umsätze verdienen keine Medaillen */ try { localStorage.setItem(MED_KEY, JSON.stringify(ids)); } catch (e) { /* ohne Speicher */ } };
 const siegel = (m, ok) => `<span class="siegel${ok ? ' ok' : ''} s-${m.stufe}" aria-hidden="true">${ok ? '✓' : esc(m.sym)}</span>`;
 
 /* Neue Medaillen seit dem letzten Mal feiern; beim allerersten Mal nur merken */
 export function medaillenPruefen(d) {
-  if (!window.HMS) return 0; const st = medStand(d.liste, d.firma.altUmsatz, window.HMS.calc); const g = gesehen();
+  if (!window.HMS || VERHEXT) return 0; const st = medStand(d.liste, d.firma.altUmsatz, window.HMS.calc); const g = gesehen();
   const neu = medNeu(st, g); if (!g) merken(medErreicht(st));
   if (neu.length) { const m = MED.find(x => x.id === neu[neu.length - 1]); feiern(m, () => merken(medErreicht(st))); }
   return neu.length;

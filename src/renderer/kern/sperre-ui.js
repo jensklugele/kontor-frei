@@ -123,10 +123,11 @@ export async function pinFestlegen({ titel = 'Tresor-PIN festlegen' } = {}) {
 }
 
 /* Beim Programmstart: sperren, falls PIN gesetzt; danach auf Sperr-Signale hören */
-export async function sperreStart() {
+/* gleich: false = beim Verhexen nicht noch einmal nach der PIN fragen, dahinter liegen nur erfundene Daten. Zurück zu echt fragt wieder. */
+export async function sperreStart({ gleich = true } = {}) {
   if (!S()) return;
   S().beiSperren(grund => { entsperren(grund).catch(() => {}); });
-  await entsperren('start');
+  if (gleich) await entsperren('start');
 }
 
 /* Karte für die Einstellungen */
