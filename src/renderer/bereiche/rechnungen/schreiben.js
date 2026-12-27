@@ -96,12 +96,17 @@ export function pruefen(E, streng) {
   if (E.von && E.bis && E.bis < E.von) p.push('Leistungszeitraum: „bis“ liegt vor „von“');
   if (streng) {
     if ((E.empfaenger || []).length && !(E.empfaenger || []).some(s => /^\d{5}\s/.test(s))) p.push('PLZ/Ort in der Anschrift fehlt');
+    let summe = 0;
     (E.positionen || []).forEach((x, i) => {
       if (x.typ === 'kommentar') return;   // Kommentarzeilen haben keinen Preis
       if (!String(x.text || '').trim()) p.push('Position ' + (i + 1) + ' ohne Text');
-      if (!(Number(x.ep) > 0)) p.push('Position ' + (i + 1) + ' ohne Preis');
+      const ep = Number(x.ep) || 0; summe += ep * (Number(x.menge) || 0);
+      /* Rabatte sind Minusbeträge und gehören so. Im Storno kommen die Zeilen der ursprünglichen Rechnung unverändert zurück. */
+      if (ep === 0) p.push('Position ' + (i + 1) + (x.prozent ? ' ergibt 0,00 € (Zuschlag/Rabatt ohne Grundlage)' : ' ohne Preis'));
+      else if (ep < 0 && !(x.prozent && Number(x.prozent.wert) < 0) && E.art !== 'storno') p.push('Position ' + (i + 1) + ' hat einen Minuspreis (für Nachlässe bitte einen Rabatt einfügen)');
       if (!(Number(x.menge) > 0)) p.push('Position ' + (i + 1) + ' ohne Menge');
     });
+    if (E.art !== 'storno' && summe < -0.004) p.push('Der Rechnungsbetrag ist negativ');
   }
   return p;
 }

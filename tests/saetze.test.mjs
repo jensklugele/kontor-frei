@@ -31,7 +31,7 @@ test('Zuschlag auf Arbeit und Rabatt auf alles werden bei Änderungen neu gerech
   nachrechnen(E, HMS.istMaterial); assert.equal(E.positionen[4].ep, 50, 'Anfahrt zählt nicht zur Zuschlagsbasis');
   E.positionen.splice(2, 1); nachrechnen(E, HMS.istMaterial);
   const c = HMS.calc(E); assert.equal(c.netto, 200 + 20 + 50 - 22);
-  const a = HMS.arbeitskosten(E); assert.equal(a.netto, 228); // Material 20 bleibt außen vor
+  const a = HMS.arbeitskosten(E); assert.equal(a.netto, 230); assert.equal(a.material, 18); // Rabatt 22 € anteilig: 20 € auf Arbeit, 2 € auf Material
 });
 
 test('Hilfen', () => {

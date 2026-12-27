@@ -42,10 +42,12 @@ const euro = c => c / 100;
 const summeVon = liste => euro(liste.reduce((s, r) => s + cent(r.brutto), 0));
 
 /* ---------- Bruttobetrag – genau wie im Rechnungs-Kern von Kontor 2.2.1 (calc) ---------- */
-const r2 = v => Math.round((Number(v) + Number.EPSILON) * 100) / 100;
+const r2alt = v => Math.round((Number(v) + Number.EPSILON) * 100) / 100;
+const r2neu = v => { const x = Number(v) || 0; const s = x < 0 ? -1 : 1; return s * Math.round(Number((Math.abs(x) * 100).toPrecision(15))) / 100; };
 export function bruttoVon(doc) {
   /* Immer genau wie die Rechnung selbst rechnen (inkl. korrigierter Cent-Rundung) */
   if (typeof globalThis !== 'undefined' && globalThis.HMS && typeof globalThis.HMS.calc === 'function') return globalThis.HMS.calc(doc).brutto;
+  const r2 = doc.festgeschrieben && !doc.rundung ? r2alt : r2neu;   // wie rundungFuer im Rechenkern
   const pos = (doc.positionen || []).filter(p => p.typ !== 'kommentar').map(p => r2(Number(p.ep || 0) * Number(p.menge || 0)));
   const netto = r2(pos.reduce((s, x) => s + x, 0));
   const satz = doc.ustSatz == null ? 19 : Number(doc.ustSatz);

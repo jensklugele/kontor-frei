@@ -24,7 +24,12 @@
 
   const MAT_RE = /(^|\b)(material|kleinmaterial|ersatzteil|verbrauchsmaterial lt|materialkosten)/i;
   const istMaterial = (p) => p.material === true || (p.material !== false && (p.kategorie === 'Material' || MAT_RE.test(String(p.text || ''))));
-  function arbeitskosten(inv) { const R = rundungFuer(inv); const c = calc(inv); const n = R(c.pos.filter((p) => !istMaterial(p)).reduce((s, p) => s + p.gp, 0)); const u = R(n * c.satz / 100); return { netto: n, ust: u, brutto: R(n + u), material: R(c.netto - n) }; }
+  /* Ein Rabatt auf alle Positionen mindert Arbeit und Material anteilig – nur der Arbeitsanteil zählt für § 35a */
+  function rabattAnteil(p, pos) {
+    if (!p.prozent || !(Number(p.prozent.wert) < 0) || p.prozent.basis !== 'alle') return 1;
+    const b = pos.filter((q) => !q.prozent), alle = b.reduce((s, q) => s + q.gp, 0); return alle ? b.filter((q) => !istMaterial(q)).reduce((s, q) => s + q.gp, 0) / alle : 1;
+  }
+  function arbeitskosten(inv) { const R = rundungFuer(inv); const c = calc(inv); const n = R(c.pos.filter((p) => !istMaterial(p)).reduce((s, p) => s + p.gp * rabattAnteil(p, c.pos), 0)); const u = R(n * c.satz / 100); return { netto: n, ust: u, brutto: R(n + u), material: R(c.netto - n) }; }
   function fillText(t, inv, c, firma) {
     return String(t || '')
       .replace(/\{FAELLIG\}/g, inv.faellig ? dmy(inv.faellig) : '')
@@ -100,6 +105,9 @@
   /* Persönliche Anrede nur bei Privatkunden (neue Rechnungen): „Frau/Herr Name“ aus der ersten Anschriftzeile */
   const anredeText = (inv) => { const z = String(((inv && inv.empfaenger) || [])[0] || '').trim(); const m = /^(Frau|Herrn?)\s+(?:(?:Dr\.|Prof\.)\s+)*(?:\S+\s+)*?(\S+)$/.exec(z);
     if (inv && inv.privatkunde && m) return (m[1] === 'Frau' ? 'Sehr geehrte Frau ' : 'Sehr geehrter Herr ') + m[2] + ','; return 'Sehr geehrte Damen und Herren,'; };
+  /* Umsatzsteuer 0 % heißt in Kontor Kleinunternehmer: Hinweis auf die Steuerbefreiung ist Pflicht (§ 34a UStDV). Bereits festgeschriebene Belege bleiben, wie sie sind. */
+  const TEXT_19 = 'Steuerfreie Leistung eines Kleinunternehmers nach § 19 UStG. Es wird keine Umsatzsteuer berechnet.';
+  const kleinunternehmer = (inv, c) => c.satz === 0 && (!inv.festgeschrieben || inv.steuerfrei === 19);
   const TEXT_14B = 'Hinweis gemäß § 14 Abs. 4 Satz 1 Nr. 9 UStG: Sie sind verpflichtet, diese Rechnung, einen Zahlungsbeleg oder eine andere beweiskräftige Unterlage zwei Jahre lang aufzubewahren. Die Frist beginnt mit dem Schluss des Kalenderjahres, in dem die Rechnung ausgestellt wurde.';
   const TEXT_DSGVO = 'Datenschutz: Ihre Daten verarbeiten wir ausschließlich zur Durchführung des Vertrags und zur Erfüllung gesetzlicher Aufbewahrungspflichten (Art. 6 Abs. 1 lit. b und c DSGVO). Die Speicherung erfolgt auf Servern in der EU; mit unseren Dienstleistern bestehen Verträge zur Auftragsverarbeitung (Art. 28 DSGVO). Ausführliche Informationen erhalten Sie auf Anfrage.';
   function pdf(jsPDF, inv, firma, img) {
@@ -156,7 +164,7 @@
         [[firma.name, 'Inhaber: ' + firma.inhaber, firma.strasse, firma.plz + ' ' + firma.ort], L, 38],
         [[firma.tel ? 'Tel. ' + firma.tel : '', firma.fax ? 'Fax ' + firma.fax : '', firma.email || '', firma.web || ''], L + 40, 50],
         [['Bankverbindung', firma.bank, 'IBAN ' + firma.iban, 'BIC ' + firma.bic], L + 92, 38],
-        [['USt-IdNr. ' + firma.ustid, 'Steuer-Nr. ' + firma.steuernr, firma.finanzamt || ''].concat(hw), L + 132, R - L - 132]];
+        [[firma.ustid ? 'USt-IdNr. ' + firma.ustid : '', 'Steuer-Nr. ' + firma.steuernr, firma.finanzamt || ''].concat(hw), L + 132, R - L - 132]];
       /* 3.2.30: keine Spalte läuft in die nächste – zu lange Einträge werden für sich etwas kleiner gesetzt */
       cols.forEach(([a, x, breite]) => a.filter(Boolean).forEach((s, i) => { if (s === 'Bankverbindung') doc.setFont('helvetica', 'bold');
         const t = String(s); doc.setFontSize(7); const w = doc.getTextWidth(t); if (w > breite) doc.setFontSize(Math.max(5.5, 7 * breite / w));
@@ -266,6 +274,7 @@
     if (inv.hinweis) { const hT = fillText(inv.hinweis, ctx, c, firma);
       if (Array.isArray(inv.hinweisFmt) && inv.hinweisFmt.length && hT === inv.hinweis) { const fs = 8.8 * Math.max(Z, FL), lh = 3.9 * Math.max(Z, FL); doc.setFontSize(fs); const ls = richWrap(doc, hT, inv.hinweisFmt, SIDE ? W - 58 : W, setSt); if (y + zeilenSumme(ls) * lh > BOTTOM) y = newPage(); doc.setFontSize(fs); richDraw(doc, ls, L, y, lh, setSt, [0, 0, 0]); y += zeilenSumme(ls) * lh + 1.6 * Z; }
       else para(hT, 8.8, 3.9); }
+    if (kleinunternehmer(inv, c) && ![firma.textZahlung, firma.textAbschlag, inv.hinweis, inv.fussnote].concat(firma.textFuss || []).some((t) => /§\s*19\b/.test(String(t || '')))) para(TEXT_19, 8.8, 3.9);
     if (!ST && inv.privatkunde) { doc.setTextColor(40); para(TEXT_14B, 8.2, 3.6); }
     doc.setTextColor(70); (firma.textFuss || []).forEach((t) => para(fillText(t, ctx, c, firma), 7.6, 3.3));
     if (inv.fussnote) { doc.setTextColor(110); const fT = fillText(inv.fussnote, ctx, c, firma);
@@ -295,17 +304,19 @@
     a.forEach((s) => { const m = /^(\d{5})\s+(.+)$/.exec(s); if (m) { plz = m[1]; ort = m[2]; } else if (/^c\/o|z\. ?Hd/i.test(s)) extra.push(s); else street = s; });
     return { name: (lines || [''])[0], street, extra: extra.join(', '), plz, ort };
   }
+  /* Minuszeilen (Rabatt): EN 16931 verbietet negative Einzelpreise (BR-27), deshalb positiver Preis und negative Menge */
   function xrechnung(inv, firma, kunde, opt) {
     const c = calc(inv); const b = splitAddr(inv.empfaenger); const f = firma; const f2 = (v) => r2(v).toFixed(2); const ST = inv.art === 'storno'; const g = ST ? -1 : 1;
+    const KAT = c.satz === 0 ? 'E' : 'S';   // E = steuerfrei (Kleinunternehmer), S = Regelsteuersatz
     const mail = String(inv.email || (kunde && kunde.email) || '').split(/\s*[,;]\s*/)[0].trim();
     const lines = c.pos.map((p, i) => `
     <ram:IncludedSupplyChainTradeLineItem>
       <ram:AssociatedDocumentLineDocument><ram:LineID>${i + 1}</ram:LineID></ram:AssociatedDocumentLineDocument>
       <ram:SpecifiedTradeProduct><ram:Name>${xe(p.text)}</ram:Name></ram:SpecifiedTradeProduct>
-      <ram:SpecifiedLineTradeAgreement><ram:NetPriceProductTradePrice><ram:ChargeAmount>${f2(p.ep)}</ram:ChargeAmount></ram:NetPriceProductTradePrice></ram:SpecifiedLineTradeAgreement>
-      <ram:SpecifiedLineTradeDelivery><ram:BilledQuantity unitCode="${UNIT[p.einheit] || 'C62'}">${g * Number(p.menge)}</ram:BilledQuantity></ram:SpecifiedLineTradeDelivery>
+      <ram:SpecifiedLineTradeAgreement><ram:NetPriceProductTradePrice><ram:ChargeAmount>${f2(Math.abs(Number(p.ep) || 0))}</ram:ChargeAmount></ram:NetPriceProductTradePrice></ram:SpecifiedLineTradeAgreement>
+      <ram:SpecifiedLineTradeDelivery><ram:BilledQuantity unitCode="${UNIT[p.einheit] || 'C62'}">${(Number(p.ep) < 0 ? -g : g) * Number(p.menge)}</ram:BilledQuantity></ram:SpecifiedLineTradeDelivery>
       <ram:SpecifiedLineTradeSettlement>
-        <ram:ApplicableTradeTax><ram:TypeCode>VAT</ram:TypeCode><ram:CategoryCode>S</ram:CategoryCode><ram:RateApplicablePercent>${c.satz}</ram:RateApplicablePercent></ram:ApplicableTradeTax>
+        <ram:ApplicableTradeTax><ram:TypeCode>VAT</ram:TypeCode><ram:CategoryCode>${KAT}</ram:CategoryCode><ram:RateApplicablePercent>${c.satz}</ram:RateApplicablePercent></ram:ApplicableTradeTax>
         <ram:SpecifiedTradeSettlementLineMonetarySummation><ram:LineTotalAmount>${f2(g * p.gp)}</ram:LineTotalAmount></ram:SpecifiedTradeSettlementLineMonetarySummation>
       </ram:SpecifiedLineTradeSettlement>
     </ram:IncludedSupplyChainTradeLineItem>`).join('');
@@ -327,7 +338,8 @@
   <rsm:SupplyChainTradeTransaction>${lines}
     <ram:ApplicableHeaderTradeAgreement>
       <ram:BuyerReference>${xe(inv.leitwegId || (kunde && kunde.leitwegId) || ('Kd-Nr. ' + (inv.kdnr || '')))}</ram:BuyerReference>
-      <ram:SellerTradeParty>
+      <ram:SellerTradeParty>${f.ustid ? '' : `
+        <ram:ID>${xe(f.steuernr)}</ram:ID>`}
         <ram:Name>${xe(f.name)}</ram:Name>
         <ram:DefinedTradeContact>
           <ram:PersonName>${xe(f.inhaber)}</ram:PersonName>
@@ -336,8 +348,8 @@
         </ram:DefinedTradeContact>
         <ram:PostalTradeAddress><ram:PostcodeCode>${xe(f.plz)}</ram:PostcodeCode><ram:LineOne>${xe(f.strasse)}</ram:LineOne><ram:CityName>${xe(f.ort)}</ram:CityName><ram:CountryID>DE</ram:CountryID></ram:PostalTradeAddress>
         <ram:URIUniversalCommunication><ram:URIID schemeID="EM">${xe(f.email)}</ram:URIID></ram:URIUniversalCommunication>
-        <ram:SpecifiedTaxRegistration><ram:ID schemeID="VA">${xe(f.ustid)}</ram:ID></ram:SpecifiedTaxRegistration>
-        <ram:SpecifiedTaxRegistration><ram:ID schemeID="FC">${xe(f.steuernr)}</ram:ID></ram:SpecifiedTaxRegistration>
+${f.ustid ? `        <ram:SpecifiedTaxRegistration><ram:ID schemeID="VA">${xe(f.ustid)}</ram:ID></ram:SpecifiedTaxRegistration>
+` : ''}        <ram:SpecifiedTaxRegistration><ram:ID schemeID="FC">${xe(f.steuernr)}</ram:ID></ram:SpecifiedTaxRegistration>
       </ram:SellerTradeParty>
       <ram:BuyerTradeParty>
         <ram:Name>${xe(b.name)}</ram:Name>
@@ -352,7 +364,7 @@
       <ram:PaymentReference>${xe(inv.nr)}</ram:PaymentReference>
       <ram:InvoiceCurrencyCode>EUR</ram:InvoiceCurrencyCode>
       <ram:SpecifiedTradeSettlementPaymentMeans><ram:TypeCode>58</ram:TypeCode><ram:PayeePartyCreditorFinancialAccount><ram:IBANID>${xe(String(f.iban).replace(/\s/g, ''))}</ram:IBANID></ram:PayeePartyCreditorFinancialAccount></ram:SpecifiedTradeSettlementPaymentMeans>
-      <ram:ApplicableTradeTax><ram:CalculatedAmount>${f2(g * c.ust)}</ram:CalculatedAmount><ram:TypeCode>VAT</ram:TypeCode><ram:BasisAmount>${f2(g * c.netto)}</ram:BasisAmount><ram:CategoryCode>S</ram:CategoryCode><ram:RateApplicablePercent>${c.satz}</ram:RateApplicablePercent></ram:ApplicableTradeTax>
+      <ram:ApplicableTradeTax><ram:CalculatedAmount>${f2(g * c.ust)}</ram:CalculatedAmount><ram:TypeCode>VAT</ram:TypeCode>${KAT === 'E' ? `<ram:ExemptionReason>${xe(TEXT_19)}</ram:ExemptionReason>` : ''}<ram:BasisAmount>${f2(g * c.netto)}</ram:BasisAmount><ram:CategoryCode>${KAT}</ram:CategoryCode><ram:RateApplicablePercent>${c.satz}</ram:RateApplicablePercent></ram:ApplicableTradeTax>
       ${inv.von ? `<ram:BillingSpecifiedPeriod><ram:StartDateTime><udt:DateTimeString format="102">${d8(inv.von)}</udt:DateTimeString></ram:StartDateTime><ram:EndDateTime><udt:DateTimeString format="102">${d8(inv.bis)}</udt:DateTimeString></ram:EndDateTime></ram:BillingSpecifiedPeriod>` : ''}
       <ram:SpecifiedTradePaymentTerms><ram:Description>${xe(terms)}</ram:Description>${ST ? '' : `<ram:DueDateDateTime><udt:DateTimeString format="102">${d8(faellig)}</udt:DateTimeString></ram:DueDateDateTime>`}</ram:SpecifiedTradePaymentTerms>
       <ram:SpecifiedTradeSettlementHeaderMonetarySummation>

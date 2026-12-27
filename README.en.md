@@ -106,7 +106,7 @@ or the snake gets cross. And in case you wonder who comes up with something like
 
 Switch it on under **Einstellungen** (settings), **Erscheinungsbild** (appearance), **Horizont**, then **Bildschirmschoner** (screensaver). It is off by default.
 
-## New in 3.2.49
+## New since 3.2.49
 
 The home screen has been measured from scratch: same heights, same gaps, all edges line up. The button at the top now says in plain words what applies:
 "Rechnung in Netto aktiviert" (invoice in net). Money that actually comes in is always shown as gross, and labelled that way. The mouse wheel scrolls the middle no matter where
@@ -115,6 +115,8 @@ the pointer is. The year clock counts down in large digits what is left of the y
 Since 3.2.50, open receivables are also listed per year, so the old year can cleanly run down to zero.
 
 Since 3.2.51, Kontor asks you to confirm the customer before turning a note or dictation into a draft. If the match is unclear, it does not guess, it lets you choose.
+
+Since 3.2.52, invoices with a discount can be finalised, and the e-invoice is correct as well. If you are a small business and set VAT to 0 %, Kontor adds the required note on § 19 UStG to the invoice and the e-invoice automatically.
 
 ## What it looks like
 

@@ -41,19 +41,19 @@ function hausnummer(name, t) {
 export function kundenRang(text, kunden) {
   const t = flach(text); const aus = [];
   for (const k of kunden) {
-    let p = 0; let obj = '', genau = false, voll = false;
+    let p = 0; let obj = '', genau = false, voll = false, name = false;
     for (const o of k.objekte || []) {
       const n = flach(o); if (!n) continue;
       if (enthaelt(t, n)) { p += 3 + n.length / 20; obj = o; genau = voll = true; }
       else if (hausnummer(o, t) !== 'fremd' && aehnlich(o, text) >= 0.99 && woerter(o).length) { p += 1; obj = obj || o; }
     }
     const n = flach(k.name);
-    if (enthaelt(t, n)) { p += 3; genau = voll = true; }
+    if (enthaelt(t, n)) { p += 3; genau = voll = name = true; }
     else { const h = hausnummer(k.name, t); if (h !== 'fremd') { const ae = aehnlich(k.name, text); p += ae * 1.5; if (ae >= 0.99 && h !== 'fehlt') genau = true; if (h === 'gleich') voll = true; } }
     if (k.verwaltung && enthaelt(t, flach(k.verwaltung))) p += 1.5;
-    if (p > 0) aus.push({ kunde: k, objekt: obj, p, genau, voll });
+    if (p > 0) aus.push({ kunde: k, objekt: obj, p, genau, voll, name });
   }
-  return aus.sort((a, b) => b.p - a.p);
+  return aus.sort((a, b) => (b.name - a.name) || b.p - a.p);   // wer mit vollem Namen genannt ist, steht vor dem, der das Haus nur als Objekt führt
 }
 
 /* Kunde nur, wenn er sicher ist: genau genannt und kein zweiter, der fast genauso gut passt (auch keine doppelten Kontakte mit demselben Namen).
@@ -62,7 +62,7 @@ export function kundeFinden(text, kunden) {
   const rang = kundenRang(text, kunden).filter(r => r.p >= 1.5); const b = rang[0];
   if (!b) return { kunde: null, objekt: '', vorschlaege: [] };
   const nb = flach(b.kunde.name);
-  const zweite = rang.slice(1).filter(r => { const n = flach(r.kunde.name); return (b.voll ? r.voll : r.p >= b.p * 0.6) || (nb && n && (n.startsWith(nb) || nb.startsWith(n))); });
+  const zweite = rang.slice(1).filter(r => { const n = flach(r.kunde.name); return (b.name ? r.name : b.voll ? r.voll : r.p >= b.p * 0.6) || (nb && n && (n.startsWith(nb) || nb.startsWith(n))); });
   const sicher = b.genau && !zweite.length;
   return { kunde: sicher ? b.kunde : null, objekt: sicher ? b.objekt : '', vorschlaege: sicher ? [] : [b, ...zweite.filter(r => r !== b)].slice(0, 8).map(r => r.kunde) };
 }
@@ -108,8 +108,10 @@ export function auswerten(text, { kunden = [], produkte = [], firma = {}, vorgab
     if (/\b(an|ab)\s*(und|\/)?\s*abfahrt|anfahrt|fahrtkosten/.test(n)) {
       const p = fahrtSatz ? positionAusSatz(fahrtSatz) : fahrtProdukt ? positionAusProdukt(fahrtProdukt) : { text: 'An- und Abfahrt', menge: 1, einheit: 'pauschal', ep: 0, material: false, art: 'fahrt' };
       const mal = /\b(\d{1,2})\s*x\s*(?:an|fahrt)/.exec(n); if (mal) p.menge = Number(mal[1]);
+      const fp = euro(teil); if (fp != null && stunden(teil) == null) p.ep = fp;   // genannter Preis geht vor
       positionen.push(p);
-      if (!/\b(und|plus|arbeit\w*) (eine )?[\w,.]+ ?(stunde|std)/.test(n)) continue;   // „Anfahrt und 2 Stunden“: die Stunden kommen auch noch
+      const ohne = n.replace(/\ban (und )?abfahrt\w*|\b(ab|an)fahrt\w*|\bfahrtkosten\b/g, ' | ');
+      if (!/\b(und|plus|sowie|mit|dann|noch|arbeit\w*)\b.*\b(stunden?|std)\b|\b(stunden?|std)\b.*\b(und|plus|sowie|arbeit\w*)\b/.test(ohne)) continue;   // „Anfahrt und 2 Stunden“: die Stunden kommen auch noch
     }
     const h = stunden(teil);
     if (h != null && /arbeit|stunde|std/.test(n)) {

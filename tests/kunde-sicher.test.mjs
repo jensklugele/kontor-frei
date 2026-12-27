@@ -54,3 +54,15 @@ test('Stundensatz: der passende, sonst der allgemeine, nie einfach der erste', (
   assert.equal(ep('Heizung entstört: 1x Anfahrt, 1 Stunde', [g, w]), 0);
   assert.equal(ep('Heizung entstört: 1x Anfahrt, 1 Stunde', [g]), 48);
 });
+test('Anfahrt und Stunden in einem Satzteil: beides bleibt, genannter Preis gilt', () => {
+  const P = t => auswerten(t, { kunden: K }).E.positionen.map(p => [p.text, p.menge]);
+  for (const t of ['Anfahrt und dann 2 Stunden', 'Anfahrt und noch etwa 2 Stunden', 'Anfahrt sowie zwei Stunden', '2 Stunden Arbeit und Anfahrt', 'zwei Stunden und Anfahrt']) assert.deepEqual(P(t), [['An- und Abfahrt', 1], ['Arbeitsstunde', 2]], t);
+  assert.deepEqual(P('An- und Abfahrt eine halbe Stunde'), [['An- und Abfahrt', 1]]);
+  assert.equal(auswerten('Anfahrt 45 Euro', { kunden: K }).E.positionen[0].ep, 45);
+});
+test('Voller Kundenname geht vor: Verwaltung mit demselben Haus stört nicht; nur das Haus genannt → nachfragen', () => {
+  const V = [{ kdnr: '1', name: 'WEG Lindenallee 12', objekte: ['Lindenallee 12'] }, { kdnr: '2', name: 'Hausverwaltung Musterstadt GmbH', objekte: ['Lindenallee 12'] }];
+  assert.equal(kundeFinden('Rechnung an WEG Lindenallee 12, Licht', V).kunde.kdnr, '1');
+  assert.equal(kundeFinden('Rechnung an Hausverwaltung Musterstadt GmbH, Lindenallee 12, Licht', V).kunde.kdnr, '2');
+  assert.equal(kundeFinden('Lindenallee 12, Licht', V).kunde, null);
+});

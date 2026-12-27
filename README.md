@@ -19,7 +19,7 @@ Rechnung diktiert, bevor der Motor aus ist.<br><sub>Kostenlos · Open Source (Ap
 ## Die Geschichte dahinter
 
 Ich bin Hausmeister in Leipzig, kein Programmierer. Rechnungen habe ich früher abends am Schreibtisch
-geschrieben, wenn ich eigentlich Feierabend hätte. Zettel lagen wochenlang im Auto. Also habe ich
+geschrieben, wenn eigentlich schon Feierabend war. Zettel lagen wochenlang im Auto. Also habe ich
 beschrieben, wie mein Rechnungsprogramm sein muss, und Claude von Anthropic hat den Code geschrieben.
 Ich bin die Kreativabteilung, die KI ist die Programmierabteilung.
 
@@ -48,7 +48,7 @@ Vom gesprochenen Satz bis zur fertigen Rechnung, aufgenommen im laufenden Progra
 | **E-Rechnung inklusive** | ZUGFeRD/Factur-X und XRechnung nach EN 16931, GiroCode zum Bezahlen. Pflicht ab 2025 erfüllt, ohne Aufpreis. |
 | **GoBD-fest** | Festgeschrieben heißt fest. Lückenloses Protokoll, Korrektur nur über Storno. Die Regeln stecken in der Datenbank. |
 | **Deine Daten bleiben bei dir** | Lokal auf dem Rechner oder auf deinem eigenen Server. Kein Abo, keine Cloud-Pflicht. |
-| **Läuft auch ohne Internet** | Lokale Kopie der Daten, Entwürfe offline schreiben, Abgleich sobald das Netz wieder da ist. Rechnungsnummern nur mit Netz, nie doppelt. |
+| **Läuft auch ohne Internet** | Lokale Kopie der Daten, Entwürfe offline schreiben, Abgleich, sobald das Netz wieder da ist. Rechnungsnummern nur mit Netz, nie doppelt. |
 | **Alles im Blick** | Erwartete Zahlungseingänge, Mahnwesen mit Rechtsrahmen, Kontoauszug-Abgleich, Auswertung, Zeitkonto. |
 | **Netto oder Brutto, nie verwechselt** | Ein Schalter oben: Netto grün, Brutto gelb. Das andere Feld rechnet mit und ist gesperrt. Und bei Brutto sagt Kontor, wo das Finanzamt die Hand aufhält. |
 | **Kundenkonto mit 3D-Karte** | Je Haus ein Konto: Kunde, Verwaltung, Vertrag, Einnahmen, Rechnungen und offene Punkte. Die Karte steckt im Programm und braucht kein Internet. Mitgeliefert ist Leipzig mit Taucha. [Genau erklärt](docs/KUNDENKONTO.md) |
@@ -74,7 +74,7 @@ Die Karte steckt im Programm und braucht kein Internet.
 Andere Rechnungsprogramme zeigen in der Pause einen schwarzen Bildschirm. Oder ihr Logo, das von Rand zu Rand hüpft. Glückwunsch.
 
 Bei Kontor kommt eine Schlange aus Licht. Was sie berührt, leuchtet bunt auf. Aus Frost wird Wasser, aus Wasser eine Ranke, aus der
-Blüte schlüpft ein Falter. Zahlen tanzen aus der Reihe, die Uhr läuft rückwärts, und ein schwarzes Loch zieht sich die Knöpfe rein.
+Blüte schlüpft ein Falter. Zahlen tanzen aus der Reihe, die Uhr läuft rückwärts, und ein schwarzes Loch saugt die Knöpfe ein.
 Danach darf alles wieder an seinen Platz. Eine Mausbewegung, und du bist zurück bei deiner Rechnung.
 
 <p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="bilder/ruhig/bildschirmschoner.jpg"><img src="bilder/bildschirmschoner.webp" alt="Bildschirmschoner von Kontor: Eine Lichtschlange zieht über die Startseite, ein schwarzes Loch verschluckt Knöpfe, danach folgt ein Urknall" width="100%"></picture><br><sub>Echte Aufnahme aus Kontor 3.2.49 in der Stufe „Verhext“, mit allen Schaltern an und in doppeltem Tempo. Namen und Beträge sind erfunden.</sub></p>
@@ -110,7 +110,7 @@ sonst wird die Schlange sauer. Und falls ihr euch fragt, wer sich so etwas ausde
 
 Einschalten: **Einstellungen**, **Erscheinungsbild**, **Horizont**, dann **Bildschirmschoner**. Ab Werk ist er aus.
 
-## Neu in 3.2.49
+## Neu seit 3.2.49
 
 Die Startseite ist neu vermessen: gleiche Höhen, gleiche Abstände, alle Kanten stehen übereinander. Der Knopf oben sagt jetzt im Klartext, was gilt:
 „Rechnung in Netto aktiviert“. Geld, das wirklich hereinkommt, steht dagegen immer brutto da und ist auch so beschriftet. Das Mausrad rollt die Mitte, egal wo
@@ -119,6 +119,9 @@ der Zeiger steht. Die Jahresuhr zählt groß herunter, was vom Jahr übrig ist. 
 Seit 3.2.50 stehen die offenen Forderungen auch je Jahr da, damit das alte Jahr sauber auf null laufen kann.
 
 Seit 3.2.51 fragt Kontor vor jedem Entwurf aus einer Notiz oder einem Diktat, ob der Kunde stimmt. Passt es nicht eindeutig, rät Kontor nicht, sondern lässt dich wählen.
+
+Seit 3.2.52 lassen sich Rechnungen mit Rabatt festschreiben, auch die E-Rechnung stimmt dabei. Wer Kleinunternehmer ist und 0 % Umsatzsteuer einstellt,
+bekommt den nötigen Hinweis auf § 19 UStG automatisch in Rechnung und E-Rechnung.
 
 ## So sieht es aus
 
@@ -142,7 +145,7 @@ Einschalten: **Einstellungen**, ganz oben **Erscheinungsbild**, dann **Horizont*
 
 <p align="center"><img src="bilder/kontor-aktuell.jpg" alt="Kontor 3.2 Startseite, dunkle Ansicht" width="100%"></p>
 
-<p align="center"><img src="bilder/kontor-musik.jpg" alt="Kontor mit Medienfenster und Musik von YouTube" width="100%"><br><sub>Entspannte Musik von YouTube schauen und hören, direkt beim Rechnung schreiben. Die Beträge sind verschwommen.</sub></p>
+<p align="center"><img src="bilder/kontor-musik.jpg" alt="Kontor mit Medienfenster und Musik von YouTube" width="100%"><br><sub>Entspannte Musik von YouTube schauen und hören, direkt beim Schreiben der Rechnung. Die Beträge sind verschwommen.</sub></p>
 
 <p align="center"><img src="bilder/kontor-startseite.jpg" alt="Startseite" width="90%"></p>
 

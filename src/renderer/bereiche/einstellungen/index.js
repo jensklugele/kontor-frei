@@ -77,7 +77,7 @@ function zeichnen(el, f, jahre, nurLesen) {
       <label class="feld breit"><span>Standard-Einleitung</span><textarea id="s-einl" rows="2">${esc(f.einleitung || '')}</textarea></label>
       <label class="feld breit"><span>Zahlungstext bei Abschlägen</span><textarea id="s-ta" rows="3">${esc(f.textAbschlag || '')}</textarea></label>
       <label class="feld breit"><span>Zahlungstext Einzelrechnung</span><textarea id="s-tz" rows="2">${esc(f.textZahlung || '')}</textarea></label>
-      <label class="feld"><span>Umsatzsteuer-Regelsatz %</span><input id="s-ust" type="number" step="0.1" min="0" value="${esc(f.ust && f.ust.satz != null ? f.ust.satz : 19)}"></label>
+      <label class="feld"><span>Umsatzsteuer-Regelsatz % (0 = Kleinunternehmer, § 19 UStG)</span><input id="s-ust" type="number" step="0.1" min="0" value="${esc(f.ust && f.ust.satz != null ? f.ust.satz : 19)}"></label>
       <label class="feld"><span>neuer Satz % (falls er sich ändert)</span><input id="s-ustn" type="number" step="0.1" min="0" value="${esc((f.ust && f.ust.neuSatz) ?? '')}"></label>
       <label class="feld"><span>gilt für Leistungen ab</span><input id="s-usta" type="date" value="${esc((f.ust && f.ust.neuAb) || '')}"></label>
       <label class="feld breit"><span>Fußtexte (ein Absatz je Zeile)</span><textarea id="s-tf" rows="3">${esc((f.textFuss || []).join('\n'))}</textarea></label>
