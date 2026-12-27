@@ -24,7 +24,7 @@ xattr -cr /Applications/Kontor.app && codesign --force --deep --sign - /Applicat
 4. Danach die Umzugsdatei löschen.
 
 ## Schon ein älteres Kontor auf dem Mac?
-Für die Arbeit ohne Internet muss das Grundprogramm mindestens 3.2.28 sein. Updates über den Server tauschen nur die Oberfläche, nicht das Grundprogramm. Steht links „Lokal: fehlt“ oder unter Einstellungen → Updates ein „Grundprogramm“ unter 3.2.28, dann einmal neu installieren:
+Für die Arbeit ohne Internet muss das Grundprogramm mindestens 3.2.66 sein. Updates über den Server tauschen nur die Oberfläche, nicht das Grundprogramm. Steht links „Lokal: fehlt“ oder unter Einstellungen → Updates ein „Grundprogramm“ unter 3.2.66, dann einmal neu installieren:
 1. Kontor beenden, neue ZIP wie oben entpacken, in „Programme“ ziehen und „Ersetzen“ wählen. Rechnungen, Kunden und Zugänge bleiben.
 2. Die Zeile aus Punkt 2 noch einmal im Terminal ausführen.
 3. Fragt der Mac nach dem Schlüsselbund: Mac-Kennwort eingeben und „Immer erlauben“.

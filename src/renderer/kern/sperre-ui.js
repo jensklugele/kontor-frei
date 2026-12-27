@@ -1,19 +1,25 @@
 // Kontor – Tresor-Sperre: Beim Start, bei Bildschirmsperre/Ruhezustand und nach Untätigkeit muss Kontor entsperrt werden –
-// mit Fingerabdruck (Touch ID, Mac) oder einer 4-stelligen PIN. Beim Öffnen dreht sich das Tresor-Rad.
+// mit Fingerabdruck (Touch ID, Mac) oder einer 4-stelligen PIN. Beim Öffnen dreht sich das schwere Griffrad, dann fahren die Riegel ein.
 import { esc, fehlertext } from './oberflaeche.js';
 import '../styles/tresor.css';
 
 const S = () => window.kontor && window.kontor.sperre;
 const FINGER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v3.5c0 2-1 3.8-2.4 5"/><path d="M8.6 9.3A4 4 0 0 1 16 11v2.4c0 2.4-.6 4.6-1.7 6.6"/><path d="M5.6 15.8c.3-1.1.4-2.2.4-3.4v-1.4A6 6 0 0 1 17.4 8"/><path d="M19.6 13.5c.2-.8.4-1.6.4-2.5V11a8 8 0 0 0-12.5-6.6"/><path d="M3.6 9.5A8 8 0 0 1 5 6.6"/></svg>';
 const ZURUECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H8"/><path d="m12 7-5 5 5 5"/></svg>';
+/* Tresortür aus gehärtetem Stahl. Licht und Glanz stehen still, nur das Griffrad dreht sich: So wirkt es wie Metall und nicht wie ein Bild. */
+const BOLZEN = Array.from({ length: 8 }, (_, i) => `<g transform="rotate(${i * 45 + 22.5} 200 200)"><circle cx="200" cy="24" r="10.5" fill="url(#ts-kopf)" stroke="#07070a" stroke-width="1.6"/><path d="M194.6 24l2.7-4.7h5.4l2.7 4.7-2.7 4.7h-5.4z" fill="#0c0d11" stroke="rgba(255,255,255,.28)" stroke-width=".8"/></g>`).join('');
+const ARME = [0, 120, 240].map(w => `<g transform="rotate(${w} 200 200)"><path d="M191 200V84q0-6 9-6t9 6v116z" fill="url(#ts-arm)" stroke="#0a0b0e" stroke-width="1"/><path d="M200 196V82" stroke="rgba(255,255,255,.34)" stroke-width="1.2"/><rect x="186" y="46" width="28" height="40" rx="11" fill="url(#ts-griff)" stroke="#08090c" stroke-width="1.4"/><path d="M191 58h18M191 65h18M191 72h18" stroke="rgba(5,5,8,.6)" stroke-width="1.6"/></g>`).join('');
+const TUER = `<div class="tresor-rad" aria-hidden="true"><i class="ts-riegel"></i><i class="ts-riegel"></i><i class="ts-riegel"></i><i class="ts-riegel"></i><span class="ts-rahmen"></span><span class="ts-fuge"></span><span class="ts-blatt"></span>
+      <svg class="ts-fest" viewBox="0 0 400 400"><defs><radialGradient id="ts-kopf" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#f2f4f8"/><stop offset=".4" stop-color="#9aa0ab"/><stop offset="1" stop-color="#34373e"/></radialGradient></defs>${BOLZEN}</svg><span class="ts-kranz"></span>
+      <svg class="ts-rad" viewBox="0 0 400 400"><defs><linearGradient id="ts-arm"><stop offset="0" stop-color="#4a4e57"/><stop offset=".32" stop-color="#d5d9e1"/><stop offset=".55" stop-color="#8b909b"/><stop offset="1" stop-color="#2c2f36"/></linearGradient><linearGradient id="ts-griff"><stop offset="0" stop-color="#26282e"/><stop offset=".3" stop-color="#8a8f9a"/><stop offset=".5" stop-color="#565b65"/><stop offset="1" stop-color="#17181c"/></linearGradient></defs>${ARME}</svg><span class="ts-nabe"></span></div>`;
 let OFFEN = null;
 
 /* Gemeinsames Tastenfeld. art: 'entsperren' | 'festlegen'. Liefert ein Promise, das beim Öffnen erfüllt wird. */
 function tresor({ titel, text, touchId = false, pruefen, passwortWeg = false, abbrechbar = false, abbruchText = 'Abbrechen', flott = false }) {
   return new Promise(fertig => {
-    const e = document.createElement('div'); e.className = 'tresor-ebene'; e.setAttribute('role', 'dialog'); e.setAttribute('aria-modal', 'true'); e.setAttribute('aria-label', titel);
+    const e = document.createElement('div'); e.className = 'tresor-ebene' + (flott ? ' flott' : ''); e.setAttribute('role', 'dialog'); e.setAttribute('aria-modal', 'true'); e.setAttribute('aria-label', titel);
     e.innerHTML = `<div class="tresor-box">
-      <div class="tresor-rad" aria-hidden="true"><span class="rad-ring"></span><span class="rad-zaehne"></span><span class="rad-speichen"></span><span class="rad-nabe"></span><span class="rad-riegel"></span><span class="rad-marke"></span></div>
+      ${TUER}
       <h1>${esc(titel)}</h1><p id="tr-text">${esc(text || '')}</p>
       <div class="tresor-punkte" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
       <div class="tresor-tasten">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(z => `<button type="button" data-z="${z}" aria-label="${z}">${z}</button>`).join('')}
@@ -27,18 +33,18 @@ function tresor({ titel, text, touchId = false, pruefen, passwortWeg = false, ab
     const punkte = [...e.querySelectorAll('.tresor-punkte i')]; const textEl = e.querySelector('#tr-text');
     const rad = e.querySelector('.tresor-rad');
     let eingabe = ''; let beschaeftigt = false; let schritte = 0;
-    /* Jede Ziffer bewegt das Werk weiter: außen langsam, in der Mitte schnell. Löschen dreht zurück. */
+    /* Jede Ziffer bewegt das Griffrad ein Stück weiter, träge wie echtes Gewicht. Löschen dreht zurück. */
     const werkDrehen = n => { schritte += n; rad.style.setProperty('--s', schritte); };
     const zeichnen = () => punkte.forEach((p, i) => p.classList.toggle('an', i < eingabe.length));
     const sag = (t, fehler) => { textEl.textContent = t; textEl.classList.toggle('fehler', !!fehler); };
     const oeffnen = () => {
       document.removeEventListener('keydown', taste, true);
       e.classList.add('oeffnet'); punkte.forEach(p => p.classList.add('an'));
-      rad.style.removeProperty('--s'); schritte = 0;
-      setTimeout(() => e.classList.add('auf'), flott ? 120 : 980);
-      setTimeout(() => { e.remove(); fertig(true); }, flott ? 620 : 1700);
+      rad.style.setProperty('--s', schritte + 8);
+      setTimeout(() => e.classList.add('auf'), flott ? 120 : 2300);
+      setTimeout(() => { e.remove(); fertig(true); }, flott ? 620 : 3200);
     };
-    const falsch = t => { e.classList.remove('falsch'); void e.offsetWidth; e.classList.add('falsch'); sag(t, true); eingabe = ''; zeichnen(); werkDrehen(-3); };
+    const falsch = t => { e.classList.remove('falsch'); void e.offsetWidth; e.classList.add('falsch'); sag(t, true); eingabe = ''; zeichnen(); werkDrehen(-1); };
     const fertigEingabe = async () => {
       beschaeftigt = true;
       try { const r = await pruefen(eingabe, { falsch, sag }); if (r === true) oeffnen(); else if (r && r.weiter) { eingabe = ''; zeichnen(); sag(r.weiter); } else if (typeof r === 'string') falsch(r); }
@@ -55,7 +61,7 @@ function tresor({ titel, text, touchId = false, pruefen, passwortWeg = false, ab
     e.querySelector('#tr-weg').onclick = () => druecke('weg');
     const taste = ev => {
       if (e.querySelector('#tr-pwform:not([hidden])') && ev.target.id === 'tr-pwin') { if (ev.key === 'Enter') e.querySelector('#tr-pwok').click(); return; }
-      if (/^\d$/.test(ev.key)) { ev.preventDefault(); const b = e.querySelector(`[data-z="${ev.key}"]`); if (b) { b.classList.add('druck'); setTimeout(() => b.classList.remove('druck'), 120); } druecke(ev.key); }
+      if (/^\d$/.test(ev.key)) { ev.preventDefault(); const b = e.querySelector(`[data-z="${ev.key}"]`); if (b) { b.classList.add('druck'); setTimeout(() => b.classList.remove('druck'), 260); } druecke(ev.key); }
       else if (ev.key === 'Backspace') { ev.preventDefault(); druecke('weg'); }
       else if (ev.key === 'Escape' && abbrechbar) { ev.preventDefault(); e.querySelector('#tr-abbr').click(); }
       else if (ev.key === 'Escape' || ev.key === 'Tab') ev.preventDefault();

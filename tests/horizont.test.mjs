@@ -11,12 +11,17 @@ test('Lichtfäden nur, wenn der Benutzer wirklich gespeichert hat', () => {
 });
 test('Klassisch ist die Vorgabe, Horizont wird nur bei Bedarf geladen', () => {
   const e = lies('kern/effekte.js');
-  assert.match(e, /=== 'horizont' \? 'horizont' : 'klassisch'/);
+  assert.match(e, /!== 'horizont' \? 'klassisch' : stahlGewaehlt\(\) \? 'stahl' : 'horizont'/);
+  assert.match(e, /catch \(e\) \{ return 'klassisch'; \}/);
   assert.doesNotMatch(e, /^import .*horizont/m);
 });
 test('Jede Regel in horizont.css gilt nur für Horizont', () => {
   const css = lies('styles/horizont.css').replace(/\/\*[\s\S]*?\*\//g, '').replace(/@keyframes[^{]+\{[^}]*\}\s*\}/g, '');
   for (const m of css.matchAll(/([^{}]+)\{/g)) { const s = m[1].trim(); if (!s || s.startsWith('@')) continue; assert.match(s, /horizont|hz-/, s); }
+});
+test('Jede Regel in stahl.css gilt nur für Stahl', () => {
+  const css = lies('styles/stahl.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const m of css.matchAll(/([^{}]+)\{/g)) { const s = m[1].trim(); if (!s || s.startsWith('@')) continue; for (const x of s.split(/,(?![^(]*\))/)) assert.match(x, /html(\.horizont)?\.stahl/, x); }
 });
 test('Reise des Zeichens: vor dem Loch, hinein, dann ohne Sprung genau in die Ecke', () => {
   const q = lies('kern/horizont.js'), a = q.indexOf('export function bahn'), weich = q.match(/const weich = .*/)[0];

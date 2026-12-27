@@ -22,9 +22,9 @@ async function oeffneServer(cfg = {}) {
       const ssl = ohneSsl ? false : { rejectUnauthorized: streng, ...(ca ? { ca } : {}) };
       const pool = new Pool({ ...k, ssl, max, idleTimeoutMillis: 30000, connectionTimeoutMillis: wartezeit, keepAlive: true, keepAliveInitialDelayMillis: 10000,
         application_name: programm, types: { getTypeParser } });
+      pool.on('error', () => {});
       try {
         await mitVerbindung(pool, nurLesen, c => c.query('select 1'));
-        pool.on('error', () => {});
         return baue(pool, { nurLesen, zertifikatGeprueft: ohneSsl ? null : streng, ziel: k.host || 'eigene Adresse' });
       } catch (e) {
         letzter = e; try { await pool.end(); } catch (x) {}
@@ -39,6 +39,8 @@ async function oeffneServer(cfg = {}) {
 async function mitVerbindung(pool, nurLesen, fn) {
   const c = await pool.connect();
   let kaputt = false;
+  /* Reißt die Leitung mitten in einer Abfrage, meldet sich die Verbindung zusätzlich selbst. Hört ihr niemand zu, hält das Programm mit einem Fehlerfenster an. */
+  if (!c.kontorHoert) { c.kontorHoert = true; c.on('error', () => { c.kontorTot = true; }); }
   try {
     if (!c.kontorBereit) {
       await c.query("set time zone 'Europe/Berlin'");
@@ -47,7 +49,7 @@ async function mitVerbindung(pool, nurLesen, fn) {
     }
     return await fn(c);
   } catch (e) { kaputt = !c.kontorBereit; throw e; }
-  finally { c.release(kaputt); }
+  finally { c.release(kaputt || !!c.kontorTot); }
 }
 
 function baue(pool, { nurLesen, zertifikatGeprueft, ziel }) {

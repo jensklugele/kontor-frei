@@ -10,6 +10,7 @@ export const NAMEN = Object.freeze({ supabase: 'Supabase', ionos: 'IONOS', lokal
 export function klartext(meldung = '') {
   const m = String(meldung);
   if (/Kein Netz|ENETUNREACH|ENOTFOUND|EAI_AGAIN|Netz weg|Aufgewacht/i.test(m)) return 'Der Rechner findet gerade keinen Weg ins Internet.';
+  if (/Schlüsselbund/i.test(m)) return 'Internet ist da. Der Mac gibt nur das gespeicherte Passwort nicht frei. Kontor beenden, neu starten und bei der Frage nach dem Schlüsselbund „Immer erlauben“ wählen.';
   if (/password|28P01|SASL|Passwort/i.test(m)) return 'Der Server antwortet, nimmt aber das Passwort nicht an.';
   if (/timeout|ETIMEDOUT|abgelaufen|EHOSTUNREACH|zu lange/i.test(m)) return 'Der Server antwortet nicht. Oft sperrt das WLAN oder eine Firewall die Datenbank.';
   if (/ECONNREFUSED|ECONNRESET|terminated|closed/i.test(m)) return 'Die Verbindung wurde abgewiesen oder abgebrochen.';

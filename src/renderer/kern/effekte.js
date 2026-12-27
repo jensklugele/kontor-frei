@@ -10,19 +10,23 @@ export function ruhigSetzen(an) {
 }
 document.documentElement.classList.toggle('d-ruhig', ruhig());
 
-/* ---------- Oberfläche: „klassisch“ (Vorgabe) oder „horizont“ ----------
+/* ---------- Oberfläche: „klassisch“ (Vorgabe), „horizont“ oder „stahl“ ----------
+   „Stahl“ ist dieselbe Technik wie Horizont in anderem Metall (styles/stahl.css): Alles, was dort läuft, läuft hier auch.
    Horizont wird nur geladen, wenn es gewählt ist. Klappt es nicht (z. B. keine Grafikkarte), läuft Kontor klassisch weiter. */
-const OBERFLAECHE_KEY = 'kontor-oberflaeche';
-export const oberflaeche = () => { try { return localStorage.getItem(OBERFLAECHE_KEY) === 'horizont' ? 'horizont' : 'klassisch'; } catch (e) { return 'klassisch'; } };
+const OBERFLAECHE_KEY = 'kontor-oberflaeche', STAHL_KEY = 'kontor-stahl';
+const stahlGewaehlt = () => { try { return localStorage.getItem(STAHL_KEY) === '1'; } catch (e) { return false; } };
+export const oberflaeche = () => { try { return localStorage.getItem(OBERFLAECHE_KEY) !== 'horizont' ? 'klassisch' : stahlGewaehlt() ? 'stahl' : 'horizont'; } catch (e) { return 'klassisch'; } };
 export const horizontAktiv = () => document.documentElement.classList.contains('horizont');
 export async function oberflaecheSetzen(name) {
-  const an = name === 'horizont';
-  if (an) { const m = await import('./horizont.js'); if (!m.einschalten()) return false; }
-  else if (horizontAktiv()) (await import('./horizont.js')).ausschalten();
-  try { localStorage.setItem(OBERFLAECHE_KEY, an ? 'horizont' : 'klassisch'); } catch (e) { /* ohne Speicher */ }
+  const an = name === 'horizont' || name === 'stahl';
+  if (an && !horizontAktiv()) { const m = await import('./horizont.js'); if (!m.einschalten()) return false; }
+  else if (!an && horizontAktiv()) (await import('./horizont.js')).ausschalten();
+  document.documentElement.classList.toggle('stahl', name === 'stahl');
+  try { localStorage.setItem(OBERFLAECHE_KEY, an ? 'horizont' : 'klassisch'); localStorage.setItem(STAHL_KEY, name === 'stahl' ? '1' : '0'); } catch (e) { /* ohne Speicher */ }
   return true;
 }
-document.documentElement.classList.toggle('horizont', oberflaeche() === 'horizont');
+document.documentElement.classList.toggle('horizont', oberflaeche() !== 'klassisch');
+document.documentElement.classList.toggle('stahl', oberflaeche() === 'stahl');
 
 /* ---------- Startbildschirm ---------- */
 export function startbildschirm() {
@@ -34,7 +38,7 @@ export function startbildschirm() {
   if (horizontAktiv()) {
     document.documentElement.classList.add('hz-start');
     import('./horizont.js').then(m => { if (!m.einschalten()) throw new Error('ohne Grafik'); hz = m; if (!weg) m.startZeigen(sp.querySelector('.sp-orb-rahmen')); })
-      .catch(() => document.documentElement.classList.remove('hz-start', 'horizont'));
+      .catch(() => document.documentElement.classList.remove('hz-start', 'horizont', 'stahl'));
   } else import('./zeichen3d.js').then(m => { if (!weg) m.zeichenEinsetzen(sp.querySelector('.sp-k'), 'start', sp.querySelector('.sp-orb-rahmen')); }).catch(() => {});
   /* Slogans fliegen nacheinander herein (Stärken von Kontor) */
   const sl = sp.querySelector('.sp-slogan'); let sn = 0; let slT = null;

@@ -11,7 +11,7 @@ const path = require('path');
 
 const SCHREIBEND = /\b(insert\s+into|update\s+rechnung\.|delete\s+from|rechnung\.(speichern|loeschen|protokollieren|status|festschreiben|zahlung_\w+|mail_\w+|jahre_abschliessen|jahresabschluss_\w+|backup_merken|wiederherstellen|az|sprach_\w+)\s*\()/i;
 
-const NETZFEHLER = /ECONNRE|ECONNREFUSED|ENOTFOUND|ETIMEDOUT|EAI_AGAIN|ENETUNREACH|EHOSTUNREACH|getaddrinfo|Connection terminated|connection timeout|timeout exceeded|Query read timeout|not queryable|Client has encountered a connection error|EPIPE|Netz weg|Kein Netz/i;
+const NETZFEHLER = /ECONNRE|ECONNREFUSED|ENOTFOUND|ETIMEDOUT|EAI_AGAIN|ENETUNREACH|EHOSTUNREACH|getaddrinfo|Connection terminated|connection timeout|timeout exceeded|Query read timeout|not queryable|Client has encountered a connection error|EPIPE|Netz weg|Kein Netz|ENETDOWN|EADDRNOTAVAIL|calling end on the pool/i;
 const { randomUUID } = require('crypto');
 
 const istEntwurfsNr = nr => /^E-\d{8}-/.test(String(nr || ''));
