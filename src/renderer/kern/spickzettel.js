@@ -17,7 +17,7 @@ export function spickzettelAnbringen() {
   el = document.createElement('section'); el.id = 'spickzettel'; el.className = 'rechner spick schwebend'; el.setAttribute('aria-label', 'Arbeitsnotizen');
   el.innerHTML = `<button type="button" class="fenster-zu" data-s="schliessen" aria-label="Arbeitsnotizen schließen" title="Schließen">✕</button>
     <div class="re-kopf sp-kopf"><span class="md-punkt" aria-hidden="true"></span><b>Arbeitsnotizen</b><span class="sp-zahl" aria-live="polite"></span></div>
-    <form class="sp-neu" autocomplete="off"><textarea class="sp-eingabe" rows="2" placeholder="Was hast du heute gemacht? z. B. „Pflegestraße 22, Frau Schmidt, Armatur getauscht, Material 38 Euro“" aria-label="Neue Arbeitsnotiz"></textarea>
+    <form class="sp-neu" autocomplete="off"><textarea class="sp-eingabe" rows="2" placeholder="Was hast du heute gemacht? z. B. „Lindenallee 12, Frau Muster, Armatur getauscht, Material 38 Euro“" aria-label="Neue Arbeitsnotiz"></textarea>
       <button type="submit" class="knopf klein haupt">Notieren</button></form>
     <div class="sp-liste" role="list"></div>
     <button type="button" class="link sp-erl-knopf" hidden></button>`;
@@ -89,14 +89,13 @@ async function aktion(a, id, z) {
   } catch (x) { meldung(fehlertext(x), true); }
 }
 
-/* Aus dem Eintrag einen Entwurf machen – dieselbe Erkennung wie beim Diktat */
+/* Aus dem Eintrag einen Entwurf machen. Der Kunde an der Notiz gilt immer; vorher fragt Kontor, ob er stimmt. */
 async function rechnungAus(e) {
-  const [{ kontextLaden }, { auswerten }, r] = await Promise.all([import('../bereiche/rechnungen/editor.js'), import('../bereiche/diktat/kern.js'), import('../bereiche/rechnungen/index.js')]);
-  const k = await kontextLaden();
-  const { E } = auswerten(e.text, { kunden: [...k.kunden.values()], produkte: k.produkte, firma: k.firma });
-  if (!E.kdnr && e.kdnr) { const kd = k.kunden.get(String(e.kdnr)); if (kd) Object.assign(E, { kdnr: String(kd.kdnr), empfaenger: [...(kd.adresse && kd.adresse.length ? kd.adresse : [kd.name])], email: kd.email || '' }); }
-  if (!E.objekt && e.objekt) E.objekt = e.objekt;
+  const [{ kontextLaden }, { entwurfMitKunde }, r] = await Promise.all([import('../bereiche/rechnungen/editor.js'), import('./kundenabfrage.js'), import('../bereiche/rechnungen/index.js')]);
+  const E = await entwurfMitKunde(e.text, await kontextLaden(), { festKdnr: e.kdnr || null, festName: e.kunde || '', festObjekt: e.objekt || '' });
+  if (!E) return;
   E._spick = [Number(e.id)];
+  if (el && el.classList.contains('sp-gross')) await spickzettelSchliessen();
   r.entwurfOeffnen(E);
 }
 
@@ -168,5 +167,5 @@ export async function spickzettelGross() {
   setTimeout(() => el && el.classList.remove('waechst'), 450);
   neuZeichnen(); spickzettelKnopf();
   el.querySelector('.sp-eingabe').focus();
-  if (!el._escape) { el._escape = ev => { if (ev.key === 'Escape' && el && el.classList.contains('sp-gross')) { ev.stopPropagation(); spickzettelSchliessen(); } }; document.addEventListener('keydown', el._escape, true); }
+  if (!el._escape) { el._escape = ev => { if (ev.key === 'Escape' && el && el.classList.contains('sp-gross') && !document.querySelector('.ebene')) { ev.stopPropagation(); spickzettelSchliessen(); } }; document.addEventListener('keydown', el._escape, true); }
 }

@@ -21,7 +21,7 @@ export function stichwort(text, standard = 'entwurf') {
 
 /* Materialkosten aus dem Text: „Material 38 Euro“, „Materialkosten 12,50 €“ */
 export function materialAus(text) {
-  const m = /material(?:kosten)?\D{0,20}?(\d+(?:[.,]\d{1,2})?)\s*(?:euro|eur|€)/i.exec(String(text || ''));
+  const m = /material(?:kosten)?\D{0,20}?(\d+(?:[.,]\d{1,2})?)\s*(?:euro|eur|€)/i.exec(String(text || '').replace(/(\d)\.(\d{3})(?!\d)/g, '$1$2'));
   return m ? Number(m[1].replace(',', '.')) : null;
 }
 

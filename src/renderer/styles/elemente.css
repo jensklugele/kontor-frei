@@ -286,3 +286,14 @@ html.sicht-netto .bt-kachel.netto { box-shadow: inset 0 0 0 2px var(--netto), 0 
 :is(.preis-netto, .preis-brutto):read-only { opacity: .6; border-style: dashed; cursor: not-allowed; background: transparent; }
 .sicht-satz { margin: .5rem 0 0; font-size: .88rem; color: var(--text-leise); } .sicht-satz b.netto { color: var(--netto); } .sicht-satz b.brutto { color: var(--brutto); }
 @media (max-width: 1100px) {  }
+
+/* Kundenabfrage vor dem Entwurf */
+.dialog.klein.kundenabfrage { width: min(100%, 520px); }
+.kundenabfrage .ka-karte { display: grid; gap: .15rem; width: 100%; padding: .8rem 1rem; border: 1px solid var(--linie); border-radius: 14px; background: transparent; color: inherit; font: inherit; text-align: left; overflow-wrap: anywhere; }
+.kundenabfrage .ka-karte span { font-size: .9em; opacity: .78; }
+.kundenabfrage button.ka-karte { cursor: pointer; }
+.kundenabfrage button.ka-karte:hover, .kundenabfrage button.ka-karte:focus-visible { border-color: var(--akzent, #8a5cf0); outline: 2px solid var(--akzent, #8a5cf0); outline-offset: 1px; }
+.kundenabfrage .ka-hinweis { margin: .8rem 0; padding: .6rem .8rem; border-left: 3px solid #e0a33a; background: rgba(224,163,58,.12); }
+.kundenabfrage .ka-liste { display: grid; gap: .5rem; max-height: 42vh; overflow-y: auto; margin: .8rem 0; padding: 3px; }
+/* Fragen liegen immer über dem großen Notizzettel */
+body:has(> .rechner.sp-gross) > .ebene:not(.film-ebene) { z-index: 75; }

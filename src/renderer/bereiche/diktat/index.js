@@ -35,7 +35,7 @@ async function zeigen(el) {
       if (w.spick) { const sz = await import('../../kern/spickzettel.js'); spickId = await sz.notieren(w.rest, 'diktat', { kunde: erg.kunde, objekt: erg.E.objekt }); }
       if (!w.entwurf) { TEXT = ''; ERG = null; zeigen(el); return; }
       if (spickId) erg.E._spick = [Number(spickId)];
-      ERG = { ...erg, firma: k.firma }; ergebnis(el);
+      ERG = { ...erg, firma: k.firma, text: w.rest }; ergebnis(el);
     }
     catch (e) { meldung(fehlertext(e), true); }
   };
@@ -55,7 +55,14 @@ function ergebnis(el) {
     ${hinweise.length ? `<ul class="fehlerliste">${hinweise.map(h => `<li>${esc(h)}</li>`).join('')}</ul>` : ''}
     <div class="knoepfe"><button type="button" class="knopf haupt" id="dk-edit">Im Editor öffnen</button><button type="button" class="knopf" id="dk-lies">Vorlesen</button><button type="button" class="knopf gefahr" id="dk-weg">Verwerfen</button></div>
     <p class="blass">Im Editor prüfst du alles, ergänzt fehlende Preise und speicherst, schreibst fest oder versendest – wie bei jeder Rechnung.</p></div>`;
-  box.querySelector('#dk-edit').onclick = () => import('../rechnungen/index.js').then(m => m.entwurfOeffnen(JSON.parse(JSON.stringify(E))));
+  box.querySelector('#dk-edit').onclick = async () => {
+    try {
+      const [{ entwurfMitKunde }, k, m] = await Promise.all([import('../../kern/kundenabfrage.js'), kontextLaden(), import('../rechnungen/index.js')]);
+      const F = await entwurfMitKunde(ERG.text, k); if (!F) return;
+      if (E._spick) F._spick = [...E._spick];
+      m.entwurfOeffnen(JSON.parse(JSON.stringify(F)));
+    } catch (x) { meldung(fehlertext(x), true); }
+  };
   box.querySelector('#dk-weg').onclick = () => { ERG = null; box.innerHTML = ''; };
   box.querySelector('#dk-lies').onclick = () => vorlesen(`Entwurf an ${kunde ? kunde.name : 'unbekannten Kunden'}. ${E.objekt ? 'Objekt ' + E.objekt + '. ' : ''}${c.pos.map(p => p.text + ', ' + String(p.menge).replace('.', ',') + ' ' + (p.einheit === 'Std.' ? (Number(p.menge) === 1 ? 'Stunde' : 'Stunden') : p.einheit === 'Stk.' ? 'Stück' : (p.einheit || '')) + (p.ep > 0 ? ', je ' + sagEur(p.ep) : ', Preis fehlt')).join('. ')}. Summe netto ${sagEur(c.netto)}, brutto ${sagEur(c.brutto)}.${hinweise.length ? ' Achtung: ' + hinweise.join(', ') + '.' : ''}`);
   box.scrollIntoView({ behavior: 'smooth', block: 'start' });

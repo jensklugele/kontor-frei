@@ -118,6 +118,8 @@ der Zeiger steht. Die Jahresuhr zählt groß herunter, was vom Jahr übrig ist. 
 (Sachsen), nennt Kontor den nächsten Werktag.
 Seit 3.2.50 stehen die offenen Forderungen auch je Jahr da, damit das alte Jahr sauber auf null laufen kann.
 
+Seit 3.2.51 fragt Kontor vor jedem Entwurf aus einer Notiz oder einem Diktat, ob der Kunde stimmt. Passt es nicht eindeutig, rät Kontor nicht, sondern lässt dich wählen.
+
 ## So sieht es aus
 
 **Neu: die Oberfläche „Horizont“.** Schwarz und Lila, dunkles Glas, Leisten aus einem Guss. Beim Start zieht ein kleines

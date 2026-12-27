@@ -10,7 +10,7 @@ const { oeffne, migrieren } = require('../src/main/daten/index.js');
 const ORDNER = path.resolve(import.meta.dirname, '../db/migrations');
 
 test('Stichwort: Spickzettel, Entwurf, beides, ohne', () => {
-  const t = 'Pflegestraße 22, heute bei Frau Schmidt, Armatur getauscht, Material 38 Euro';
+  const t = 'Lindenallee 12, heute bei Frau Muster, Armatur getauscht, Material 38 Euro';
   assert.deepEqual(stichwort('Spickzettel ' + t), { spick: true, entwurf: false, rest: t });
   assert.deepEqual(stichwort('Spickzettel: ' + t), { spick: true, entwurf: false, rest: t });
   assert.deepEqual(stichwort('Spick Zettel ' + t), { spick: true, entwurf: false, rest: t });

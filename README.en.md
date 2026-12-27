@@ -114,6 +114,8 @@ the pointer is. The year clock counts down in large digits what is left of the y
 (Saxony), Kontor names the next working day.
 Since 3.2.50, open receivables are also listed per year, so the old year can cleanly run down to zero.
 
+Since 3.2.51, Kontor asks you to confirm the customer before turning a note or dictation into a draft. If the match is unclear, it does not guess, it lets you choose.
+
 ## What it looks like
 
 **New: the "Horizont" look.** Black and purple, dark glass, one consistent set of panels. On startup a small black hole
