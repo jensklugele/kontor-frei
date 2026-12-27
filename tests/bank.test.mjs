@@ -63,3 +63,8 @@ test('Doppelte Buchungen: Überschneidung raus, echte Zwillinge bleiben, Vorgeme
   assert.equal(nummerImText('2026-9001', 'RE 2026-90011'), false); assert.equal(nummerImText('2026-9001', 'RE 2026-90 01 vom'), true); assert.equal(nummerImText('2026-9001', 'RE2026-9001'), true);
   assert.equal(schonBezahlt(U[0], [{ nr: '2026-90003' }]).nr, '2026-90003');
 });
+
+test('Nur-Betrag-Treffer: Zahlung vor dem Rechnungsdatum zählt nicht', () => {
+  const O = [R('2026-90020', 100, { datum: '2026-12-21' })], u = d => ({ datum: d, betrag: 119, zweck: 'Dauerauftrag', name: 'X' });
+  assert.equal(bankZuordnen(u('2026-12-15'), O, HMS.calc), null); assert.equal(bankZuordnen(u('2026-12-21'), O, HMS.calc).art, 'voll');
+});

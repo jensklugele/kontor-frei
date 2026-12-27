@@ -87,7 +87,8 @@ export function bankZuordnen(u, offen, calc) {
     if (kurz.length) { treffer = kurz; grund = 'Nummer und Betrag'; }
   }
   if (!treffer.length) {
-    const b = offen.filter(i => { const c = calc(i); return Math.abs(c.brutto - u.betrag) < 0.01 || (i.abschlag && c.abschlag != null && Math.abs(c.abschlag - u.betrag) < 0.01); });
+    const b = offen.filter(i => { if (u.datum && i.datum && u.datum < String(i.datum).slice(0, 10)) return false; const c = calc(i);   // eine Zahlung vor dem Rechnungsdatum gehört nicht zu dieser Rechnung
+      return Math.abs(c.brutto - u.betrag) < 0.01 || (i.abschlag && c.abschlag != null && Math.abs(c.abschlag - u.betrag) < 0.01); });
     if (b.length === 1) { treffer = b; grund = 'nur Betrag – bitte prüfen'; }
   }
   if (treffer.length !== 1) return null;

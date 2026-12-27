@@ -6,6 +6,8 @@
 import { GEMEINSAM, GRUND, LICHT, AB, MIX, HELD, ZEICHEN } from './horizont-bilder.js';
 import { ruhig } from './effekte.js';
 import { schonerZeit } from './privat.js';
+import { schonerArt } from './schoner-wahl.js';
+import { reiseStarten, reiseBeenden } from './datenreise.js';
 import { schlangeStarten, schlangeBeenden } from './schlange.js';
 
 const WURZEL = document.documentElement;
@@ -104,13 +106,14 @@ export function einschalten() {
     };
     ohren(); WURZEL.classList.add('horizont');
     dunkelMerken(true); malenG(); los();
-    schlangeStarten(() => !!B && B.w.schlange && schonerZeit() && !WURZEL.classList.contains('schlaeft') && !B.startet && !B.reise && !B.loch && !document.hidden && !reduziert()
-      && !document.querySelector('.ebene, .sperrbild, .tresor-ebene, .ruhebild, .jahreswechsel, dialog[open]'));
+    const darf = () => !!B && B.w.schlange && schonerZeit() && !WURZEL.classList.contains('schlaeft') && !B.startet && !B.reise && !B.loch && !document.hidden && !reduziert()
+      && !document.querySelector('.ebene, .sperrbild, .tresor-ebene, .ruhebild, .jahreswechsel, dialog[open]');
+    schlangeStarten(() => schonerArt() === 'wesen' && darf()); reiseStarten(() => schonerArt() === 'reise' && darf());
     return true;
   } catch (e) { console.warn('Horizont nicht möglich:', e.message); ausschalten(); return false; }
 }
 export function ausschalten() {
-  const b = B; B = null; schlangeBeenden();
+  const b = B; B = null; schlangeBeenden(); reiseBeenden();
   WURZEL.classList.remove('horizont', 'hz-start', 'hz-vorn', 'hz-unterwegs');
   document.querySelectorAll('#hz-grund, #hz-licht, .hz-loch, .hz-wellen, .hz-k').forEach(c => c.remove());
   document.querySelectorAll('.hz-held').forEach(e => e.classList.remove('hz-held'));

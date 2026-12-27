@@ -17,7 +17,9 @@ async function zeigen(el) {
   try { [offen, bezahlt, firma, status] = await Promise.all([offeneRechnungen(), db.abfrage("select nr from rechnung.rechnungen where status = 'bezahlt'"), db.abfrage('select doc from rechnung.firma where id = 1').then(r => (r[0] || {}).doc || {}), db.status()]); }
   catch (e) { el.innerHTML = `<h1>Bank &amp; Zahlungseingänge</h1><p class="hinweiszeile">${esc(fehlertext(e))}</p>`; return; }
   const schreiben = !status.nurLesen;
-  const zeilen = BANK.umsaetze.filter(u => u.betrag > 0).map(u => ({ u, m: bankZuordnen(u, offen, window.HMS.calc), b: schonBezahlt(u, bezahlt) }));
+  const zeile = u => ({ u, m: bankZuordnen(u, offen, window.HMS.calc), b: schonBezahlt(u, bezahlt) });
+  /* Schon früher eingelesen, aber die passende Rechnung ist noch offen: trotzdem zeigen, sonst ginge die Zahlung unter */
+  const zeilen = [...(BANK.frueher || []).filter(u => u.betrag > 0).map(zeile).filter(z => z.m && z.m.art === 'voll').map(z => ({ ...z, alt: true })), ...BANK.umsaetze.filter(u => u.betrag > 0).map(zeile)];
   const n = zeilen.filter(z => z.m).length;
   const mein = String(firma.iban || '').replace(/\s/g, '');
   el.innerHTML = `<h1>Bank &amp; Zahlungseingänge</h1>
@@ -38,7 +40,7 @@ async function zeigen(el) {
       <li>Die Datei landet im Download-Ordner. Hier den Knopf für den Kontoauszug drücken.</li>
       <li>Kontor prüft Konto, Zeitraum und ob die Datei schon einmal importiert wurde. Erst dann bestätigen.</li></ol></details></div>
   ${zeilen.length ? `<div class="karte tabellenrahmen"><table class="liste"><thead><tr><th>Datum</th><th>Zahler / Verwendungszweck</th><th class="zahl">Betrag</th><th>Rechnung</th><th></th></tr></thead><tbody>
-    ${zeilen.map((z, k) => `<tr><td>${dmy(z.u.datum)}</td><td>${esc(z.u.name)}<br><span class="blass">${esc(z.u.zweck.slice(0, 140))}</span></td><td class="zahl">${eur(z.u.betrag)}</td>
+    ${zeilen.map((z, k) => `<tr><td>${dmy(z.u.datum)}${z.alt ? '<br><span class="blass">schon eingelesen, noch nicht verbucht</span>' : ''}</td><td>${esc(z.u.name)}<br><span class="blass">${esc(z.u.zweck.slice(0, 140))}</span></td><td class="zahl">${eur(z.u.betrag)}</td>
       <td>${z.m ? `<strong>${esc(z.m.inv.nr)}</strong><br><span class="blass">${esc(z.m.grund)}${z.m.art === 'abschlag' ? ' · monatlicher Abschlag' : z.m.art === 'teil' ? ' · Teilbetrag' : ''}</span>` : z.b ? `<span class="blass">${esc(z.b.nr)} ist schon als bezahlt vermerkt</span>` : '<span class="blass">keine eindeutige Rechnung</span>'}</td>
       <td>${z.m && z.m.art === 'voll' && schreiben ? `<button type="button" class="knopf" data-bk="${k}">Als bezahlt markieren</button>` : ''}</td></tr>`).join('')}
   </tbody></table></div>` : ''}
@@ -57,7 +59,7 @@ async function zeigen(el) {
         const P = await db.abfrage("select details->>'hash' as hash, details->'abdruecke' as a from rechnung.protokoll where aktion = 'Kontoauszug importiert' and details ? 'abdruecke'");
         const mit = new Set(P.map(p => p.hash));
         const T = trennen(U, { bekannt: new Set(P.flatMap(p => p.a || [])), zeitraeume: alt.filter(z => !mit.has(z.hash)) });
-        Object.assign(BANK, { umsaetze: T.neu, schon: T.doppelt.length, vorgemerkt: T.vorgemerkt, abdruecke: T.abdruecke });
+        Object.assign(BANK, { umsaetze: T.neu, schon: T.doppelt.length, frueher: T.doppelt, vorgemerkt: T.vorgemerkt, abdruecke: T.abdruecke });
         if (meta.von) { const o = await db.abfrage("select datei, to_char(von,'DD.MM.YYYY')||'–'||to_char(bis,'DD.MM.YYYY') z from rechnung.kontoauszuege where von <= $1 and bis >= $2 limit 1", [meta.bis, meta.von]); if (o[0]) BANK.ueberlappt = o[0].z; }
       } catch (e) { BANK = { umsaetze: [], datei: '' }; throw new Error('Die Prüfung auf doppelte Buchungen ging nicht: ' + fehlertext(e) + ' Es wurde nichts eingelesen.'); }
       BANK.fehler = BANK.kontoOk === false || !!BANK.doppelt; zeigen(el);

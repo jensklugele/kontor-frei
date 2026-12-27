@@ -146,6 +146,8 @@ OK
 
 Ebenfalls neu seit 3.2.55: Der Kontoauszug wird aus dem Ordner „Downloads“ geholt, und Buchungen, die schon in einem früheren Auszug standen, fliegen von selbst raus.
 
+Seit 3.2.56 gibt es die Animation auch als Bildschirmschoner: Die „Datenreise“ erzählt in elf kurzen Kapiteln, wie ein kleines Datenpaket vom Büro durch die Glasfaser, am Satelliten vorbei und zum Schiedsrichter nach Frankfurt kommt.
+
 ## So sieht es aus
 
 **Neu: die Oberfläche „Horizont“.** Schwarz und Lila, dunkles Glas, Leisten aus einem Guss. Beim Start zieht ein kleines

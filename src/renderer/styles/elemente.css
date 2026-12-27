@@ -332,3 +332,12 @@ td .pille + .geraet-siegel { margin-left: .4rem; }
 .df[data-s="5"] [class*="s5"]{opacity:1}
 .df[data-s="6"] [class*="s6"]{opacity:1}
 .df .kl{font-size:11px}
+/* Bildschirmschoner „Datenreise“ */
+.datenreise { position: fixed; inset: 0; z-index: 41; background: #0b0714; pointer-events: none; overflow: hidden; }
+.datenreise svg.df { width: 100%; height: 82%; border-radius: 0; }
+.datenreise .df * { vector-effect: non-scaling-stroke; }
+.datenreise .df text { font-size: calc(var(--k, 1) * 15px); } .datenreise .df .k { font-size: calc(var(--k, 1) * 12.5px); }
+.datenreise .df circle:has(animateMotion) { r: calc(var(--k, 1) * 3px); }
+.datenreise p { position: absolute; left: 50%; top: 84%; transform: translateX(-50%); width: min(980px, 86vw); margin: 0; color: #efe9ff; font: 600 clamp(20px, 1.9vw, 32px)/1.35 var(--titel); text-align: center; opacity: 0; }
+.datenreise small { position: absolute; right: 20px; bottom: 14px; color: #8f83ad; font-size: 12px; }
+@media print { .datenreise { display: none; } }

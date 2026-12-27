@@ -11,6 +11,10 @@ export const EXTRAS = [
 export const SCHALTER = EXTRAS.flatMap(([, d]) => d), NEUE = SCHALTER.filter(s => s[2]).map(([k]) => k);
 /* Bis 3.2.46 gab es nur ganze Gruppen. Wer eine abgewählt hatte, behält das */
 const FRUEHER = { elemente: ['frost', 'wasser', 'ranke', 'feuer'], tiere: ['falter', 'gluehen', 'biene', 'kaefer', 'ameisen', 'spinne'], weltall: ['qualle', 'wal', 'guck', 'komet', 'loch'] };
+/* Welcher Bildschirmschoner? „wesen“ ist der gewohnte mit der Lichtschlange */
+export const SCHONERARTEN = [['wesen', 'Lichtschlange und Wesen'], ['reise', 'Datenreise']];
+export const schonerArt = () => (lies('kontor-schoner-art', 'wesen') === 'reise' ? 'reise' : 'wesen');
+export const schonerArtSetzen = w => merke('kontor-schoner-art', w);
 export const staerke = () => { const w = lies('kontor-schoner-staerke', '2'); return STAERKEN.some(([a]) => a === w) ? Number(w) : 2; };
 export const staerkeSetzen = w => merke('kontor-schoner-staerke', w);
 const liste = k => { try { const a = JSON.parse(lies(k, '[]')); return Array.isArray(a) ? a : []; } catch (e) { return []; } };

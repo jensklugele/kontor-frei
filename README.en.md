@@ -140,6 +140,8 @@ OK
 
 Also new in 3.2.55: Kontor picks up the bank statement from your downloads folder and leaves out bookings that were already in an earlier statement.
 
+Since 3.2.56, the animation is also available as a screensaver: in eleven short chapters, the "Datenreise" (data journey) follows a small data packet from the office through the fibre, past a satellite and on to the referee in Frankfurt.
+
 ## What it looks like
 
 **New: the "Horizont" look.** Black and purple, dark glass, one consistent set of panels. On startup a small black hole

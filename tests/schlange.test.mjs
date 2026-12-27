@@ -10,7 +10,7 @@ test('Schlange: Schrift leuchtet auf und beruhigt sich wieder, das Loch geht auf
   let v = 0; for (let t = 0; t <= 6; t += .033) { const n = lochGroesse(t, 6); assert.ok(n >= 0 && n <= 1 && Math.abs(n - v) < .08); v = n; }
 });
 test('Schlange: nur als Bildschirmschoner, nie beim Arbeiten, und verwischte Beträge bleiben verwischt', () => {
-  assert.match(q('horizont.js'), /schlangeStarten\(\(\) => [^\n]*B\.w\.schlange && schonerZeit\(\)/); const s = q('schlange.js').replace(/\/\/.*|\/\*[\s\S]*?\*\//g, '');
+  assert.match(q('horizont.js'), /const darf = \(\) => [^\n]*B\.w\.schlange && schonerZeit\(\)/); const s = q('schlange.js').replace(/\/\/.*|\/\*[\s\S]*?\*\//g, '');
   assert.doesNotMatch(s, /filter:|classList|\.innerHTML|\.textContent = (?!regeln)|style\./);
 });
 test('Schlange: Vorgabe aus, lässt sich ein- und ausschalten und bleibt gemerkt', () => {
@@ -46,3 +46,9 @@ test('Atome: 118 Elemente, Schalen stimmen', async () => { const { ELEMENTE, sch
   for (const [n, s] of [[1, '1'], [8, '2,6'], [26, '2,8,14,2'], [29, '2,8,18,1'], [46, '2,8,18,18'], [47, '2,8,18,18,1'], [79, '2,8,18,32,18,1'], [82, '2,8,18,32,18,4'], [92, '2,8,18,32,21,9,2'], [118, '2,8,18,32,32,18,8']]) assert.equal(String(schalen(n)), s); assert.equal(ELEMENTE[78][1], 'Gold'); assert.equal(ELEMENTE[91][1], 'Uran');
   let v = Infinity; for (let w = 0; w <= 1; w += .02) { const k = kelvin(w); assert.ok(k <= v && k > 0); v = k; } assert.equal(kelvinText(293), '293 K'); });
 test('Verschränkung: ohne Berührung bleibt das Paar offen, danach stehen beide entgegengesetzt', async () => { const { entstehen, zeichnen } = await import('../src/renderer/kern/schoner-wesen.js'); const lauf = mess => { const dreh = [], g = new Proxy({}, { get: (_, k) => (k === 'rotate' ? r => dreh.push(r) : () => ({ addColorStop() {} })), set: () => true }); const o = entstehen('paar', 300, 200, 0, 0); o.mess = mess; zeichnen(g, o, 8); return dreh.filter(r => r !== .4); }; assert.equal(lauf(undefined).length, 14); assert.deepEqual(lauf(7).sort(), [0, Math.PI]); });
+
+test('Datenreise: elf Kapitel, die Kamera fährt ohne Sprung und der Text ist an den Übergängen weg', async () => {
+  const { KAPITEL, kamera } = await import('../src/renderer/kern/datenreise.js'); assert.equal(KAPITEL.length, 11); assert.ok(KAPITEL.every(k => k[0] >= 1 && k[0] <= 6 && k[4].length < 170));
+  let v = kamera(0); for (let t = .05; t < 13 * 23; t += .05) { const k = kamera(t); assert.ok(Math.hypot(k.x - v.x, k.y - v.y) < 14 && Math.abs(k.b - v.b) < 45, 'Sprung bei ' + t.toFixed(2)); v = k; }
+  assert.ok(kamera(12.99).text < .01 && kamera(13.01).text < .01 && kamera(7).text > .99);
+});
