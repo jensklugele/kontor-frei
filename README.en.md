@@ -118,6 +118,8 @@ Since 3.2.51, Kontor asks you to confirm the customer before turning a note or d
 
 Since 3.2.52, invoices with a discount can be finalised, and the e-invoice is correct as well. If you are a small business and set VAT to 0 %, Kontor adds the required note on § 19 UStG to the invoice and the e-invoice automatically.
 
+Since 3.2.53, an annual invoice for the new year also appears in the DATEV export of that year, reminders for instalment invoices only claim the instalments that are due, and dictation understands more ways of saying hours, minutes and quantities. Most of these bugs were found in a [review by Ille](https://github.com/jensklugele/kontor-frei/issues/1). Thank you!
+
 ## What it looks like
 
 **New: the "Horizont" look.** Black and purple, dark glass, one consistent set of panels. On startup a small black hole

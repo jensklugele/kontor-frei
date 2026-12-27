@@ -2,6 +2,7 @@
 // Kunde/Objekt über die Kontakte, Leistungen über Produkte und feste Sätze (Stundensätze, Anfahrt …). Was nicht sicher erkannt wird, landet als Hinweis.
 import { positionAusProdukt, kat } from '../rechnungen/schreiben.js';
 import { positionAusSatz, saetzeVon } from '../rechnungen/saetze.js';
+import { zahlwort } from '../../kern/sprechrechnen.js';
 
 const ZAHLEN = { ein: 1, eine: 1, einer: 1, eins: 1, zwei: 2, drei: 3, vier: 4, fünf: 5, fuenf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9, zehn: 10, elf: 11, zwölf: 12, zwoelf: 12, halb: 0.5, halbe: 0.5, anderthalb: 1.5, eineinhalb: 1.5 };
 export const norm = t => String(t || '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9,. ]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -11,20 +12,47 @@ export function zahlWort(w) {
   const s = norm(w).replace(/\s/g, '');
   if (/^\d+([.,]\d+)?$/.test(s)) return Number(s.replace(',', '.'));
   const m = /^(\w+?)einhalb$/.exec(s); if (m && ZAHLEN[m[1]] != null) return ZAHLEN[m[1]] + 0.5;
-  const z = ZAHLEN[s] ?? ZAHLEN[w]; return z != null ? z : null;
+  const z = ZAHLEN[s] ?? ZAHLEN[w]; if (z != null) return z;
+  return /^[a-z]{3,}$/.test(s) ? zahlwort(s) : null;   // „fünfzehn“, „fünfundzwanzig“
 }
 
-/* Menge + Einheit am Anfang/irgendwo im Teil: „drei Stunden“, „2,5 Std“, „eine halbe Stunde“ */
+/* Stunden im Satzteil: „drei Stunden“, „2,5 Std“, „zwei und eine halbe Stunde“, „eine Stunde und 30 Minuten“, „45 Minuten Arbeit“. Sonst null. */
+const ZAHL = '([a-z0-9]+(?:[.,][0-9]+)?)';
 function stunden(teil) {
-  const t = norm(teil);
-  if (/\b(eine )?halbe stunde\b/.test(t)) return 0.5;
-  const m = /\b([\w,.]+(?: ?einhalb)?)\s*(?:stunden|stunde|std)\b/.exec(t); if (!m) return null;
-  return zahlWort(m[1]);
+  const t = norm(teil); let h = null;
+  const halb = new RegExp('(?:' + ZAHL + ' und )?(?:eine )?halbe stunde\\b').exec(t);
+  if (halb) h = 0.5 + (halb[1] ? zahlWort(halb[1]) || 0 : 0);
+  else if (/\bdreiviertel ?stunde\b/.test(t)) h = 0.75;
+  else if (/\bviertel ?stunde\b/.test(t)) h = 0.25;
+  else { const m = new RegExp('\\b' + ZAHL + '(?: ?einhalb)?\\s*(?:stunden|stunde|std)\\b').exec(t); if (m) h = zahlWort(/ einhalb/.test(m[0]) ? m[1] + 'einhalb' : m[1]); }
+  const mi = new RegExp('\\b' + ZAHL + '\\s*(?:minuten|minute|min)\\b').exec(t), min = mi ? zahlWort(mi[1]) : null;
+  if (min != null) {
+    if (h != null) h += min / 60;
+    /* nur Minuten: als Arbeitszeit nur, wenn sonst nichts dabeisteht („Zeitschaltuhr auf 30 Minuten gestellt“ ist keine) */
+    else if (!t.replace(mi[0], ' ').replace(/\b(arbeit|arbeitszeit|gearbeitet|dauer|zeit|ca|etwa|noch|rund)\b/g, ' ').replace(/[^a-z0-9]/g, '')) h = min / 60;
+  }
+  return h == null ? null : Math.round(h * 100) / 100;
 }
 const tausender = t => String(t || '').replace(/(\d)\.(\d{3})(?!\d)/g, '$1$2');   // „1.500 Euro“ sind eintausendfünfhundert
 const euro = teil => { const m = /(\d+(?:[.,]\d{1,2})?)\s*(?:euro|eur|€)/i.exec(tausender(teil)); return m ? Number(m[1].replace(',', '.')) : null; };
+/* Gleiches Wort: kurze Wörter nur ganz („Berg“ ist nicht „Bergstraße“), ab sechs Buchstaben reicht der gleiche Anfang */
+const gleichesWort = (x, y) => x === y || (x.length >= 6 && y.length >= 6 && x.slice(0, 6) === y.slice(0, 6));
 const woerter = t => norm(t).split(' ').filter(w => w.length > 3);
-function aehnlich(a, b) { const A = woerter(a), B = woerter(b); if (!A.length || !B.length) return 0; let n = 0; for (const x of A) if (B.some(y => y.startsWith(x.slice(0, 6)) || x.startsWith(y.slice(0, 6)))) n++; return n / Math.min(A.length, B.length); }
+function aehnlich(a, b) { const A = woerter(a), B = woerter(b); if (!A.length || !B.length) return 0; let n = 0; for (const x of A) if (B.some(y => gleichesWort(x, y))) n++; return n / Math.min(A.length, B.length); }
+
+/* Welches Produkt ist gemeint? Es muss die Sache passen (Armatur, Siphon), nicht nur die Tätigkeit („getauscht“).
+   Steht beides da und die Tätigkeit ist eine andere (gereinigt statt getauscht), passt das Produkt nicht. */
+const TAETIG = [/^(aus|um)?(ge)?tausch(en|t)?$|^ausgetauscht$|^(aus)?(ge)?wechsel(n|t)?$|^ausgewechselt$|^(erneuer|ersetz)(n|en|t|ung)?$/, /^(ge)?reinig(en|t|ung)$|^(ge)?putz(en|t)$|^(ge)?saeuber(n|t|ung)$|^(ge)?wisch(en|t)$/,
+  /^reparier(en|t)$|^reparatur$|^instandsetz(en|ung)$|^instandgesetzt$|^entstoer(en|t|ung)$/, /^(de)?montier(en|t)$|^(de)?montage$|^(ein|ab|aus)(ge)?bau(en|t)?$|^installier(en|t)$|^installation$/,
+  /^(ge)?pruef(en|t|ung)$|^kontrollier(en|t)$|^kontrolle$|^(ge)?wart(en|et|ung)$/, /^(ge)?streich(en)?$|^gestrichen$|^lackier(en|t)$/];
+const taetigkeit = w => TAETIG.findIndex(r => r.test(w));
+function produktPasst(name, text) {
+  const P = woerter(name), T = woerter(text), sP = P.filter(w => taetigkeit(w) < 0), sT = T.filter(w => taetigkeit(w) < 0);
+  if (!sP.length) return P.length && P.every(x => T.some(y => gleichesWort(x, y))) ? 1 : 0;
+  const tP = P.map(taetigkeit).find(i => i >= 0), tT = T.map(taetigkeit).find(i => i >= 0);
+  if (tP != null && tT != null && tP !== tT) return 0;
+  const n = sP.filter(x => sT.some(y => gleichesWort(x, y))).length; return n ? n / Math.min(sP.length, sT.length) : 0;
+}
 
 /* Steht der Name genau so im Text? Ganze Wörter und ganze Hausnummern: „Parkstraße 1“ steckt nicht in „Parkstraße 12“. */
 const flach = x => norm(String(x || '').replace(/str\.?(?=\s|$)/gi, 'straße')).replace(/[.,]/g, ' ').replace(/\b(\d+) ([a-z])\b/g, '$1$2').replace(/\s+/g, ' ').trim();
@@ -36,6 +64,9 @@ function hausnummer(name, t) {
   const i = (' ' + t + ' ').indexOf(' ' + m[1] + ' '); if (i < 0) return 'fehlt';
   return /^\d{1,4}[a-z]?\b/.test((t + ' ').slice(i + m[1].length + 1).trim()) ? 'fremd' : 'fehlt';
 }
+
+/* Alle Namensteile als ganze Wörter im Text? Anrede und Rechtsform zählen nicht, „Bergstraße“ ist kein „Berg“ */
+const ganzGenannt = (name, t) => { const N = woerter(name).filter(w => !/^(herr|frau|familie|firma|gmbh|verwaltung)$/.test(w)); return !!N.length && N.every(w => enthaelt(t, w)); };
 
 /* Alle passenden Kunden, bester zuerst: { kunde, objekt, p, genau }. genau = Name oder Objekt steht vollständig im Text. */
 export function kundenRang(text, kunden) {
@@ -49,7 +80,7 @@ export function kundenRang(text, kunden) {
     }
     const n = flach(k.name);
     if (enthaelt(t, n)) { p += 3; genau = voll = name = true; }
-    else { const h = hausnummer(k.name, t); if (h !== 'fremd') { const ae = aehnlich(k.name, text); p += ae * 1.5; if (ae >= 0.99 && h !== 'fehlt') genau = true; if (h === 'gleich') voll = true; } }
+    else { const h = hausnummer(k.name, t); if (h !== 'fremd') { const ae = aehnlich(k.name, text); p += ae * 1.5; if (ae >= 0.99 && h !== 'fehlt' && ganzGenannt(k.name, t)) genau = true; if (h === 'gleich') voll = true; } }
     if (k.verwaltung && enthaelt(t, flach(k.verwaltung))) p += 1.5;
     if (p > 0) aus.push({ kunde: k, objekt: obj, p, genau, voll, name });
   }
@@ -68,9 +99,24 @@ export function kundeFinden(text, kunden) {
 }
 
 /* Text in Leistungsteile zerlegen: Kommas, Punkte, „und dann“; Kunden-/Objektangaben werden übersprungen */
+const LEISTUNG = /stunde|\bstd|minute|fahrt|euro|€|\bst(ü|ue)?c?k\b|\w+iert\b|\bge\w+t\b/i;
 export function teile(text) {
-  return String(text || '').replace(/str\.(?=\s|$)/gi, m => (m[0] === 'S' ? 'Straße' : 'straße')).split(/\n|;|,(?!\d)|(?<!\d\.\d{1,2})\.(?!\d)|\bund dann\b|\bdanach\b/i).map(s => s.trim()).filter(Boolean)
-    .filter(s => !/^(rechnung|neue rechnung)\b.*\b(an|fuer|für)\b/i.test(s) && !/^(objekt|kunde|fuer|für|an)\s/i.test(s));
+  return String(text || '').replace(/str\.(?=\s|$)/gi, m => (m[0] === 'S' ? 'Straße' : 'straße')).replace(/(^|\s)à(?=\s)/gi, '$1je').replace(/(\d)\s*(?:1\/2|½)/g, '$1,5').replace(/(^|\s)(?:1\/2|½)(?=\s)/g, '$10,5')
+    /* „Siphon getauscht und Anfahrt und 2 Stunden“: die Anfahrt steht immer für sich */
+    .replace(/\s+(?:und|sowie|plus)\s+(?=(?:\d+\s*x\s*)?(?:an-?\s*(?:und|\/)\s*abfahrt|anfahrt|fahrtkosten))/gi, ', ')
+    .replace(/((?:an-?\s*(?:und|\/)\s*)?abfahrt|anfahrt|fahrtkosten)\s+(?:und|sowie|plus)(?:\s+(?:dann|noch))*\s+/gi, '$1, ')
+    .split(/\n|;|,(?!\d)|(?<!\d\.\d{1,2})\.(?!\d)|\bund dann\b|\bdanach\b/i).map(s => s.trim()).filter(Boolean)
+    /* Kunden- und Objektangaben sind keine Leistung, außer es steht eine dabei („Rechnung an Müller drei Stunden Arbeit“) */
+    .filter(s => (!/^(rechnung|neue rechnung)\b.*\b(an|fuer|für)\b/i.test(s) && !/^(objekt|kunde|fuer|für|an(?!-?\s*(?:und|\/)\s*abfahrt))\s/i.test(s)) || (/^(neue )?rechnung\b/i.test(s) && LEISTUNG.test(s)));
+}
+
+/* Was außer Zeit, Preis, Anfahrt und Kundenname noch im Satzteil steht. Nur Füllwörter → '' */
+function beschreibung(teil, kunde, objekt) {
+  let t = ' ' + teil + ' '; for (const w of [kunde && kunde.name, objekt]) if (w) t = t.split(w).join(' ');
+  t = t.replace(/\b(?:ohne|keine?)\s+(?:an-?\s*(?:und|\/)\s*)?(?:abfahrt|anfahrt)\b/gi, ' ').replace(/(?:\d+\s*x\s*)?(?:\ban-?\s*(?:und|\/)\s*)?\b(?:abfahrt|anfahrt|fahrtkosten)\b/gi, ' ')
+    .replace(/(?:\S+\s+und\s+)?(?:eine\s+)?halbe\s+stunde\b/gi, ' ').replace(/\S+\s*(?:einhalb\s+)?(?:stunden?|std\.?|minuten?|min\.?)(?=\s|$)/gi, ' ').replace(/(?:\b(?:je|zu|pro|für)\s+)?\d[\d.,]*\s*(?:euro|eur|€)/gi, ' ');
+  const kern = t.split(/\s+/).filter(w => w && !/^(und|plus|sowie|mit|dann|noch|etwa|ca\.?|rund|je|zu|pro|a|stunde|in|von|für|heute|gestern|insgesamt|arbeit|arbeitszeit|gearbeitet|dauer|zeit|eine?|der|die|das|bei|an|am|objekt)$/i.test(w));
+  return kern.some(w => /[a-zäöüß]{4,}/i.test(w)) ? t.replace(/\s+/g, ' ').trim().replace(/^(und|plus|sowie|dann|noch|heute|gestern)\s+/i, '').replace(/\s+(und|plus|sowie|mit|je|zu|in|noch|dann|etwa|für)$/i, '').replace(/^./, c => c.toUpperCase()) : '';
 }
 
 /* Eine Notiz kann eine Liste sein („1. …“, „- …“). Zeilen wie „Heizung entstört, Parkstraße 7: 1x Anfahrt, 1 Stunde“
@@ -99,32 +145,42 @@ export function auswerten(text, { kunden = [], produkte = [], firma = {}, vorgab
   const fahrtSatz = S.find(s => s.art === 'pauschale' && /fahrt/i.test(s.text)); const fahrtProdukt = produkte.find(p => /fahrt/i.test(p.text || ''));
   const positionen = [];
   for (const { kopf, rest } of zeilen(text)) { const ab = positionen.length;
-  for (const teil of teile(rest)) {
-    const n = norm(teil);
+  for (let teil of teile(rest)) {
+    /* „Rechnung an Müller drei Stunden Arbeit“: der Vorspann mit dem Kundennamen gehört nicht in die Position */
+    const ohneVorspann = teil.replace(/^(neue\s+)?rechnung\s+(an|für|fuer)\s+/i, ''), vorspann = ohneVorspann !== teil; teil = ohneVorspann; if (kunde && vorspann) for (const w of [kunde.name, ...String(kunde.name || '').split(/\s+/)]) if (w && teil.toLowerCase().startsWith(w.toLowerCase() + ' ')) teil = teil.slice(w.length + 1);
+    const n = norm(teil), ohneFahrt = /\b(keine?|ohne)\s+(an ?)?(und ?)?(ab|an)?fahrt/.test(n);
     /* Reine Nennung von Kunde/Objekt ist keine Leistung; steht mehr dabei („Parkstraße 12 Licht getauscht“), bleibt die Zeile */
     if (kunde) { let u = ' ' + flach(teil) + ' '; const vor = u;
       for (const w of [kunde.name, objekt]) if (flach(w)) u = u.replace(' ' + flach(w) + ' ', ' ');
       if (u !== vor && !u.replace(/ (?=\S)/g, '  ').replace(/ (rechnung|entwurf|an|fuer|bei|in|im|der|die|das|objekt|kunde|weg|heute|gestern) /g, ' ').trim()) continue; }
-    if (/\b(an|ab)\s*(und|\/)?\s*abfahrt|anfahrt|fahrtkosten/.test(n)) {
+    if (ohneFahrt && /^(keine?|ohne)\b/.test(n)) continue;   // „keine Anfahrt“ heißt: nicht berechnen
+    if (!ohneFahrt && /\b(an|ab)\s*(und|\/)?\s*abfahrt|anfahrt|fahrtkosten/.test(n)) {
       const p = fahrtSatz ? positionAusSatz(fahrtSatz) : fahrtProdukt ? positionAusProdukt(fahrtProdukt) : { text: 'An- und Abfahrt', menge: 1, einheit: 'pauschal', ep: 0, material: false, art: 'fahrt' };
       const mal = /\b(\d{1,2})\s*x\s*(?:an|fahrt)/.exec(n); if (mal) p.menge = Number(mal[1]);
       const fp = euro(teil); if (fp != null && stunden(teil) == null) p.ep = fp;   // genannter Preis geht vor
       positionen.push(p);
       const ohne = n.replace(/\ban (und )?abfahrt\w*|\b(ab|an)fahrt\w*|\bfahrtkosten\b/g, ' | ');
-      if (!/\b(und|plus|sowie|mit|dann|noch|arbeit\w*)\b.*\b(stunden?|std)\b|\b(stunden?|std)\b.*\b(und|plus|sowie|arbeit\w*)\b/.test(ohne)) continue;   // „Anfahrt und 2 Stunden“: die Stunden kommen auch noch
+      if (!/\b(und|plus|sowie|mit|dann|noch|arbeit\w*)\b.*\b(stunden?|std)\b|\b(stunden?|std)\b.*\b(und|plus|sowie|(ge)?arbeit\w*)\b/.test(ohne)) continue;   // „Anfahrt und 2 Stunden“: die Stunden kommen auch noch
     }
     const h = stunden(teil);
-    if (h != null && /arbeit|stunde|std/.test(n)) {
+    if (h != null) {
       const p = stundePos(kopf + ' ' + teil);
-      p.menge = h; positionen.push(p); continue;
+      p.menge = h;
+      /* „Heizung repariert 2 Stunden“: die Beschreibung bleibt als Text der Position stehen */
+      const was = beschreibung(teil, kunde, objekt); if (was && !produktPasst(p.text, teil)) p.text = was;
+      /* genannter Satz („3 Stunden je 55 Euro“) geht vor; ein Betrag ohne „je“ ist unklar und wird gemeldet */
+      const genannt = euro(teil);
+      if (genannt != null) { if (/\b(je|zu|pro|a|stundensatz|stundenlohn)\b/.test(n)) p.ep = genannt; else hinweise.push('Betrag ' + String(genannt).replace('.', ',') + ' € bei „' + teil + '“ nicht übernommen: Stundensatz oder Gesamtpreis? Bitte im Editor prüfen.'); }
+      positionen.push(p); continue;
     }
     const e = euro(teil);
-    let bestP = null, bp = 0; for (const pr of produkte) { const a = aehnlich(pr.text, teil); if (a > bp) { bp = a; bestP = pr; } }
+    let bestP = null, bp = 0; for (const pr of produkte) { const a = produktPasst(pr.text, teil); if (a > bp) { bp = a; bestP = pr; } }
     let p;
     if (bestP && bp >= 0.5) p = positionAusProdukt(bestP);
     else p = { text: tausender(teil).replace(/\s*\d+(?:[.,]\d{1,2})?\s*(?:euro|eur|€)\s*$/i, '').replace(/\s*\(?(?:bitte )?abrechnen\)?\s*$/i, '').replace(/^./, c => c.toUpperCase()), menge: 1, einheit: 'pauschal', ep: 0, kategorie: kat(teil) };
     if (/material|kleinteile|duebel|dübel|schrauben/i.test(teil)) { p.material = true; p.kategorie = 'Material'; }
-    const mz = /^(\d+(?:[.,]\d+)?|\w+)\s+(?:stueck|stück|stk)\b/i.exec(teil); if (mz && zahlWort(mz[1]) != null) { p.menge = zahlWort(mz[1]); p.einheit = 'Stk.'; }
+    const mz = new RegExp('(?:^|\\s)' + ZAHL + '\\s+(?:stueck|stk)\\b').exec(n);
+    if (mz && zahlWort(mz[1]) != null) { p.menge = zahlWort(mz[1]); p.einheit = 'Stk.'; p.text = p.text.replace(/\s*\S+\s+(?:stück|stueck|stk)\b\.?(?:\s+(?:je|zu))?\s*/i, ' ').replace(/\s+(je|zu)\s*$/i, '').trim().replace(/^./, c => c.toUpperCase()) || 'Position'; }
     if (e != null) p.ep = e;
     if (p.text) positionen.push(p);
   }

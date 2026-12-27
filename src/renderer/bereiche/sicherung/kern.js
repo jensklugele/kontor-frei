@@ -5,10 +5,11 @@ export const sicherungsName = (d = new Date()) => 'Kontor-Sicherung_' + stempel(
 export const huelle = (daten, d = new Date()) => ({ kontor: 'Sicherung', erstellt: d.toISOString(), daten });
 export const jahresordner = jahr => 'Rechnungen ' + jahr;
 
-/* DATEV-Datei eines Jahres (unveränderter Kern HMS_DATEV). liste: Rechnungen, kunden: [{kdnr, debitor}] */
+/* DATEV-Datei eines Jahres. Welche Buchung ins Jahr gehört, entscheidet der Buchungstag im Kern, nicht das Rechnungsjahr:
+   Eine im Dezember geschriebene Jahresrechnung fürs nächste Jahr wird im Januar gebucht. liste: Rechnungen ALLER Jahre, kunden: [{kdnr, debitor}] */
 export function datevDatei(DATEV, calc, { liste, kunden, firma, jahr, probe = false }) {
   const debitoren = {}; for (const k of kunden) if (k.debitor) debitoren[String(k.kdnr)] = k.debitor;
-  const r = DATEV.csv(liste.filter(i => String(i.jahr) === String(jahr)), calc, { ...DATEV.DEFAULTS, ...((firma && firma.datev) || {}), jahr, probe: !!probe, debitoren });
+  const r = DATEV.csv(liste, calc, { ...DATEV.DEFAULTS, ...((firma && firma.datev) || {}), jahr, probe: !!probe, debitoren });
   return { ...r, bytes: DATEV.cp1252(r.text) };
 }
 /* Sicherung ist fällig, wenn die letzte PC-Sicherung älter als 20 Stunden ist (wie die Tagessicherung in 2.2.4) */

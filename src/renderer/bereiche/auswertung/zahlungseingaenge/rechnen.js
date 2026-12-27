@@ -47,7 +47,7 @@ const r2neu = v => { const x = Number(v) || 0; const s = x < 0 ? -1 : 1; return 
 export function bruttoVon(doc) {
   /* Immer genau wie die Rechnung selbst rechnen (inkl. korrigierter Cent-Rundung) */
   if (typeof globalThis !== 'undefined' && globalThis.HMS && typeof globalThis.HMS.calc === 'function') return globalThis.HMS.calc(doc).brutto;
-  const r2 = doc.festgeschrieben && !doc.rundung ? r2alt : r2neu;   // wie rundungFuer im Rechenkern
+  const r2 = doc.altRundung || (doc.festgeschrieben && !doc.rundung) ? r2alt : r2neu;   // wie rundungFuer im Rechenkern
   const pos = (doc.positionen || []).filter(p => p.typ !== 'kommentar').map(p => r2(Number(p.ep || 0) * Number(p.menge || 0)));
   const netto = r2(pos.reduce((s, x) => s + x, 0));
   const satz = doc.ustSatz == null ? 19 : Number(doc.ustSatz);
@@ -71,7 +71,7 @@ export function belegAusZeile(z) {
     nr: z.nr, datum: d.datum || null, von: d.von || null, bis: d.bis || null, kunde: String(empf.find(x => String(x || '').trim()) || d.kdnr || '').trim(),
     brutto: bruttoVon(d), ...nettoUst(d), status: z.status || d.status, art: z.art || d.art || null, abschlag: d.abschlag === true || d.abschlag === 'true',
     tage: d.tage ?? null, faellig: d.faellig || null, festgeschriebenAm: z.festgeschrieben_am || null,
-    versendetAm: d.versendetAm || null, bezahltAm: d.bezahltAm || null
+    bezugNr: (d.bezug && d.bezug.nr) || null, versendetAm: d.versendetAm || null, bezahltAm: d.bezahltAm || null
   };
 }
 
@@ -92,6 +92,7 @@ export const istGeschrieben = r => [...UNBEZAHLT, 'bezahlt'].includes(r.status) 
 /* Anzeige-Status: offen | bezahlt | ueberfaellig */
 export function zahlStatus(r, heute, standardZiel = STANDARD_ZIEL) {
   if (r.status === 'bezahlt') return 'bezahlt';
+  if (istAbschlagsrechnung(r)) return 'offen';   // läuft in Monatsraten, der Jahresbetrag ist nie auf einmal überfällig (wie im Mahnwesen)
   const f = faelligAm(r, standardZiel);
   return f && f < heute ? 'ueberfaellig' : 'offen';
 }
@@ -168,11 +169,11 @@ export function offeneJeJahr(offen, heute, hoechstens = 3) {
 }
 
 /* ---------- Die vier Kacheln der Übersicht (unverändert in der Bedeutung wie in 2.2.1) ---------- */
-export function kacheln(rechnungen, { heute }) {
+export function kacheln(rechnungen, { heute, standardZiel = STANDARD_ZIEL }) {
   const jahr = String(heute).slice(0, 4);
   const offen = rechnungen.filter(istUnbezahlt);
   const bezahlt = rechnungen.filter(r => r.status === 'bezahlt' && String(r.bezahltAm || '').slice(0, 4) === jahr);
-  const ueberfaellig = offen.filter(r => zahlStatus(r, heute) === 'ueberfaellig');
+  const ueberfaellig = offen.filter(r => zahlStatus(r, heute, standardZiel) === 'ueberfaellig');
   return {
     offeneForderungen: { summe: summeVon(offen), anzahl: offen.length, jahre: offeneJeJahr(offen, heute) },
     ueberfaellig: { summe: summeVon(ueberfaellig), anzahl: ueberfaellig.length },

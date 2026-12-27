@@ -60,8 +60,8 @@ export function satzZuAusdruck(satz) {
     else if (t === 'prozent') { // „… plus 19 Prozent“ gilt für alles davor
       if (aus.length >= 3 && /^[+−]$/.test(aus[aus.length - 2])) { const p = aus.pop(); const op = aus.pop(); const vor = aus.splice(0); aus.push('(', ...vor, ')', '×', `(1${op === '+' ? '+' : '−'}${p}%)`); } else aus.push('%'); }
     else if (t === 'prozentvon') aus.push('%', '×');
-    else if (t === 'mwstplus') aus.push('×', '1,19');
-    else if (t === 'mwstminus') aus.push('÷', '1,19');
+    else if (t === 'mwstplus' || t === 'mwstminus') {   // gilt für alles davor: „100 plus 50 plus Mehrwertsteuer“
+      if (aus.some(x => /^[+−]$/.test(x)) && !aus.__netto) aus.unshift('('), aus.push(')'); aus.push(t === 'mwstplus' ? '×' : '÷', '1,19'); }
     else if (t === 'bruttovon') aus.push('1,19', '×');
     else if (t === 'nettovon') { aus.push('('); aus.__netto = (aus.__netto || 0) + 1; }
     // Füllwörter (was ist, rechne, bitte, euro, stunden …) werden übergangen
@@ -75,7 +75,9 @@ export function satzZuAusdruck(satz) {
 /* Übernahme-Ziel aus dem Satz: „übernimm das als Preis / in die Rechnung / Menge“ */
 export function uebernahmeZiel(satz) {
   const s = n(satz); if (!/\b(uebernimm|uebernehmen|eintragen|trag(e)?\s.*\bein|setz(e)?)\b/.test(s)) return null;
-  if (/\bmenge|anzahl|stueck|stunden\b/.test(s)) return 'menge';
-  if (/\bpreis|einzelpreis|ep\b/.test(s)) return 'ep';
+  /* Es zählt, was hinter „als / in / bei“ steht, nicht die Stunden aus der Rechenaufgabe davor */
+  const nach = [...s.matchAll(/\b(?:als|in|ins|bei)\s+([a-z ]+)/g)].map(m => m[1]).join(' '); const ort = /menge|anzahl|stueck|stunden|preis/.test(nach) ? nach : s;
+  if (/\b(einzelpreis|preis|ep)\b/.test(ort)) return 'ep';
+  if (/\b(menge|anzahl|stueck|stunden)\b/.test(ort)) return 'menge';
   return 'feld';
 }

@@ -30,7 +30,7 @@ export function saetzeAnbringen(el, k, einfuegen) {
       panel.innerHTML = `<div class="satz-kopf"><h2>Konditionen</h2><button type="button" class="knopf klein" data-zu aria-label="Schließen">✕</button></div>
         ${L.length ? ARTEN.map(([art, titel]) => { const g = L.filter(s => s.art === art); return g.length ? `<h3>${titel}</h3><ul>${g.map(s => `<li><button type="button" class="satz-zeile" data-id="${esc(s.id)}"><span>${esc(s.text)}</span><b>${wertText(s)}</b><i aria-hidden="true">+</i></button></li>`).join('')}</ul>` : ''; }).join('')
           : '<p class="blass">Noch keine Konditionen. Lege einmal deine Stundensätze, Anfahrtspauschalen, Zuschläge und Rabatte an – danach fügst du sie hier mit einem Klick ein.</p>'}
-        <p class="blass klein">Klick fügt die Position ein. Zuschläge „auf Arbeit“ gelten für die Arbeitspositionen ohne Anfahrt und Material, Rabatte „auf alles“ für alle Positionen. Kontor rechnet sie bei jeder Änderung neu aus.</p>
+        <p class="blass klein">Klick fügt die Position ein. Zuschläge „auf Arbeit“ gelten für die Arbeitspositionen ohne Anfahrt und Material, Rabatte „auf alles“ für alle Positionen außer Zuschlägen. Kontor rechnet sie bei jeder Änderung neu aus.</p>
         <div class="knoepfe"><button type="button" class="knopf" data-bea ${nurLesen ? 'disabled title="Datenbank nur zum Lesen geöffnet"' : ''}>Sätze bearbeiten</button></div>`;
       panel.querySelectorAll('[data-id]').forEach(b => { b.onclick = () => { const s = L.find(x => x.id === b.dataset.id); einfuegen(positionAusSatz(s)); meldung('Eingefügt: ' + s.text); }; });
       panel.querySelector('[data-bea]').onclick = () => auf(true);

@@ -82,7 +82,13 @@ export function rechnerKnopf() { const el = document.getElementById('rechner'); 
 /* zuletzt benutztes Zahlenfeld im Arbeitsbereich merken (Menge, Preis …) */
 let letztesFeld = null;
 if (typeof document !== 'undefined') document.addEventListener('focusin', ev => { const f = ev.target; if (f && f.matches && f.matches('#ansicht input:not([type=checkbox]):not([type=radio]):not([type=date]):not([type=file])')) letztesFeld = f; });
-function zielFeld(ziel) {
+/* In der Brutto-Ansicht ist das Netto-Feld gesperrt: dann ins offene Brutto-Feld derselben Zeile schreiben, nie in ein gesperrtes */
+function offenesFeld(f) {
+  if (!f || !f.readOnly) return f;
+  const tr = f.closest('tr'), b = tr && tr.querySelector('[data-epb]'); return b && !b.readOnly ? b : null;
+}
+function zielFeld(ziel) { return offenesFeld(zielSuchen(ziel)); }
+function zielSuchen(ziel) {
   const imEditor = s => document.querySelector('#ansicht ' + s);
   if (ziel === 'ep' || ziel === 'menge') { const zeile = letztesFeld && letztesFeld.closest('tr'); const f = (zeile && zeile.querySelector(`[data-k="${ziel}"]`)) || [...document.querySelectorAll(`#ansicht [data-k="${ziel}"]`)].pop(); if (f) return f; }
   return letztesFeld && document.contains(letztesFeld) ? letztesFeld : imEditor('[data-k="ep"]');

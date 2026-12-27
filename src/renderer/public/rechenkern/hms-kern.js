@@ -6,7 +6,7 @@
      r2alt ist die frühere Rundung – sie gilt weiter für Rechnungen, die vor dieser Korrektur festgeschrieben wurden (unverändert wie im gespeicherten XML). */
   const r2alt = (v) => Math.round((Number(v) + Number.EPSILON) * 100) / 100;
   const r2 = (v) => { const x = Number(v) || 0; const s = x < 0 ? -1 : 1; return s * Math.round(Number((Math.abs(x) * 100).toPrecision(15))) / 100; };
-  const rundungFuer = (inv) => (inv && inv.festgeschrieben && !inv.rundung ? r2alt : r2);
+  const rundungFuer = (inv) => (inv && (inv.altRundung || (inv.festgeschrieben && !inv.rundung)) ? r2alt : r2);   // altRundung: Storno einer sehr alten Rechnung, auf den Cent wie das Original
   const eur = (v) => (v == null || isNaN(v) ? '' : r2(v).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €');
   const num = (v, d = 2) => Number(v).toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
   const dmy = (iso) => { if (!iso) return ''; const [y, m, d] = String(iso).slice(0, 10).split('-'); return `${d}.${m}.${y}`; };

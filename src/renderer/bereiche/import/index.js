@@ -47,11 +47,11 @@ async function ausfuehren(el, L, B, kunden, nrs) {
   const speichern = (tab, id, doc) => db.abfrage('select rechnung.speichern($1, $2, $3::jsonb)', [tab, id, JSON.stringify(doc)]);
   try {
     if (IMP.typ === 'kunden') {
-      let max = Math.max(1000, ...[...kunden.keys()].map(Number).filter(x => !isNaN(x)));
+      let max = Math.max(1000, ...[...kunden.keys(), ...B.map(k => k.kdnr).filter(Boolean)].map(Number).filter(x => !isNaN(x)));   // auch Nummern aus der Datei sind vergeben
       for (const k of B) {
         const kd = k.kdnr || String(++max); const ex = kunden.get(kd);
-        if (ex) { if (!ex.email && k.email) { await speichern('kunden', kd, { ...ex, email: k.email }); n++; } else skip++; }
-        else { if (!/^[A-Za-z0-9_-]+$/.test(kd)) { skip++; continue; } await speichern('kunden', kd, { kdnr: kd, name: k.name, adresse: k.adresse, email: k.email, verwaltung: '', objekte: [], hinweis: 'Import Sevdesk' }); kunden.set(kd, { kdnr: kd }); n++; }
+        if (ex) { if (!ex.email && k.email) { const mit = { ...ex, email: k.email }; await speichern('kunden', kd, mit); kunden.set(kd, mit); n++; } else skip++; }
+        else { if (!/^[A-Za-z0-9_-]+$/.test(kd)) { skip++; continue; } const neu = { kdnr: kd, name: k.name, adresse: k.adresse, email: k.email, verwaltung: '', objekte: [], hinweis: 'Import Sevdesk' }; await speichern('kunden', kd, neu); kunden.set(kd, neu); n++; }
         st.textContent = n + ' übernommen …';
       }
     } else {

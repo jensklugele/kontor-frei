@@ -11,7 +11,13 @@
   const IX = Object.fromEntries(COLS.map((c, i) => [c, i]));
 
   const DEFAULTS = { berater: '', mandant: '', skr: '03', kontenlaenge: 4, erloes19: '', debitorBasis: 10000, monatlich: false, versteuerung: 'ist' };
-  const erloesKonto = (o) => o.erloes19 || (String(o.skr) === '04' ? '4400' : '8400');
+  /* Erlöskonto nach Steuersatz und Leistungsjahr. 19 %: eigenes Konto oder 8400/4400. 7 %: 8300/4300.
+     0 % = Kleinunternehmer: seit 2026 steuerfrei nach § 19 UStG 8192/4184, davor 8195/4185. Andere Sätze: 8200/4200 (ohne Automatik). */
+  const erloesKonto = (o, satz = 19, jahr = 2026) => { const v4 = String(o.skr) === '04'; const s = Number(satz);
+    if (s === 19) return o.erloes19 || (v4 ? '4400' : '8400');
+    if (s === 7) return v4 ? '4300' : '8300';
+    if (s === 0) return Number(jahr) >= 2026 ? (v4 ? '4184' : '8192') : (v4 ? '4185' : '8195');
+    return v4 ? '4200' : '8200'; };
   const q = (s) => '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"';
   const num = (v) => r2(Math.abs(v)).toFixed(2).replace('.', ',');
   const ymd = (iso) => String(iso).slice(0, 10).replace(/-/g, '');
@@ -31,28 +37,35 @@
     return out;
   }
 
-  /* Buchungszeilen für eine Rechnung. calc = HMS.calc */
+  /* Buchungstag: Jahresrechnung mit Abschlägen, die vor dem Leistungsbeginn geschrieben wurde, zählt im ersten Leistungsmonat (z. B. Januar 2027) */
+  const buchungstag = (inv) => ((inv.abschlag && inv.von && String(inv.datum) < String(inv.von)) ? inv.von : inv.datum);
+
+  /* Buchungszeilen für eine Rechnung. calc = HMS.calc. o.originale: Map Nr. → Rechnung, damit ein Storno im selben Zeitraum gebucht wird wie das Original */
   function zeilen(inv, calc, o) {
     const c = calc(inv); const storno = inv.art === 'storno';
     const brutto = r2(c.brutto); const sh = storno ? 'H' : 'S';
-    const deb = debitor(inv.kdnr, o), erl = erloesKonto(o);
+    const deb = debitor(inv.kdnr, o), erl = erloesKonto(o, c.satz, String(inv.bis || inv.von || inv.datum).slice(0, 4));
     const weg = inv.status === 'storniert';
     const text = clip((storno ? 'Storno zu ' + (inv.bezug && inv.bezug.nr || '') + ' ' : (weg ? 'STORNIERT ' : '')) + (inv.objekt || inv.betreff || ''), 60);
     const basis = { deb, erl, sh, nr: beleg(inv.nr), bezug: beleg(storno ? (inv.bezug && inv.bezug.nr) : (weg ? inv.storniertDurch : '')) };
+    const orig = storno && inv.bezug && o.originale ? o.originale.get(String(inv.bezug.nr)) : null;
+    const spaeter = (tag) => (storno && String(tag) < String(inv.datum) ? inv.datum : tag);   // ein Storno wird nie vor seinem eigenen Datum gebucht
+    const abschlag = inv.abschlag || !!(orig && orig.abschlag);
     const mon = (inv.von && inv.bis) ? monate(inv.von, inv.bis) : [];
-    if (o.monatlich && inv.abschlag && mon.length > 1) {
+    if (o.monatlich && abschlag && mon.length > 1) {
       const teil = r2(brutto / mon.length); let rest = r2(brutto - teil * (mon.length - 1));
-      return mon.map((m, i) => ({ ...basis, betrag: i === mon.length - 1 ? rest : teil, datum: m,
+      return mon.map((m, i) => ({ ...basis, betrag: i === mon.length - 1 ? rest : teil, datum: spaeter(m),
         text: clip(text + ' ' + m.slice(5, 7) + '/' + m.slice(0, 4), 60), leistung: m }));
     }
     /* Bilanzierung: Jahresrechnung als Forderung in einer Summe, gebucht im ersten Leistungsmonat (z. B. Januar 2027) */
-    const dat = (inv.abschlag && inv.von && String(inv.datum) < String(inv.von)) ? inv.von : inv.datum;
+    const dat = orig ? spaeter(buchungstag(orig)) : buchungstag(inv);
     return [{ ...basis, betrag: brutto, datum: dat, text, leistung: inv.von || inv.datum }];
   }
 
   /* list: Rechnungen; jahr: Wirtschaftsjahr; probe: true = Entwürfe zulassen, Kennzeichnung im Namen */
   function csv(list, calc, opt) {
     const o = { ...DEFAULTS, ...(opt || {}) }; const jahr = String(o.jahr);
+    o.originale = new Map(list.filter((i) => i.art !== 'storno').map((i) => [String(i.nr), i]));
     const rows = [];
     for (const inv of list) {
       if (!o.probe && (inv.status === 'entwurf' || !inv.status)) continue;

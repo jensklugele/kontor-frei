@@ -123,6 +123,9 @@ Seit 3.2.51 fragt Kontor vor jedem Entwurf aus einer Notiz oder einem Diktat, ob
 Seit 3.2.52 lassen sich Rechnungen mit Rabatt festschreiben, auch die E-Rechnung stimmt dabei. Wer Kleinunternehmer ist und 0 % Umsatzsteuer einstellt,
 bekommt den nötigen Hinweis auf § 19 UStG automatisch in Rechnung und E-Rechnung.
 
+Seit 3.2.53 steht eine Jahresrechnung fürs neue Jahr auch im DATEV-Export des neuen Jahres, Mahnungen bei Abschlägen fordern nur die fälligen Raten, und das Diktat versteht
+„eine Stunde und 30 Minuten“ genauso wie „vier Stück je 25 Euro“. Gefunden hat die meisten dieser Fehler ein [Prüfbericht von Ille](https://github.com/jensklugele/kontor-frei/issues/1). Danke dafür!
+
 ## So sieht es aus
 
 **Neu: die Oberfläche „Horizont“.** Schwarz und Lila, dunkles Glas, Leisten aus einem Guss. Beim Start zieht ein kleines

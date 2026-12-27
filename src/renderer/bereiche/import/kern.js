@@ -21,7 +21,8 @@ export function parseCSV(t) {
   if (f || row.length) { row.push(f.replace(/\r$/, '')); rows.push(row); }
   return rows.filter(r => r.some(c => String(c).trim()));
 }
-export const deNum = v => { let s = String(v == null ? '' : v).replace(/[€\s]/g, ''); if (!s) return NaN; if (/,\d{1,2}$/.test(s)) s = s.replace(/\./g, '').replace(',', '.'); else s = s.replace(/,/g, ''); return Number(s); };
+export const deNum = v => { let s = String(v == null ? '' : v).replace(/[€\s]/g, ''); if (!s) return NaN; if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');   // „1.500“ sind eintausendfünfhundert
+  else if (/,\d{1,2}$/.test(s)) s = s.replace(/\./g, '').replace(',', '.'); else s = s.replace(/,/g, ''); return Number(s); };
 export const deDate = v => { const s = String(v || '').trim(); let m = /^(\d{1,2})\.(\d{1,2})\.(\d{2,4})/.exec(s); if (m) { const y = m[3].length === 2 ? '20' + m[3] : m[3]; return `${y}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; } m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s); return m ? m[0] : ''; };
 
 /* Art der Datei aus den Spaltenköpfen */

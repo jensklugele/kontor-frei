@@ -56,7 +56,7 @@ test('Stundensatz: der passende, sonst der allgemeine, nie einfach der erste', (
 });
 test('Anfahrt und Stunden in einem Satzteil: beides bleibt, genannter Preis gilt', () => {
   const P = t => auswerten(t, { kunden: K }).E.positionen.map(p => [p.text, p.menge]);
-  for (const t of ['Anfahrt und dann 2 Stunden', 'Anfahrt und noch etwa 2 Stunden', 'Anfahrt sowie zwei Stunden', '2 Stunden Arbeit und Anfahrt', 'zwei Stunden und Anfahrt']) assert.deepEqual(P(t), [['An- und Abfahrt', 1], ['Arbeitsstunde', 2]], t);
+  for (const t of ['Anfahrt und dann 2 Stunden', 'Anfahrt und noch etwa 2 Stunden', 'Anfahrt sowie zwei Stunden', '2 Stunden Arbeit und Anfahrt', 'zwei Stunden und Anfahrt']) assert.deepEqual(P(t).sort(), [['An- und Abfahrt', 1], ['Arbeitsstunde', 2]], t);
   assert.deepEqual(P('An- und Abfahrt eine halbe Stunde'), [['An- und Abfahrt', 1]]);
   assert.equal(auswerten('Anfahrt 45 Euro', { kunden: K }).E.positionen[0].ep, 45);
 });

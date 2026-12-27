@@ -1,5 +1,6 @@
 // Bereich „Diktat“: Rechnung in Worten (gesprochen über die Diktierfunktion des Systems oder getippt) → Entwurf → Editor.
 // Läuft ohne Internet und ohne KI-Dienst (Datenschutz); die Erkennung folgt festen Regeln, alles Unsichere wird angezeigt.
+import { ustFuer } from '../rechnungen/schreiben.js';
 import { esc, EUR, meldung, fehlertext, db } from '../../kern/oberflaeche.js';
 import { kontextLaden } from '../rechnungen/editor.js';
 import { auswerten } from './kern.js';
@@ -44,7 +45,7 @@ async function zeigen(el) {
 }
 
 function ergebnis(el) {
-  const { E, kunde, hinweise } = ERG; const c = window.HMS.calc({ ustSatz: 19, ...E, positionen: E.positionen });
+  const { E, kunde, hinweise } = ERG; const c = window.HMS.calc({ ustSatz: ustFuer(ERG.firma), ...E, positionen: E.positionen });
   const box = el.querySelector('#dk-erg');
   box.innerHTML = `<div class="karte"><h2 class="unter">Entwurf</h2>
     <p><strong>${esc(kunde ? kunde.name : 'Kunde nicht erkannt')}</strong>${kunde ? ' (Kd-Nr. ' + esc(kunde.kdnr) + ')' : ''}${E.objekt ? '<br>Objekt: ' + esc(E.objekt) : ''}${kunde ? '<br><span class="blass">Versand an: ' + (E.email ? esc(E.email) : 'keine E-Mail-Adresse') + '</span>' : ''}</p>

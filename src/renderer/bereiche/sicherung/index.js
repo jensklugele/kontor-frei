@@ -36,10 +36,11 @@ export async function ablageNachFestschreiben(nr) {
     const j = z.jahr || Number(String(inv.datum).slice(0, 4));
     await window.kontor.ablage.schreiben(jahresordner(j) + '/' + dateiname(inv) + '.pdf', bytes);
     await datevAblegen(j, firma);
+    const bis = Number(String(inv.bis || '').slice(0, 4)); if (bis && bis !== Number(j)) await datevAblegen(bis, firma);   // Jahresrechnung fürs nächste Jahr (oder ihr Storno)
   } catch (e) { meldung('Ablage nach dem Festschreiben fehlgeschlagen: ' + fehlertext(e), true); }
 }
 export async function datevDaten(jahr, firma, probe) {
-  const liste = (await db.abfrage('select nr, status, art, jahr, doc from rechnung.rechnungen where jahr = $1', [Number(jahr)])).map(z => ({ ...z.doc, nr: z.nr, status: z.status, jahr: z.jahr }));
+  const liste = (await db.abfrage('select nr, status, art, jahr, doc from rechnung.rechnungen')).map(z => ({ ...z.doc, nr: z.nr, status: z.status, jahr: z.jahr }));
   const kunden = (await db.abfrage('select kdnr, doc from rechnung.kunden')).map(z => ({ kdnr: z.kdnr, debitor: z.doc.debitor }));
   return datevDatei(window.HMS_DATEV, window.HMS.calc, { liste, kunden, firma, jahr, probe });
 }

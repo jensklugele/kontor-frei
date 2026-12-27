@@ -25,7 +25,8 @@ export function abgabeFrist(monat) {
 }
 /* Belege → Buchungen in Cent (netto, ust). Storno immer negativ. */
 export function buchungen(belege) {
-  return belege.filter(r => ZAEHLT.includes(r.status) && !r.abschlag && r.datum).map(r => {
+  const ab = new Set(belege.filter(r => r.abschlag).map(r => String(r.nr)));   // Storno einer Abschlagsrechnung bleibt draußen wie das Original
+  return belege.filter(r => ZAEHLT.includes(r.status) && !r.abschlag && r.datum && !(r.art === 'storno' && r.bezugNr && ab.has(String(r.bezugNr)))).map(r => {
     const vz = r.art === 'storno' ? -1 : 1;
     const b = Math.abs(cent(r.brutto));
     const n = r.netto != null ? Math.abs(cent(r.netto)) : Math.round(b / 1.19);
@@ -34,7 +35,7 @@ export function buchungen(belege) {
 }
 
 /* Alles für einen Monat. art: 'soll' (nach Rechnungsdatum) oder 'ist' (nach Zahlungseingang). */
-export function monatsDaten(belege, monat, { art = 'soll', heute } = {}) {
+export function monatsDaten(belege, monat, { art = 'soll', heute, standardZiel } = {}) {
   const B = buchungen(belege);
   const zuord = r => art === 'ist' ? (r.status === 'bezahlt' && r.bezahltAm ? mk(r.bezahltAm) : null) : mk(r.datum);
   const imMonat = k => B.filter(r => zuord(r) === k);
@@ -44,7 +45,7 @@ export function monatsDaten(belege, monat, { art = 'soll', heute } = {}) {
   for (const r of dies) {   // Stornos und stornierte Rechnungen heben sich auf und bleiben aus dem Ring
     if (r.art === 'storno' || r.status === 'storniert') continue;
     if (r.status === 'bezahlt') ring.bezahlt += r.nC;
-    else if (faelligAm(r) && faelligAm(r) < heute) ring.ueberfaellig += r.nC;
+    else if (faelligAm(r, standardZiel) && faelligAm(r, standardZiel) < heute) ring.ueberfaellig += r.nC;
     else ring.offen += r.nC;
   }
   const verlauf = Array.from({ length: 12 }, (_, i) => { const k = mkPlus(monat, i - 11); const l = imMonat(k); return { k, n: summe(l), u: summe(l, 'uC') }; });
@@ -135,7 +136,7 @@ export function monatsblickAnbringen(box, quelle) {
   const zeichnen = async () => {
     const pos = box.scrollTop;
     const belege = await quelle.rechnungen();
-    const d = monatsDaten(belege, monat, { art: lies('kontor-mb-art', 'soll'), heute: quelle.heute() });
+    const d = monatsDaten(belege, monat, { art: lies('kontor-mb-art', 'soll'), heute: quelle.heute(), standardZiel: quelle.standardZiel });
     const html = monatsblickHtml(d, { heuteMonat });
     if (html === box._mbHtml) return;   // nichts geändert → nicht neu zeichnen (kein Flackern, kein Springen)
     box._mbHtml = html; box.innerHTML = html;

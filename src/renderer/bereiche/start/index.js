@@ -61,7 +61,7 @@ export default {
     el.querySelector('#st-aus').onclick = () => import('../sicherung/allessichern.js').then(m => m.allesSichern({ aus: true }));
     /* Geld, das wirklich hereinkommt (Forderungen, Bezahlt, erwartete Eingänge), steht immer brutto da, egal was oben gewählt ist. */
     const kachelnZeichnen = async () => {
-      const k = kacheln(await QUELLE.rechnungen(), { heute: QUELLE.heute() });
+      const k = kacheln(await QUELLE.rechnungen(), { heute: QUELLE.heute(), standardZiel: QUELLE.standardZiel });
       const box = el.querySelector('#st-kacheln'); if (!box) return;
       const ueb = k.ueberfaellig || { anzahl: 0 };
       box.innerHTML = [

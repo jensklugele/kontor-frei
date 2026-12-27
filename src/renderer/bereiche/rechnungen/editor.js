@@ -92,7 +92,7 @@ export async function festschreiben(E, k, { rueckfrage = true } = {}) {
     const am = new Date().toISOString();
     const xml = window.HMS.xrechnung(inv, k.firma, kunde);
     const xmlHash = await window.HMS.sha256(xml); const hash = await window.HMS.sha256(window.HMS.canon(inv));
-    const doc = { ...inv, rundung: 2, ...(window.HMS.calc(inv).satz === 0 ? { steuerfrei: 19 } : {}), festgeschrieben: { am, hash, xmlHash } };   /* rundung 2 = korrigierte Cent-Rundung (wie im XML dieser Rechnung) */
+    const doc = { ...inv, rundung: 2, ...(inv.art !== 'storno' && !inv.tage ? { tage: Number(k.firma.zahlungszielTage || 14) } : {}), ...(window.HMS.calc(inv).satz === 0 ? { steuerfrei: 19 } : {}), festgeschrieben: { am, hash, xmlHash } };   /* rundung 2 = korrigierte Cent-Rundung (wie im XML dieser Rechnung) */
     const g = inv.art === 'storno' ? -1 : 1;
     await db.abfrage('select rechnung.festschreiben($1, $2::jsonb, $3, $4::jsonb, $5::jsonb)',
       [inv.nr, JSON.stringify(doc), xml, JSON.stringify(k.firma), JSON.stringify({ brutto: g * window.HMS.calc(inv).brutto, kdnr: inv.kdnr || '', art: inv.art || '' })]);

@@ -2,7 +2,7 @@
 // Logo kommt aus den Firmendaten (logoBild), nicht aus dem Programmtext.
 import { STUFEN, eur, dmy, heute, faelligAm, mahnungen, anrede } from './kern.js';
 
-export function mahnPdf(jsPDF, { I, st, frist, geb, T, firma = {}, kunde = {}, brutto, iso = heute() }) {
+export function mahnPdf(jsPDF, { I, st, frist, geb, T, firma = {}, kunde = {}, brutto, rate = null, iso = heute() }) {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' }); const f = firma;
   const L = 24, R = 188, W = R - L, AK = [109, 40, 217]; let y;
   try { if (f.logoBild) doc.addImage(f.logoBild, f.logoBild.indexOf('image/png') > 0 ? 'PNG' : 'JPEG', R - 48, 12, 48, 0); } catch (e) { /* Logo optional */ }
@@ -19,7 +19,7 @@ export function mahnPdf(jsPDF, { I, st, frist, geb, T, firma = {}, kunde = {}, b
   para(anrede(kunde)); T.absaetze.forEach(para); y += 2;
   const row = (a, b, fett) => { doc.setFont('helvetica', fett ? 'bold' : 'normal'); doc.text(a, L + 3, y); doc.text(b, R - 3, y, { align: 'right' }); y += 6.2; };
   doc.setFillColor(244, 240, 250); doc.rect(L, y - 4.6, W, 7, 'F'); doc.setFontSize(9); doc.setTextColor(...AK); row('AUFSTELLUNG', 'BETRAG', true); doc.setTextColor(0); doc.setFontSize(10.5);
-  row('Rechnung ' + I.nr + ' vom ' + dmy(I.datum) + ', fällig am ' + dmy(faelligAm(I, f)), eur(brutto));
+  row(rate ? 'Offene Abschläge zu Rechnung ' + I.nr + ' vom ' + dmy(I.datum) : 'Rechnung ' + I.nr + ' vom ' + dmy(I.datum) + ', fällig am ' + dmy(faelligAm(I, f)), eur(brutto));
   mahnungen(I).forEach(m => { if (Number(m.gebuehr) > 0) row('Mahngebühr ' + (STUFEN[m.stufe] || {}).t + ' vom ' + dmy(m.am), eur(m.gebuehr)); });
   if (geb > 0) row('Mahngebühr dieses Schreibens', eur(geb));
   doc.setDrawColor(...AK); doc.setLineWidth(0.4); doc.line(L, y - 4, R, y - 4); row('Offener Betrag, zahlbar bis ' + dmy(frist), eur(T.gesamt), true); y += 4; doc.setFont('helvetica', 'normal');

@@ -129,7 +129,7 @@ export function stornoAus(orig, { nr, grund, iso = heute() }) {
     von: orig.von || orig.datum, bis: orig.bis || orig.von || orig.datum,
     positionen: (orig.positionen || []).map(p => ({ text: p.text, menge: p.menge, einheit: p.einheit, ep: p.ep, kategorie: p.kategorie || kat(p.text),
       ...(p.typ ? { typ: p.typ } : {}), ...(Array.isArray(p.fmt) && p.fmt.length ? { fmt: p.fmt } : {}), ...(p.material != null ? { material: p.material } : {}), ...(p.art ? { art: p.art } : {}) })),
-    abschlag: false, ustSatz: orig.ustSatz == null ? 19 : orig.ustSatz, einleitung: '', bezug: { nr: orig.nr, datum: orig.datum }, grund: grund || '', leitwegId: orig.leitwegId || '' };
+    abschlag: false, ustSatz: orig.ustSatz == null ? 19 : orig.ustSatz, einleitung: '', bezug: { nr: orig.nr, datum: orig.datum }, ...(orig.altRundung || (orig.festgeschrieben && !orig.rundung) ? { altRundung: true } : {}), grund: grund || '', leitwegId: orig.leitwegId || '' };
 }
 
 /* Kopie einer Rechnung als neuer Entwurf (ohne Festschreibungs-, Versand- und Zahlungsdaten) */

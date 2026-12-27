@@ -5,7 +5,7 @@ import { rechnungsdatei, vorschauZeichnen } from '../../kern/pdf.js';
 import { ausZeile, dateiname } from '../rechnungen/kern.js';
 import { empfaengerVon, mailHtml, b64 } from '../rechnungen/versand.js';
 import { sende, versandMoeglich } from '../../kern/mailversand.js';
-import { STUFEN, eur, dmy, heute, plusTage, tageZwischen, einstellungen, gebuehrFuer, faelligAm, mahnungen, naechsteStufe, ueberfaellig, texte, mahnName, eintrag } from './kern.js';
+import { STUFEN, eur, dmy, heute, plusTage, tageZwischen, einstellungen, gebuehrFuer, faelligAm, mahnungen, naechsteStufe, ueberfaellig, texte, mahnName, eintrag, raten } from './kern.js';
 import { mahnPdf } from './pdf.js';
 import './mahnungen.css';
 
@@ -23,9 +23,9 @@ const brutto = I => window.HMS.calc(I).brutto;
 export async function anzahlUeberfaellig() { try { const d = await laden(); return ueberfaellig(d.liste, d.firma).A.length; } catch (e) { return 0; } }
 
 /* Mahnung in der Rechnung vermerken (doc.mahnungen) – über rechnung.status, landet im Protokoll */
-async function merken(nr, st, frist, geb, versand, an) {
+async function merken(nr, st, frist, geb, versand, an, betrag = null) {
   const z = (await db.abfrage('select status, doc from rechnung.rechnungen where nr = $1', [nr]))[0];
-  const liste = [...mahnungen(z.doc), eintrag(st, frist, geb, versand, an)];
+  const liste = [...mahnungen(z.doc), eintrag(st, frist, geb, versand, an, heute(), betrag)];
   await db.abfrage('select rechnung.status($1, $2, $3::jsonb, $4, $5::jsonb)',
     [nr, z.status, JSON.stringify({ mahnungen: liste }), STUFEN[st].t + (versand === 'post' ? ' erstellt (Post)' : ' versendet'), JSON.stringify({ stufe: st, frist, gebuehr: geb, an: an || '', versand })]);
 }
@@ -43,7 +43,8 @@ export async function mahnDialog(nr, { fertig = () => {} } = {}) {
   const status = await db.status();
   const f = d.firma; const m = einstellungen(f); const kunde = d.kunden.get(String(I.kdnr)) || {};
   const st0 = naechsteStufe(I); const frist0 = plusTage(heute(), m.frist); const geb0 = gebuehrFuer(st0, m);
-  const T0 = texte(I, st0, frist0, geb0, { firma: f, kunde, brutto: brutto(I) });
+  const Rt = I.abschlag ? raten(I, f, window.HMS.calc(I)) : null; const offen0 = Rt ? Rt.summe : brutto(I);
+  const T0 = texte(I, st0, frist0, geb0, { firma: f, kunde, brutto: offen0, rate: Rt && Rt.rate });
   const vorher = mahnungen(I); const an = empfaengerVon(I, kunde);
   const sperre = await versandMoeglich(f);
   const mailGeht = an.length && !sperre;
@@ -52,11 +53,12 @@ export async function mahnDialog(nr, { fertig = () => {} } = {}) {
   const e = document.createElement('div'); e.className = 'ebene';
   e.innerHTML = `<form class="dialog breit" role="dialog" aria-modal="true" aria-labelledby="mh-h">
     <h2 class="unter" id="mh-h">${esc(STUFEN[st0].t)} · Rechnung ${esc(I.nr)}</h2>
-    <p class="blass">${esc((I.empfaenger || [])[0] || kunde.name || '')}${I.objekt ? ' · ' + esc(I.objekt) : ''} · ${eur(brutto(I))} · fällig seit ${dmy(faelligAm(I, f))} (${tageZwischen(faelligAm(I, f), heute())} Tage)${vorher.length ? '<br>Bisher: ' + vorher.map(v => esc((STUFEN[v.stufe] || {}).t || '') + ' am ' + dmy(v.am)).join(', ') : ''}</p>
+    <p class="blass">${esc((I.empfaenger || [])[0] || kunde.name || '')}${I.objekt ? ' · ' + esc(I.objekt) : ''} · ${eur(brutto(I))}${Rt ? ' im Jahr, erster Abschlag' : ''} · fällig seit ${dmy(faelligAm(I, f))} (${tageZwischen(faelligAm(I, f), heute())} Tage)${vorher.length ? '<br>Bisher: ' + vorher.map(v => esc((STUFEN[v.stufe] || {}).t || '') + ' am ' + dmy(v.am)).join(', ') : ''}</p>
     <div class="felder">
       <label class="feld"><span>Stufe</span><select id="mh-st">${[1, 2, 3].map(s => `<option value="${s}" ${s === st0 ? 'selected' : ''}>${STUFEN[s].t}</option>`).join('')}</select></label>
       <label class="feld"><span>Neue Zahlungsfrist</span><input id="mh-fr" type="date" value="${frist0}"></label>
       <label class="feld"><span>Mahngebühr (€)</span><input id="mh-gb" type="number" min="0" step="0.5" value="${geb0}"></label>
+      ${Rt ? `<label class="feld breit"><span>Offener Betrag (€)</span><input id="mh-offen" type="number" min="0.01" step="0.01" required value="${offen0.toFixed(2)}"><small class="blass">Bis heute fällig: ${Rt.anzahl} ${Rt.anzahl === 1 ? 'Abschlag' : 'Abschläge'} zu je ${eur(Rt.rate)}. Kontor kennt Teilzahlungen nicht, bitte abziehen, was schon bezahlt ist.</small></label>` : ''}
       <label class="feld breit"><span>Betreff</span><input id="mh-b" value="${esc(T0.betreff)}"></label>
       <label class="feld breit"><span>E-Mail-Text</span><textarea id="mh-t" rows="11">${esc(T0.mail)}</textarea></label>
     </div>
@@ -64,24 +66,28 @@ export async function mahnDialog(nr, { fertig = () => {} } = {}) {
     <div id="mh-fort" class="fortschritt" role="status" aria-live="polite"></div>
     <div class="knoepfe"><button type="submit" class="knopf haupt" id="mh-send" ${mailGeht ? '' : 'disabled'}>Per E-Mail senden</button><button type="button" class="knopf" id="mh-vs">Vorschau</button><button type="button" class="knopf" id="mh-post">Als PDF für die Post</button><button type="button" class="knopf" data-nein>Abbrechen</button></div></form>`;
   const $ = s => e.querySelector(s);
-  const neu = () => { const s = Number($('#mh-st').value), fr = $('#mh-fr').value, g = Number($('#mh-gb').value || 0); return { s, fr, g, T: texte(I, s, fr, g, { firma: f, kunde, brutto: brutto(I) }) }; };
-  const pdf = n => mahnPdf(window.jspdf.jsPDF, { I, st: n.s, frist: n.fr, geb: n.g, T: n.T, firma: f, kunde, brutto: brutto(I) });
+  const offen = () => (Rt ? Math.round(Number(String($('#mh-offen').value).replace(',', '.')) * 100) / 100 || 0 : brutto(I));
+  const betragDa = () => { if (offen() > 0) return true; meldung('Bitte den offenen Betrag eintragen. Ist nichts offen, brauchst du auch keine Mahnung.', true); $('#mh-offen').focus(); return false; };
+  const neu = () => { const s = Number($('#mh-st').value), fr = $('#mh-fr').value, g = Number($('#mh-gb').value || 0); const o = offen(); return { s, fr, g, o, T: texte(I, s, fr, g, { firma: f, kunde, brutto: o, rate: Rt && Rt.rate }) }; };
+  const pdf = n => mahnPdf(window.jspdf.jsPDF, { I, st: n.s, frist: n.fr, geb: n.g, T: n.T, firma: f, kunde, brutto: n.o, rate: Rt && Rt.rate });
   $('#mh-st').onchange = () => { const s = Number($('#mh-st').value); $('#mh-gb').value = gebuehrFuer(s, m); const n = neu(); $('#mh-b').value = n.T.betreff; $('#mh-t').value = n.T.mail; $('#mh-h').textContent = STUFEN[n.s].t + ' · Rechnung ' + I.nr; };
   $('#mh-fr').onchange = $('#mh-gb').onchange = () => { $('#mh-t').value = neu().T.mail; };
+  if (Rt) $('#mh-offen').onchange = () => { $('#mh-t').value = neu().T.mail; };
   const zu = () => e.remove(); $('[data-nein]').onclick = zu; e.addEventListener('keydown', ev => { if (ev.key === 'Escape') zu(); });
-  $('#mh-vs').onclick = () => { const n = neu(); try { vorschauEbene(pdf(n), STUFEN[n.s].t + ' ' + I.nr); } catch (x) { meldung('Vorschau nicht möglich: ' + fehlertext(x), true); } };
+  $('#mh-vs').onclick = () => { if (!betragDa()) return; const n = neu(); try { vorschauEbene(pdf(n), STUFEN[n.s].t + ' ' + I.nr); } catch (x) { meldung('Vorschau nicht möglich: ' + fehlertext(x), true); } };
   $('#mh-post').onclick = async ev => {
+    if (!betragDa()) return;
     ev.target.disabled = true; const n = neu();
     try {
       const ort = await window.kontor.datei.speichern(mahnName(I, n.s), pdf(n));
       if (ort && !status.nurLesen && await frage('Als verschickt vermerken?', STUFEN[n.s].t + ' für ' + I.nr + ' als verschickt (per Post) vermerken?', { ja: 'Ja, vermerken' })) {
-        await merken(I.nr, n.s, n.fr, n.g, 'post', 'Post'); meldung(STUFEN[n.s].t + ' zu ' + I.nr + ' vermerkt.'); zu(); fertig();
+        await merken(I.nr, n.s, n.fr, n.g, 'post', 'Post', Rt ? n.o : null); meldung(STUFEN[n.s].t + ' zu ' + I.nr + ' vermerkt.'); zu(); fertig();
       }
     } catch (x) { meldung(fehlertext(x), true); }
     ev.target.disabled = false;
   };
   $('form').onsubmit = async ev => {
-    ev.preventDefault(); if (!mailGeht) return; const n = neu();
+    ev.preventDefault(); if (!mailGeht || !betragDa()) return; const n = neu();
     if (!f.versandVon) { meldung('Unter Einstellungen → E-Mail-Versand ist keine Absender-Adresse eingetragen.', true); return; }
     if (!await frage('Jetzt senden?', STUFEN[n.s].t + ' zu Rechnung ' + I.nr + ' jetzt an ' + an.join(', ') + ' senden?', { ja: 'Ja, senden' })) return;
     const knopf = $('#mh-send'); knopf.disabled = true; const fort = $('#mh-fort'); const schritt = t => { fort.textContent = t; };
@@ -98,7 +104,7 @@ export async function mahnDialog(nr, { fertig = () => {} } = {}) {
       const r = await sende(f, { fortschritt: (s, x) => schritt(s === 'einreihen' ? 'Wird an den Server übergeben …' : s === 'smtp' ? 'Wird über den Postausgangsserver gesendet …' : `Warte auf Bestätigung von IONOS … (${x.versuch}/${x.von})`),
         nr: I.nr, an, betreff: $('#mh-b').value, text: text + (sigT ? '\n\n' + sigT : ''), html: mailHtml(text, f), anhaenge: anh, erneut: true });
       if (r.status === 'fehler') throw new Error('Versand fehlgeschlagen: ' + (r.fehler || ''));
-      await merken(I.nr, n.s, n.fr, n.g, 'mail', an.join(', '));
+      await merken(I.nr, n.s, n.fr, n.g, 'mail', an.join(', '), Rt ? n.o : null);
       zu(); fertig();
       if (r.status === 'gesendet') meldung(STUFEN[n.s].t + ' gesendet an ' + an.join(', '));
       else if (r.status === 'test') meldung('Entwicklungsfassung: nicht wirklich gesendet – die Mail liegt als Datei vor: ' + r.datei);
