@@ -1,7 +1,9 @@
 // Bank: Kontoauszug (CSV im CAMT-Format oder CAMT.053-XML) lesen und Zahlungseingänge offenen Rechnungen zuordnen – Regeln 1:1 wie Kontor 2.2.4.
 // Ohne Oberfläche, damit es getestet werden kann. Nichts wird automatisch geändert.
+import { tabelle } from '../../kern/csv.js';
 
-export function bankZahl(v) { v = String(v || '').trim().replace(/\s|€|EUR/g, ''); if (/,\d{1,2}$/.test(v)) v = v.replace(/\./g, '').replace(',', '.'); return Number(v); }
+/* Leer oder unverständlich ergibt NaN, nie still 0. „1.500“ sind eintausendfünfhundert, „12,50-“ ist ein Abgang */
+export function bankZahl(v) { v = String(v ?? '').trim().replace(/\s|€|EUR/g, ''); if (!v) return NaN; if (/^[\d.,]+-$/.test(v)) v = '-' + v.slice(0, -1); if (/^[+-]?\d{1,3}(\.\d{3})+$/.test(v)) v = v.replace(/\./g, ''); if (/,\d{1,2}$/.test(v)) v = v.replace(/\./g, '').replace(',', '.'); return Number(v); }
 export function bankDatum(v) {
   v = String(v || '').trim(); let m = /^(\d{1,2})\.(\d{1,2})\.(\d{2,4})$/.exec(v);
   if (m) { const y = m[3].length === 2 ? '20' + m[3] : m[3]; return `${y}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; }
@@ -43,7 +45,7 @@ export function bankParse(t) {
   const cB = col(/^betrag|betrag \(eur\)|umsatz/), cZ = col(/verwendungszweck/) >= 0 ? col(/verwendungszweck/) : col(/zweck|buchungstext/),
     cD = col(/buchungstag|buchungsdatum|datum/), cN = col(/beg(ü|ue)nstigter|zahlungspflichtiger|auftraggeber|name/), cI = col(/^info$|status/);
   return R.slice(hi + 1).map(r => ({ datum: bankDatum(r[cD]), betrag: bankZahl(r[cB]), zweck: String(r[cZ] || '').replace(/\s+/g, ' ').trim(), name: cN >= 0 ? String(r[cN] || '').trim() : '', ...(cI >= 0 && /vorgemerkt/i.test(r[cI] || '') ? { vorgemerkt: true } : {}) }))
-    .filter(u => isFinite(u.betrag));
+    .map(u => (isFinite(u.betrag) && u.datum ? u : { ...u, unlesbar: true }));
 }
 
 /* Konto (IBAN) und Zeitraum der Datei */
@@ -70,7 +72,7 @@ export function trennen(U, { bekannt = new Set(), zeitraeume = [] } = {}) {
   return { neu, doppelt, vorgemerkt: U.length - gebucht.length, abdruecke: A };
 }
 /* Buchungen als Tabelle, z. B. für die Steuerberatung: jede Buchung genau einmal */
-export function alsCsv(U) { const f = t => '"' + String(t ?? '').replace(/"/g, '""') + '"'; return '\ufeff' + [['Buchungstag', 'Name', 'Verwendungszweck', 'Betrag', 'Waehrung'], ...U.map(u => [String(u.datum).split('-').reverse().join('.'), u.name, u.zweck, Number(u.betrag).toFixed(2).replace('.', ','), 'EUR'])].map(z => z.map(f).join(';')).join('\r\n') + '\r\n'; }
+export const alsCsv = U => tabelle([['Buchungstag', 'Name', 'Verwendungszweck', 'Betrag', 'Waehrung'], ...U.map(u => [String(u.datum).split('-').reverse().join('.'), u.name, u.zweck, Number(u.betrag).toFixed(2).replace('.', ','), 'EUR'])], { immer: true }) + '\r\n';
 
 /* Steht die Rechnungsnummer im Text? Leerzeichen der Bank stören nicht, aber „2026-9001“ steckt nicht in „2026-90011“ */
 export const nummerImText = (nr, t) => new RegExp('(^|[^0-9])' + String(nr).replace(/\s/g, '').split('').map(c => c.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&')).join('\\s?') + '(?![0-9])', 'i').test(t);

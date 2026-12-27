@@ -32,6 +32,7 @@ async function zeigen(el) {
       Konto: ${esc(BANK.meta.konto || 'nicht erkannt')}${BANK.kontoOk === false ? ' – <strong class="bank-rot">nicht dein Geschäftskonto (' + esc(mein) + ')!</strong>' : BANK.kontoOk ? ' ✔ Geschäftskonto' : ''}<br>
       Zeitraum: ${BANK.meta.von ? dmy(BANK.meta.von) + ' bis ' + dmy(BANK.meta.bis) : 'unbekannt'} · ${BANK.gesamt} Buchungen<br>
       <strong>${BANK.umsaetze.length} neu</strong>${BANK.schon ? ', ' + BANK.schon + ' schon früher eingelesen und weggelassen' : ''}${BANK.vorgemerkt ? ', ' + BANK.vorgemerkt + ' nur vorgemerkt (kommen, wenn die Bank sie gebucht hat)' : ''}<br>
+      ${BANK.unlesbar ? `<strong class="bank-rot">${BANK.unlesbar} ${BANK.unlesbar === 1 ? 'Zeile war' : 'Zeilen waren'} nicht lesbar und fehlen hier. Bitte im Kontoauszug nachsehen.</strong><br>` : ''}
       ${BANK.doppelt ? '<strong class="bank-rot">Diese Datei wurde bereits am ' + dmy(BANK.doppelt) + ' importiert.</strong>' : BANK.ueberlappt ? '✔ Der Zeitraum überschneidet sich mit einem früheren Auszug (' + esc(BANK.ueberlappt) + '). Die doppelten Buchungen sind schon herausgenommen.' : '✔ Neue Datei, noch nicht importiert.'}
       ${!BANK.abgelegt && !BANK.doppelt ? `<div class="knoepfe"><button type="button" class="knopf haupt" id="bk-ok" ${schreiben ? '' : 'disabled title="Datenbank nur zum Lesen geöffnet"'}>Import bestätigen und ablegen</button></div>` : BANK.abgelegt ? '<br>✔ Im Ablageordner unter „Kontoauszüge“ abgelegt und in der Datenbank vermerkt. Für die Steuerberatung liegt im Unterordner „Ohne Doppelte“ eine Fassung, in der jede Buchung nur einmal vorkommt.' : ''}</div>` : ''}
     <details class="bank-hilfe"><summary>So holst du den Kontoauszug aus dem Online-Banking</summary><ol class="blass">
@@ -49,9 +50,9 @@ async function zeigen(el) {
   const einlesen = async (name, buf) => {
     try {
       const t = dekodieren(buf);
-      const U = bankParse(t).filter(u => u.datum); const meta = bankMeta(t, U.filter(u => !u.vorgemerkt)); const hash = await sha256hex(t);
+      const alles = bankParse(t), U = alles.filter(u => !u.unlesbar && u.datum); if (!U.length) throw new Error('In der Datei steht keine lesbare Buchung.'); const meta = bankMeta(t, U.filter(u => !u.vorgemerkt)); const hash = await sha256hex(t);
       const m = mein.toUpperCase();
-      BANK = { umsaetze: U, datei: name, text: t, gesamt: U.length, meta, hash, kontoOk: meta.konto && m ? meta.konto.toUpperCase() === m : null };
+      BANK = { umsaetze: U, datei: name, text: t, gesamt: U.length, unlesbar: alles.length - U.length, meta, hash, kontoOk: meta.konto && m ? meta.konto.toUpperCase() === m : null };
       try {
         const r = await db.abfrage("select to_char(importiert_am,'YYYY-MM-DD') am from rechnung.kontoauszuege where hash = $1", [hash]); if (r[0]) BANK.doppelt = r[0].am;
         /* Frühere Importe desselben Kontos: Fingerabdrücke aus dem Protokoll, bei älteren Importen ohne Fingerabdrücke zählt der Zeitraum */

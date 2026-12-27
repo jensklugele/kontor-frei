@@ -1,5 +1,6 @@
 // Protokoll & GoBD – CSV, Vermerke, Rechnungsausgangsbuch (Formate wie Kontor 2.2.4).
-export const csv = rows => '\uFEFF' + rows.map(r => r.map(v => { const s = String(v == null ? '' : v); return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(';')).join('\r\n');
+import { tabelle as csv } from '../../kern/csv.js';
+export { csv };
 const r2 = v => Math.round((Number(v) + Number.EPSILON) * 100) / 100;
 export const dez = v => r2(v).toFixed(2).replace('.', ',');
 const dmy = d => (d ? String(d).slice(0, 10).split('-').reverse().join('.') : '');

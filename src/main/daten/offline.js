@@ -51,7 +51,12 @@ const ZEILE = { rechnungen: "select doc, status from rechnung.rechnungen where n
 
 /* Warteliste als Datei: übersteht Absturz und Neustart */
 function warteliste(datei) {
-  const lesen = () => { try { const j = JSON.parse(fs.readFileSync(datei, 'utf8')); return Array.isArray(j) ? j : []; } catch (e) { return []; } };
+  /* Ein unlesbares Merkbuch wird beiseitegelegt, nie überschrieben */
+  const lesen = () => {
+    let t; try { t = fs.readFileSync(datei, 'utf8'); } catch (e) { if (e.code === 'ENOENT') return []; throw e; }
+    try { const j = JSON.parse(t); if (Array.isArray(j)) return j; } catch (e) { /* unten */ }
+    fs.renameSync(datei, datei + '.defekt-' + Date.now()); return [];
+  };
   const schreiben = (l) => { const tmp = datei + '.neu'; fs.writeFileSync(tmp, JSON.stringify(l)); fs.renameSync(tmp, datei); };
   return {
     alle: lesen,

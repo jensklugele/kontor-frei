@@ -68,3 +68,11 @@ test('Nur-Betrag-Treffer: Zahlung vor dem Rechnungsdatum zählt nicht', () => {
   const O = [R('2026-90020', 100, { datum: '2026-12-21' })], u = d => ({ datum: d, betrag: 119, zweck: 'Dauerauftrag', name: 'X' });
   assert.equal(bankZuordnen(u('2026-12-15'), O, HMS.calc), null); assert.equal(bankZuordnen(u('2026-12-21'), O, HMS.calc).art, 'voll');
 });
+
+test('CSV: Tausender, leere Beträge, unlesbare Zeilen, Formeln aus fremden Texten', async () => {
+  const { tabelle, sicher } = await import('../src/renderer/kern/csv.js'); const { alsCsv } = await import('../src/renderer/bereiche/bank/kern.js');
+  assert.equal(bankZahl('1.500'), 1500); assert.equal(bankZahl('12,50-'), -12.5); assert.ok(Number.isNaN(bankZahl(''))); assert.ok(Number.isNaN(bankZahl('k.A.')));
+  const U = bankParse(CSV + '"DE02120300000000202051";"";"";"X";"kaputt";"Y";"Z";"X";"";"EUR";"Umsatz gebucht"\n'); assert.equal(U.length, 4); assert.equal(U[3].unlesbar, true);
+  assert.equal(sicher('=HYPERLINK("x")')[0], "'"); assert.equal(sicher('-50,00'), '-50,00'); assert.equal(sicher('-1.234,56'), '-1.234,56'); assert.equal(sicher('- nur Text')[0], "'"); assert.equal(sicher('Müller; Sohn'), 'Müller; Sohn');
+  assert.equal(tabelle([['a;b', 'c\rd', 'e"f']]), '\uFEFF"a;b";"c\rd";"e""f"'); assert.match(alsCsv([{ datum: '2026-12-01', betrag: -5, name: '=1+1', zweck: 'x' }]), /"'=1\+1";"x";"-5,00"/);
+});

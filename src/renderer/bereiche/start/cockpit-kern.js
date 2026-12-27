@@ -1,4 +1,5 @@
 // Startseite (Cockpit) – reine Rechenfunktionen, ohne Oberfläche (getestet in tests/cockpit.test.mjs).
+import { tabelle } from '../../kern/csv.js';
 // Inhalte wie in Kontor 2.2.4: Begrüßung, Uhr/KW, Zu erledigen, Zuletzt bearbeitet, Meilensteine, Zeitkonto.
 
 export const MED = [
@@ -68,9 +69,8 @@ export function zeitkontoMonat(E, mon) {
   return { M, T, ges, tage, schnitt: tage ? ges / tage : 0 };
 }
 export function zeitkontoCsv(M) {
-  const q = v => { const s = String(v ?? ''); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const z = [['Datum', 'Beginn', 'Ende', 'Dauer (hh:mm:ss)', 'Stunden (dezimal)', 'Art']]
     .concat([...M].sort((a, b) => String(a.start).localeCompare(String(b.start))).map(e => [tagDe(e.start), uhrDe(e.start), uhrDe(e.ende), hms(e.sek), dez(Number(e.sek || 0) / 3600), e.quelle || '']));
-  return '\ufeff' + z.map(r => r.map(q).join(';')).join('\r\n') + '\r\n';
+  return tabelle(z) + '\r\n';
 }
 export { uhrDe, tagDe };

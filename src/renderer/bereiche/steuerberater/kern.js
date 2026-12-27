@@ -5,7 +5,7 @@ import { dmy } from '../mahnungen/kern.js';
 export const MONN = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 const r2 = v => Math.round((Number(v) + Number.EPSILON) * 100) / 100;
 export const dez = v => r2(v).toFixed(2).replace('.', ',');
-export const csv = rows => '\uFEFF' + rows.map(r => r.map(v => { const s = String(v == null ? '' : v); return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(';')).join('\r\n');
+export { tabelle as csv } from '../../kern/csv.js';
 export const stl = i => (i && i.art === 'storno' && i.status === 'offen' ? 'Storno, erledigt' : i && i.status === 'versendet' && istPost(i) ? '✉ Per Post' : STL[i && i.status] || (i && i.status) || '');
 const zeit = v => { const d = new Date(v); return isNaN(d) ? '' : d.toLocaleDateString('de-DE') + ' um ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr'; };
 export const vermerk = i => (i.status === 'storniert' ? 'storniert' + (i.storniertDurch ? ' durch ' + i.storniertDurch : '') + (i.storniertAm ? ' am ' + zeit(i.storniertAm) : '')

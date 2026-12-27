@@ -117,3 +117,10 @@ test('Hauptprogramm: nichts aus electron doppelt deklariert (verhindert sonst de
   const s = fs.readFileSync(path.join(MIG, '../../src/main/main.js'), 'utf8'), namen = [...s.matchAll(/const \{([^}]+)\} = require\('electron'\)/g)].flatMap(m => m[1].split(',').map(x => x.trim()));
   assert.deepEqual(namen.filter((n, i) => namen.indexOf(n) !== i), []);
 });
+
+test('Merkbuch: 400 Einträge gehen durch, ein unlesbares wird beiseitegelegt', async () => {
+  const A = await aufbau(), m = await A.rechner('mac'); for (let i = 0; i < 400; i++) m.liste.hinzu(KU, ['K' + (i % 50), JSON.stringify({ kdnr: 'K' + (i % 50), name: 'N' + (i % 50), hinweis: 'v' + i })]);
+  assert.equal((await m.ab()).ok, 400); assert.equal(m.liste.anzahl(), 0); assert.equal((await A.alle('kunden')).K49.hinweis, 'v399');
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'kontor-buch-')), f = path.join(d, 'w.json'); fs.writeFileSync(f, '[{"id":"1","sq'); const l = OFF.warteliste(f); assert.equal(l.anzahl(), 0); l.hinzu(KU, ['1', '{}'], null); assert.equal(l.anzahl(), 1);
+  assert.match(fs.readFileSync(path.join(d, fs.readdirSync(d).find(x => /defekt/.test(x))), 'utf8'), /"sq$/); fs.rmSync(d, { recursive: true, force: true }); await A.ende(m);
+});

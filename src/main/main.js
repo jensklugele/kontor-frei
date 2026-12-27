@@ -48,7 +48,14 @@ function passwort(e) {
   if (!e.pw) return undefined;
   try { return safeStorage.decryptString(Buffer.from(e.pw, 'base64')); } catch (x) { return undefined; }
 }
+/* Anderer Server heißt andere Daten: Das Merkbuch gehört zum alten, die lokale Kopie auch */
+function zielWechsel(neu) {
+  const alt = einstellungLesen(), z = v => (v.art === 'server' ? String(v.adresse || v.projekt || '') : ''); if (!z(alt) || z(alt) === z(neu)) return;
+  if (WARTELISTE().anzahl()) throw new Error('Es warten noch Änderungen von unterwegs auf die bisherige Datenbank. Bitte erst einmal mit Internet starten, dann die Verbindung wechseln.');
+  for (const o of [SPIEGEL(), SPIEGEL() + '-vorher']) fs.rmSync(o, { recursive: true, force: true }); fs.rmSync(path.join(path.dirname(SPIEGEL()), 'spiegel-stand.json'), { force: true }); LOKAL = { stand: null, ausstehend: 0, zustand: 'aus', meldung: '' };
+}
 function verbindungSpeichern(e) {
+  zielWechsel({ art: e.art === 'server' ? 'server' : 'lokal', adresse: e.adresse, projekt: e.projekt });
   const neu = { art: e.art === 'server' ? 'server' : 'lokal' };
   if (neu.art === 'server') {
     if (e.adresse) neu.adresse = String(e.adresse).trim(); else { neu.projekt = String(e.projekt || '').trim(); neu.region = String(e.region || 'eu-central-1').trim(); }
