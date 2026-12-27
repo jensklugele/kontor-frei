@@ -87,13 +87,19 @@ async function netz() {
 /* Dritte Anzeige: Lokal (Spiegel auf der Festplatte) – offline, Abgleich, Stand */
 const PC_SYMBOL = '<svg class="pc" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/><circle cx="17" cy="12.5" r="1.2"/></svg>';
 let LOKAL_VORHER = '';
+export const zuAlt = v => { const [a, b, c] = String(v || '').split('.').map(n => parseInt(n, 10) || 0); return !!v && (a < 3 || (a === 3 && (b < 2 || (b === 2 && c < 28)))); };
 function lokalNetz(s) {
   const l = s && s.lokal; let a = $('#netz-lokal');
-  if (!l || l.zustand === 'aus') { if (a) a.remove(); return; }
+  const ohne = !l && s && s.art === 'server' && !s.nurLesen && s.bereit && zuAlt(INFO && INFO.grundVersion);   // Grundprogramm vor 3.2.28 kennt keine lokale Kopie
+  if (!ohne && (!l || l.zustand === 'aus')) { if (a) a.remove(); return; }
   if (!a) {
     a = document.createElement('a'); a.href = '#sicherung'; a.id = 'netz-lokal'; a.className = 'netz lokal';
     a.innerHTML = '<span class="orb" aria-hidden="true"></span><span class="nt" aria-live="polite"><b></b><small></small></span>' + PC_SYMBOL + '<span class="sync-ring" aria-hidden="true"></span>';
     ($('#netz-srv') || $('#netz')).after(a);
+  }
+  if (ohne) {
+    a.dataset.st = 'fehler'; a.querySelector('b').textContent = 'Lokal: fehlt'; a.querySelector('small').textContent = 'Ohne Internet geht hier nichts';
+    a.title = 'Das installierte Grundprogramm ' + INFO.grundVersion + ' ist zu alt für die Arbeit ohne Internet. Bitte Kontor auf diesem Rechner einmal neu installieren (ab 3.2.54), deine Daten bleiben.'; return;
   }
   const z = l.zustand, n = l.ausstehend || 0;
   const zeit = l.stand ? new Date(l.stand).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
@@ -141,6 +147,7 @@ function ansage(text) {
 async function start() {
   const sp = startbildschirm();
   try { if (window.kontor) INFO = await window.kontor.info(); } catch (e) { /* Anzeige bleibt bei „?“ */ }
+  (await import('./geraet.js')).plattformSetzen(INFO.plattform);
   const spv = $('#sp-ver'); if (spv) spv.textContent = 'Version ' + INFO.version + ' · JK Soft · Jens Kutzscher';
   sp.schritt(1);
   let ds = {}; try { ds = await window.kontor.daten.status(); } catch (e) { ds = { bereit: false }; }

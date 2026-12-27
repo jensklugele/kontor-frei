@@ -11,6 +11,9 @@ const path = require('path');
 
 const SCHREIBEND = /\b(insert\s+into|update\s+rechnung\.|delete\s+from|rechnung\.(speichern|loeschen|protokollieren|status|festschreiben|zahlung_\w+|mail_\w+|jahre_abschliessen|jahresabschluss_\w+|backup_merken|wiederherstellen|az|sprach_\w+)\s*\()/i;
 
+const NETZFEHLER = /ECONNRE|ECONNREFUSED|ENOTFOUND|ETIMEDOUT|EAI_AGAIN|ENETUNREACH|EHOSTUNREACH|getaddrinfo|Connection terminated|connection timeout|timeout exceeded|Query read timeout|not queryable|Client has encountered a connection error|EPIPE|Netz weg|Kein Netz/i;
+const letzteZeit = g => Math.max(0, ...[g && g.erstellt, g && g.zuletzt].map(x => Date.parse((x && x.zeit) || '') || 0));   // Gerätesignatur
+
 const istEntwurfsNr = nr => /^E-\d{8}-/.test(String(nr || ''));
 
 /* Darf diese Abfrage offline laufen? → { ok, merken, grund } (merken = in die Warteliste) */
@@ -84,15 +87,19 @@ async function abgleichen(server, liste, { protokoll = () => {} } = {}) {
     let { sql, werte } = e;
     const m = /^select rechnung\.speichern\('rechnungen'/i.test(String(sql).trim());
     if (m) {
-      const da = (await server.abfrage('select status from rechnung.rechnungen where nr = $1', [werte[0]]))[0];
-      if (da && da.status !== 'entwurf') {
+      const da = (await server.abfrage('select status, doc->\'geraet\' as g from rechnung.rechnungen where nr = $1', [werte[0]]))[0];
+      const fest = da && da.status !== 'entwurf';
+      /* An einem anderen Rechner inzwischen weitergeschrieben (Gerätesignatur jünger als die Offline-Änderung): beide Fassungen behalten */
+      const juenger = da && !fest && letzteZeit(da.g) > (Date.parse(e.zeit) || Infinity);
+      if (fest || juenger) {
         const neu = werte[0] + '-offline';
         werte = [neu, werte[1]]; gerettet++;
-        protokoll('Offline-Entwurf ' + e.werte[0] + ' als ' + neu + ' gerettet (auf dem Server schon festgeschrieben)');
+        protokoll('Offline-Entwurf ' + e.werte[0] + ' als ' + neu + ' gerettet (' + (fest ? 'auf dem Server schon festgeschrieben' : 'an einem anderen Rechner inzwischen weiter bearbeitet') + ')');
       }
     }
     try { await server.abfrage(sql, werte); ok++; }
     catch (x) {
+      if (NETZFEHLER.test(String(x && x.message))) throw x;   // Netz wieder weg: Eintrag bleibt auf der Warteliste
       /* Ein Eintrag, der auf dem Server nicht mehr passt (z. B. schon gelöscht), darf den Rest nicht blockieren */
       protokoll('Offline-Änderung nicht übernommen: ' + x.message);
     }
@@ -112,14 +119,32 @@ async function spiegelBauen(server, { ordner, oeffneLokal, migrieren, migratione
     if (mig.fehler) throw new Error('Spiegel: ' + mig.fehler);
     await db.abfrage('select rechnung.wiederherstellen($1::jsonb)', [JSON.stringify(daten)]);
   } finally { await db.schliessen(); }
-  fs.rmSync(ordner, { recursive: true, force: true });
+  /* Tausch: die bisherige Kopie bleibt als „-vorher“ liegen. So gibt es zu jedem Zeitpunkt mindestens eine vollständige Kopie. */
+  const vorher = ordner + '-vorher';
+  if (fs.existsSync(ordner)) { fs.rmSync(vorher, { recursive: true, force: true }); fs.renameSync(ordner, vorher); }
   fs.renameSync(neu, ordner);
   const stand = new Date().toISOString();
   fs.writeFileSync(path.join(path.dirname(ordner), 'spiegel-stand.json'), JSON.stringify({ stand }));
   return stand;
 }
+const spiegelDa = ordner => fs.existsSync(ordner) || fs.existsSync(ordner + '-vorher');
+/* Kopie öffnen. Ist sie beschädigt oder fehlt sie (Absturz mitten im Tausch), gilt die vorige.
+   Die beschädigte wird nicht gelöscht, sondern beiseitegelegt. */
+async function spiegelOeffnen(ordner, oeffneLokal) {
+  let fehler = null;
+  if (fs.existsSync(ordner)) {
+    let db = null;
+    try { db = await oeffneLokal({ ordner }); await db.abfrage('select count(*) from rechnung.rechnungen'); return db; }
+    catch (e) { fehler = e; try { if (db) await db.schliessen(); } catch (x) {} }
+  }
+  const vorher = ordner + '-vorher';
+  if (!fs.existsSync(vorher)) throw fehler || new Error('Keine lokale Kopie vorhanden');
+  if (fs.existsSync(ordner)) { fs.rmSync(ordner + '-defekt', { recursive: true, force: true }); fs.renameSync(ordner, ordner + '-defekt'); }
+  fs.renameSync(vorher, ordner);
+  const db = await oeffneLokal({ ordner }); await db.abfrage('select count(*) from rechnung.rechnungen'); return db;
+}
 function spiegelStand(ordner) {
   try { return JSON.parse(fs.readFileSync(path.join(path.dirname(ordner), 'spiegel-stand.json'), 'utf8')).stand; } catch (e) { return null; }
 }
 
-module.exports = { pruefeOffline, warteliste, offlineQuelle, abgleichen, spiegelBauen, spiegelStand, istEntwurfsNr };
+module.exports = { pruefeOffline, warteliste, offlineQuelle, abgleichen, spiegelBauen, spiegelStand, spiegelDa, spiegelOeffnen, NETZFEHLER, istEntwurfsNr };

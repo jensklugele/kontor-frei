@@ -6,6 +6,7 @@ import { neueRechnung, heute, istEntwurfsId } from './schreiben.js';
 import { rechnungsdatei, vorschauZeichnen, stornoStempel, pdfsVerbinden, pdfBilder } from '../../kern/pdf.js';
 import { anlagen, hatNachtrag, hatPreisanpassung } from './anlagen.js';
 import { STUFEN, istUeberfaellig, faelligAm, naechsteStufe } from '../mahnungen/kern.js';
+import { zeilen as geraetZeilen, siegel } from '../../kern/geraet.js';
 import { STATUS, STL, betragsTafel, ausZeile, jahre, filtern, summen, statusText, dateiname, sgn, istGesperrt } from './kern.js';
 
 const F = { jahr: '', status: '', q: '' };
@@ -134,7 +135,7 @@ function liste(el, d) {
     el.querySelector('#r-zeilen').innerHTML = L.map(i => `<tr class="klickbar" tabindex="0" data-nr="${esc(i.nr)}" aria-label="Rechnung ${esc(i.nr)} öffnen">
       <td>${istGesperrt(i) ? '<span title="festgeschrieben" aria-label="festgeschrieben">🔒</span> ' : ''}${istEntwurfsId(i.nr) ? '<span class="blass" title="Nummer wird beim Festschreiben vergeben">Entwurf</span>' : esc(i.nr)}${i.art === 'storno' ? `<br><span class="blass">Storno zu ${esc(i.bezug && i.bezug.nr)}</span>` : ''}${i.status === 'storniert' ? `<br><span class="hinweiszeile">STORNIERT${i.storniertDurch ? ' durch ' + esc(i.storniertDurch) : ''}</span>` : ''}</td>
       <td>${dmy(i.datum)}</td><td>${esc(i.objekt || '')}<br><span class="blass">${esc((i.empfaenger || [])[0] || '')}</span></td>
-      <td class="zahl b-netto">${EUR.format(sgn(i) * window.HMS.calc(i).netto)}</td><td class="zahl b-brutto">${EUR.format(sgn(i) * window.HMS.calc(i).brutto)}</td><td>${pille(i)}</td></tr>`).join('') || '<tr><td colspan="6" class="blass">Keine Rechnungen gefunden.</td></tr>';
+      <td class="zahl b-netto">${EUR.format(sgn(i) * window.HMS.calc(i).netto)}</td><td class="zahl b-brutto">${EUR.format(sgn(i) * window.HMS.calc(i).brutto)}</td><td>${pille(i)}${siegel(i.geraet && (i.geraet.erstellt || i.geraet.zuletzt))}</td></tr>`).join('') || '<tr><td colspan="6" class="blass">Keine Rechnungen gefunden.</td></tr>';
     el.querySelectorAll('tr.klickbar').forEach(tr => { const o = () => einzeln(el, d, tr.dataset.nr); tr.onclick = o; tr.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); o(); } }; });
   };
   zeichnen();
@@ -187,6 +188,7 @@ async function einzeln(el, d, nr) {
       ${inv.objekt ? `<dt>Objekt</dt><dd>${esc(inv.objekt)}</dd>` : ''}${inv.betreff ? `<dt>Betreff</dt><dd>${esc(inv.betreff)}</dd>` : ''}
       ${inv.kdnr ? `<dt>Kd-Nr.</dt><dd>${esc(inv.kdnr)}</dd>` : ''}
       ${z.festgeschrieben_am ? `<dt>Festgeschrieben</dt><dd>${zeit(z.festgeschrieben_am)}</dd>` : ''}
+      ${geraetZeilen(inv)}
       ${inv.versendetAm ? `<dt>Versendet</dt><dd>${zeit(inv.versendetAm)}${inv.versendetAn ? ' an ' + esc(inv.versendetAn) : ''}</dd>` : ''}
       ${inv.bezahltAm ? `<dt>Bezahlt am</dt><dd>${dmy(inv.bezahltAm)}</dd>` : ''}
     </dl></div>
@@ -212,7 +214,7 @@ async function einzeln(el, d, nr) {
     </div>
     <div id="r-box" class="pdfbox" hidden></div>
     <h2 class="unter">Protokoll dieser Rechnung</h2>
-    <div class="karte tabellenrahmen"><table class="liste"><tbody>${prot.map(p => `<tr><td>${zeit(p.zeit)}</td><td>${esc(p.aktion)}</td></tr>`).join('') || '<tr><td class="blass">Keine Einträge</td></tr>'}</tbody></table></div>`;
+    <div class="karte tabellenrahmen"><table class="liste"><tbody>${prot.map(p => `<tr><td>${zeit(p.zeit)}</td><td>${esc(p.aktion)}</td><td class="blass">${esc((p.details && p.details.geraet) || '')}</td></tr>`).join('') || '<tr><td class="blass">Keine Einträge</td></tr>'}</tbody></table></div>`;
 
   const datei = () => rechnungsdatei(inv, { firma: d.firma, firmaBeimFestschreiben: z.firma_snapshot, xmlGespeichert: z.xml, kunde });
   const ansicht = async () => { const { bytes } = await datei(); return inv.status === 'storniert' ? stornoStempel(bytes, inv) : bytes; };

@@ -1,5 +1,6 @@
 import kontorZeichen from '../../assets/Kontor-Zeichen.svg';
 // Bereich „Einstellungen“ – Firma, Logo & Stempel, Nummern, Layout je Jahr, Zahlung, E-Mail-Versand, Texte (wie Kontor 2.2.4).
+import { siegel, signatur, eigenerName, nameSetzen, standardName } from '../../kern/geraet.js';
 import { esc, meldung, fehlertext, db, frage } from '../../kern/oberflaeche.js';
 import { rechnungsdatei, vorschauZeichnen } from '../../kern/pdf.js';
 import { FIRMENFELDER, VERSANDFELDER, STBFELDER, layoutJahre, firmaAusFormular, musterRechnung } from './kern.js';
@@ -105,6 +106,11 @@ function zeichnen(el, f, jahre, nurLesen) {
     <div class="karte" id="s-stimme"></div>
     <div class="karte" id="s-umzug"><h2 class="unter">Auf anderen Rechner mitnehmen</h2><p class="blass">Erstellt eine Umzugsdatei mit deinen Zugängen (Datenbank-Server und Kontor-Server), verschlüsselt mit einem Kennwort, das du hier festlegst. Auf dem neuen Rechner – auch einem Mac – Kontor installieren, die Datei in „Downloads“ legen und beim ersten Start das Kennwort eingeben. Deine Rechnungen bleiben auf dem Server; lokale Daten nimmst du mit „Alles sichern“ mit.</p>
       <div class="knoepfe"><button type="button" class="knopf haupt" id="s-uzl">Umzugsdatei erstellen</button></div></div>
+    <div class="karte" id="s-geraet"><h2 class="unter">Dieser Rechner</h2>
+      <p class="blass">Mit diesem Namen unterschreibt Kontor alles, was hier entsteht: Rechnungen, Kunden, Arbeitsnotizen und die Einträge im Protokoll. So siehst du auch später noch, an welchem Rechner etwas gemacht wurde. Auf der Rechnung für den Kunden steht das nicht.</p>
+      <label class="feld"><span>Name dieses Rechners</span><input id="s-g-name" maxlength="30" autocomplete="off" value="${esc(eigenerName())}" placeholder="${esc(standardName())}"></label>
+      <p>So sieht die Signatur aus: <span id="s-g-siegel">${siegel(signatur())}</span></p>
+      <div class="knoepfe"><button type="button" class="knopf" id="s-g-ok">Name übernehmen</button></div></div>
     <div class="karte" id="s-update"><h2 class="unter">Updates</h2><p class="blass">Wird geladen …</p></div>
     <div class="karte"><h2 class="unter">Über dieses Programm</h2><div class="jk-visitenkarte"><img class="jk-zeichen" src="${kontorZeichen}" alt="Kontor-Zeichen"><div class="jk-vk-text"><div class="jk-vk-name">Jens Kutzscher</div><div class="jk-vk-firma">JK Soft · Softwareentwicklung</div><div class="jk-vk-slogan">Ideen aus dem Handwerk</div><div class="jk-vk-daten">E-Mail: <a href="mailto:jensklugele@gmail.com">jensklugele@gmail.com</a></div></div></div><dl class="werte"><dt>Programm</dt><dd>Kontor</dd><dt>Herausgeber</dt><dd>JK Soft · Jens Kutzscher, Leipzig</dd><dt>Lizenz</dt><dd>Apache 2.0 – kostenlos, darf unentgeltlich weitergegeben werden</dd><dt>Daten</dt><dd>Alle Rechnungs- und Kundendaten liegen in der eigenen Datenbank des Nutzers. Der Entwickler hat keinen Zugriff darauf.</dd><dt>Hinweis</dt><dd>Kontor hilft bei GoBD und E-Rechnungspflicht, ersetzt aber keine steuerliche Beratung. Nutzung ohne Gewähr.</dd></dl></div>`;
 
@@ -130,6 +136,7 @@ function zeichnen(el, f, jahre, nurLesen) {
   import('../../kern/tresor-ui.js').then(m => m.tresorKarte($('#s-tresor'), meldung)).catch(() => {});
   import('../../kern/sperre-ui.js').then(m => m.sperreKarte($('#s-sperre'), meldung)).catch(() => {});
   import('../../kern/zeichen3d.js').then(m => m.zeichenEinsetzen($('.jk-zeichen'), 'dreh')).catch(() => {});
+  $('#s-g-ok').onclick = () => { const n = $('#s-g-name'); n.value = nameSetzen(n.value); $('#s-g-siegel').innerHTML = siegel(signatur()); meldung('Dieser Rechner unterschreibt jetzt als „' + (n.value || standardName()) + '“.'); };
   updateKarte($('#s-update'));
   if (!window.kontor.umzug && $('#s-umzug')) $('#s-umzug').hidden = true; /* Grundprogramm 3.0.x kennt den Umzug noch nicht */
   /* Kennwort wird in einem Fenster abgefragt – zweimal, damit kein Tippfehler drinsteckt */

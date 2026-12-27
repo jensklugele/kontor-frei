@@ -2,7 +2,7 @@
    JK Soft · Jens Kutzscher, Leipzig · Apache 2.0
    Stand Etappe 3: Datenschicht (lokal mit PGlite oder Server/Supabase). Keine Updates, kein Zugriff auf die installierte Kontor-Fassung. */
 'use strict';
-const { app, BrowserWindow, Menu, ipcMain, dialog, shell, session, safeStorage, nativeTheme, net } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, dialog, shell, session, safeStorage, nativeTheme, net, powerMonitor } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const MARKE = require('../shared/marke');
@@ -94,10 +94,13 @@ function lokalStatus(patch = {}) {
   LOKAL = { ...LOKAL, ...patch, ausstehend: WARTELISTE().anzahl(), stand: patch.stand || LOKAL.stand || OFFLINE.spiegelStand(SPIEGEL()) };
   DATENSTATUS.lokal = LOKAL;
 }
+/* Gibt es eine lokale Kopie, wartet Kontor nur kurz auf den Server (WLAN ohne Internet), sonst wie bisher */
 function serverOeffnen(e) {
-  return DATEN.oeffne({ art: 'server', projekt: e.projekt, region: e.region, adresse: e.adresse, passwort: passwort(e),
+  if (OFFLINE.spiegelDa(SPIEGEL()) && !net.isOnline() && !LOKALER_SERVER(e)) return Promise.reject(new Error('Kein Netz (ENETUNREACH)'));
+  return DATEN.oeffne({ wartezeit: OFFLINE.spiegelDa(SPIEGEL()) ? 5000 : 12000, art: 'server', projekt: e.projekt, region: e.region, adresse: e.adresse, passwort: passwort(e),
     nurLesen: ENTWICKLUNG ? true : !!e.nurLesen, programm: 'Kontor ' + app.getVersion() });
 }
+const LOKALER_SERVER = e => /@?(localhost|127\.0\.0\.1|\[::1\])[:/]/.test(String((e && e.adresse) || ''));   // eigener Server auf demselben Rechner braucht kein Netz
 async function spiegelAktualisieren() {
   if (!DB || DB.offline || DB.art !== 'server') return;
   try {
@@ -113,15 +116,16 @@ async function nachVerbindung() {
     lokalStatus({ zustand: 'sync', meldung: 'Offline-Änderungen werden übertragen …' });
     const proto = (t) => DB.abfrage("select rechnung.protokollieren($1, null, '{}'::jsonb)", [t]).catch(() => {});
     try { const r = await OFFLINE.abgleichen(DB, WARTELISTE(), { protokoll: proto }); await proto('Offline-Abgleich: ' + r.ok + ' Änderung(en) übernommen' + (r.gerettet ? ', ' + r.gerettet + ' Entwurf/Entwürfe gerettet' : '')); }
-    catch (x) { lokalStatus({ zustand: 'fehler', meldung: 'Abgleich unterbrochen: ' + x.message }); return; }
+    catch (x) { lokalStatus({ zustand: 'fehler', meldung: 'Abgleich unterbrochen, wird wiederholt' }); if (NETZFEHLER.test(String(x.message))) setTimeout(() => offlineSchalten(x.message).catch(() => {}), 500); return; }
   }
   await spiegelAktualisieren();
 }
 /* Offline: alle 30 Sekunden prüfen, ob der Server wieder da ist – dann umschalten */
-function netzBeobachten(e) {
+function netzBeobachten(e, ohneKopie = false) {
   clearInterval(NETZ_UHR);
   NETZ_UHR = setInterval(async () => {
-    if (!DB || !DB.offline || START_LAEUFT) return;
+    if (START_LAEUFT || (ohneKopie ? !!DB : (!DB || !DB.offline))) return;
+    if (ohneKopie) { if (!net.isOnline()) return; clearInterval(NETZ_UHR); START_LAEUFT = true; START = datenStarten().finally(() => { START_LAEUFT = false; }); return; }
     let srv; try { srv = await serverOeffnen(e); } catch (x) { return; }
     clearInterval(NETZ_UHR);
     START_LAEUFT = true;
@@ -134,14 +138,14 @@ function netzBeobachten(e) {
   }, 30000);
 }
 let START_LAEUFT = false;
-const NETZFEHLER = /ECONNRE|ECONNREFUSED|ENOTFOUND|ETIMEDOUT|EAI_AGAIN|ENETUNREACH|EHOSTUNREACH|getaddrinfo|Connection terminated|connection timeout|timeout exceeded/i;
+const NETZFEHLER = OFFLINE.NETZFEHLER;
 /* Netz während der Arbeit weg: auf den Spiegel umschalten (falls vorhanden) */
 async function offlineSchalten(grund) {
-  if (!DB || DB.offline || DB.art !== 'server' || DB.nurLesen || !fs.existsSync(SPIEGEL()) || START_LAEUFT) return false;
+  if (!DB || DB.offline || DB.art !== 'server' || DB.nurLesen || !OFFLINE.spiegelDa(SPIEGEL()) || START_LAEUFT) return false;
   START_LAEUFT = true;
   try {
     const alt = DB;
-    const spiegel = await oeffneLokal({ ordner: SPIEGEL() });
+    const spiegel = await OFFLINE.spiegelOeffnen(SPIEGEL(), oeffneLokal);
     DB = OFFLINE.offlineQuelle(spiegel, WARTELISTE(), OFFLINE.spiegelStand(SPIEGEL()));
     try { alt.schliessen(); } catch (x) {}
     DATENSTATUS = { ...DATENSTATUS, bereit: true, offline: true, beschreibung: DB.beschreibung, meldung: 'Offline – Arbeit mit dem lokalen Spiegel.', grund };
@@ -149,6 +153,16 @@ async function offlineSchalten(grund) {
     netzBeobachten(einstellungLesen());
     return true;
   } finally { START_LAEUFT = false; }
+}
+
+/* Eine Abfrage kann nach dem Zuklappen des Laptops ewig hängen: Die Leitung ist tot, aber niemand meldet es.
+   Fehlt das Netz länger als drei Sekunden, gilt sie als abgebrochen und Kontor schaltet auf die lokale Kopie um. */
+function mitNetzwacht(db, versprechen) {
+  if (!db || db.offline || db.art !== 'server' || LOKALER_SERVER(einstellungLesen()) || !OFFLINE.spiegelDa(SPIEGEL())) return versprechen;
+  let uhr, ohne = 0;
+  const wacht = new Promise((_, nein) => { uhr = setInterval(() => { ohne = net.isOnline() ? 0 : ohne + 1; if (ohne >= 3) nein(new Error('Netz weg')); }, 1000); });
+  versprechen.catch(() => {});
+  return Promise.race([versprechen, wacht]).finally(() => clearInterval(uhr));
 }
 
 async function datenStarten() {
@@ -160,8 +174,8 @@ async function datenStarten() {
       try { DB = await serverOeffnen(e); }
       catch (x) {
         /* Kein Netz: mit dem lokalen Spiegel weiterarbeiten, wenn es einen gibt */
-        if (!fs.existsSync(SPIEGEL())) throw x;
-        const spiegel = await oeffneLokal({ ordner: SPIEGEL() });
+        if (!OFFLINE.spiegelDa(SPIEGEL())) { netzBeobachten(e, true); throw new Error(x.message + '. Auf diesem Rechner liegt noch keine lokale Kopie. Kontor holt sie sich von selbst, sobald es einmal mit Internet gestartet wurde.'); }
+        const spiegel = await OFFLINE.spiegelOeffnen(SPIEGEL(), oeffneLokal);
         DB = OFFLINE.offlineQuelle(spiegel, WARTELISTE(), OFFLINE.spiegelStand(SPIEGEL()));
         DATENSTATUS = { bereit: true, art: 'server', offline: true, beschreibung: DB.beschreibung, nurLesen: false, leer: false,
           meldung: 'Offline – Arbeit mit dem lokalen Spiegel. Festschreiben erst wieder mit Internet.', grund: x.message };
@@ -309,6 +323,8 @@ app.on('second-instance', () => { if (FENSTER) { if (FENSTER.isMinimized()) FENS
 // Sanftes Scrollen mit dem Mausrad (wie im Browser)
 app.commandLine.appendSwitch('enable-smooth-scrolling');
 app.whenReady().then(async () => {
+  /* Nach dem Aufwachen: ohne Netz gleich auf die lokale Kopie, mit Netz die Kopie auffrischen */
+  powerMonitor.on('resume', () => setTimeout(() => { if (!DB || DB.offline || DB.art !== 'server' || LOKALER_SERVER(einstellungLesen())) return; if (!net.isOnline()) offlineSchalten('Aufgewacht ohne Netz').catch(() => {}); else spiegelAktualisieren(); }, 6000));
   /* Nur im automatischen Test der Entwicklungsfassung unter Linux ohne Schlüsselbund: einfache Verschlüsselung erlauben */
   if (ENTWICKLUNG && process.env.KONTOR_TESTAUSGABE && process.platform === 'linux' && !safeStorage.isEncryptionAvailable() && typeof safeStorage.setUsePlainTextEncryption === 'function') safeStorage.setUsePlainTextEncryption(true);
   { const d = einstLesen().darstellung; nativeTheme.themeSource = ['light', 'dark'].includes(d) ? d : 'system'; }
@@ -320,7 +336,7 @@ app.whenReady().then(async () => {
     if (typeof sql !== 'string' || (werte != null && !Array.isArray(werte))) throw new Error('Ungültige Abfrage');
     if (START) await START;
     if (!DB || !DATENSTATUS.bereit) throw new Error(DATENSTATUS.meldung || 'Keine Datenbank');
-    try { return await DB.abfrage(sql, werte || []); }
+    try { return await mitNetzwacht(DB, DB.abfrage(sql, werte || [])); }
     catch (x) {
       if (NETZFEHLER.test(String(x.message)) && await offlineSchalten(x.message)) {
         /* Lesen sofort aus dem Spiegel; Schreiben nicht doppelt riskieren (könnte den Server noch erreicht haben) */
@@ -567,7 +583,7 @@ app.whenReady().then(async () => {
     const st = await neuVerbinden(); return { ok: st.bereit, status: st, kennung: projekt };
   });
   /* Bildschirmsperre: PIN / Touch ID; sperrt bei Bildschirmsperre, Ruhezustand und nach Untätigkeit */
-  const { systemPreferences, powerMonitor } = require('electron');
+  const { systemPreferences } = require('electron');
   const touchIdMoeglich = () => { try { return process.platform === 'darwin' && systemPreferences.canPromptTouchID(); } catch (e) { return false; } };
   const SPERRE = require('./sperre.js').sperre(path.join(app.getPath('userData'), 'sperre.json'), { touchIdMoeglich });
   const sperren = grund => { if (FENSTER && !FENSTER.isDestroyed() && SPERRE.status().pin) FENSTER.webContents.send('kontor:sperren', grund); };

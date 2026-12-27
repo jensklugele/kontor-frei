@@ -1,4 +1,5 @@
 // Rechnung bearbeiten (Entwurf), festschreiben, stornieren, bezahlt, kopieren – Abläufe wie Kontor 2.2.4.
+import { zeilen as geraetZeilen } from '../../kern/geraet.js';
 import { esc, EUR, meldung, fehlertext, db, frage } from '../../kern/oberflaeche.js';
 import { rechnungsdatei, vorschauZeichnen } from '../../kern/pdf.js';
 import { EINHEITEN, heute, nrFuer, stornoNr, zaehlerNach, entwurfsId, istEntwurfsId, naechsteFeste, ustFuer, kat, positionAusProdukt, pruefen, zeitraumOrdnen, nummerGueltig, alsEntwurf, stornoAus, kopieAlsEntwurf } from './schreiben.js';
@@ -50,6 +51,8 @@ export async function entwurfSpeichern(E, k, { leise = false } = {}) {
   if ((E._neu || umbenannt) && k.vorhanden.has(nr)) { meldung('Die Nummer ' + nr + ' gibt es schon.', true); return false; }
   const doc = alsEntwurf(E);
   try {
+    /* Neue Nummer, gleiche Rechnung: Die Signatur „erstellt an“ wandert mit */
+    if (umbenannt && !E._neu) { const v = (await db.abfrage("select doc->'geraet' as g from rechnung.rechnungen where nr = $1", [E._orig]))[0]; doc.geraet = (v && v.g) || doc.geraet || {}; }
     await db.abfrage("select rechnung.speichern('rechnungen', $1, $2::jsonb)", [nr, JSON.stringify(doc)]);
     if (umbenannt) await db.abfrage("select rechnung.loeschen('rechnungen', $1)", [E._orig]);
     if (E._neu && E.art !== 'storno' && !istEntwurfsId(nr)) { const nn = zaehlerNach(k.firma, nr, doc.jahr); if (nn) await firmaAendern(k, { naechsteNr: nn }); }
@@ -138,6 +141,7 @@ export function editorZeigen(el, E, k, { zurueck, oeffnen }) {
   const kundenListe = [...k.kunden.values()].sort((a, b) => String(a.name).localeCompare(String(b.name), 'de'));
   el.innerHTML = `<a href="#rechnungen" class="zurueck" id="e-zur">← zurück zu Rechnungen</a>
     <h1>${E._neu ? 'Neue Rechnung' : ST ? 'Stornorechnung ' + esc(E.nr) : 'Rechnung' + (istEntwurfsId(E.nr) ? '' : ' ' + esc(E.nr))} <span class="pille entwurf">Entwurf</span></h1>
+    ${E.geraet && (E.geraet.erstellt || E.geraet.zuletzt) ? `<dl class="werte geraet-zeile">${geraetZeilen(E)}</dl>` : ''}
     <p class="blass">Entwurf – frei bearbeitbar. Erst mit „Festschreiben“ wird die Rechnung endgültig (GoBD).</p>
     <form id="e-form" novalidate>
     ${ST ? '<input type="hidden" id="e-art" value="storno">' : `<div class="karte art-karte"><h2 class="unter" id="e-art-t">Was für eine Rechnung?</h2><input type="hidden" id="e-art" value="${E.art === 'jahresrechnung' ? 'jahresrechnung' : 'einzelrechnung'}">

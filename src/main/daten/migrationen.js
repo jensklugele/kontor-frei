@@ -3,7 +3,8 @@
    - Jede Migration läuft genau einmal und wird in rechnung.schema_migrationen vermerkt.
    - Bestehende Datenbanken (eingerichtet mit Kontor 1.x/2.x): ist eine Migration schon vorhanden
      (Kopfzeile „kontor:vorhanden-wenn“), wird sie nur vermerkt, NICHT erneut ausgeführt. Daten bleiben unberührt.
-   - „kontor:nur-server“ läuft nicht im lokalen Betrieb. */
+   - „kontor:nur-server“ läuft nicht im lokalen Betrieb.
+   - „kontor:von-hand“ läuft nie von selbst, sondern erst nach ausdrücklichem Ja des Inhabers. */
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -12,7 +13,7 @@ function lies(ordner) {
   return fs.readdirSync(ordner).filter(f => /^\d{4}_.+\.sql$/.test(f)).sort().map(f => {
     const text = fs.readFileSync(path.join(ordner, f), 'utf8');
     const vorhanden = (text.match(/^-- kontor:vorhanden-wenn: (.+)$/m) || [])[1] || null;
-    return { nr: parseInt(f.slice(0, 4), 10), name: f, text, vorhanden, nurServer: /^-- kontor:nur-server\s*$/m.test(text),
+    return { nr: parseInt(f.slice(0, 4), 10), name: f, text, vorhanden, nurServer: /^-- kontor:nur-server\s*$/m.test(text), vonHand: /^-- kontor:von-hand\s*$/m.test(text),
       sha256: crypto.createHash('sha256').update(text).digest('hex') };
   });
 }
@@ -37,6 +38,7 @@ async function migrieren(db, { ordner, version = '?', simulieren = false } = {})
       continue;
     }
     if (m.nurServer && db.art === 'lokal') { bericht.uebersprungen.push(m.name); continue; }
+    if (m.vonHand && !simulieren) { bericht.uebersprungen.push(m.name); continue; }
     let schonDa = false;
     if (m.vorhanden) { try { schonDa = !!(await db.abfrage(`select (${m.vorhanden}) as da`))[0].da; } catch (e) { schonDa = false; } }
     if (simulieren) { (schonDa ? bericht.vorhanden : bericht.offen).push(m.name); continue; }

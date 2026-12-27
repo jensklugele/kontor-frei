@@ -31,7 +31,7 @@ export const HINWEIS_FEHLT = 'Die Arbeitsnotizen brauchen die neue Datenbanktabe
 
 export async function laden() {
   try {
-    return await q(`select id, erstellt, text, kdnr, kunde, objekt, material::float8 as material, rechnung_nr, erledigt_am
+    return await q(`select id, erstellt, text, kdnr, kunde, objekt, material::float8 as material, rechnung_nr, erledigt_am, quelle
       from rechnung.spickzettel order by (erledigt_am is not null), erstellt desc limit 300`);
   } catch (e) { if (fehltTabelle(e)) throw new Error(HINWEIS_FEHLT); throw e; }
 }

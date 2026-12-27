@@ -14,13 +14,13 @@ function kandidaten({ adresse, projekt, region = 'eu-central-1', passwort }) {
 
 /* nurLesen: jede Sitzung wird schreibgeschützt geöffnet. Die Entwicklungsfassung nutzt das, damit sie echte Daten nie verändern kann. */
 async function oeffneServer(cfg = {}) {
-  const { nurLesen = true, zertifikatErzwingen = false, programm = 'Kontor', ca, max = 3 } = cfg;
+  const { nurLesen = true, zertifikatErzwingen = false, programm = 'Kontor', ca, max = 3, wartezeit = 12000 } = cfg;
   let letzter = null;
   for (const k of kandidaten(cfg)) {
     const ohneSsl = !!(k.connectionString && /sslmode=disable/.test(k.connectionString));
     for (const streng of ohneSsl ? [null] : (zertifikatErzwingen ? [true] : [true, false])) {
       const ssl = ohneSsl ? false : { rejectUnauthorized: streng, ...(ca ? { ca } : {}) };
-      const pool = new Pool({ ...k, ssl, max, idleTimeoutMillis: 30000, connectionTimeoutMillis: 12000,
+      const pool = new Pool({ ...k, ssl, max, idleTimeoutMillis: 30000, connectionTimeoutMillis: wartezeit, keepAlive: true, keepAliveInitialDelayMillis: 10000,
         application_name: programm, types: { getTypeParser } });
       try {
         await mitVerbindung(pool, nurLesen, c => c.query('select 1'));

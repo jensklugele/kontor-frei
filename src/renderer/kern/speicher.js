@@ -1,6 +1,7 @@
 // Lesespeicher für große Listen (Rechnungen, Kunden): Beim Seitenwechsel steht das Bild sofort, im Hintergrund wird frisch nachgeladen.
 // Grundsätze: Aus dem Speicher kommt nur, was angezeigt wird, und nur während eines Seitenwechsels. Einzelne Belege, Bearbeiten, Bankabgleich
 // und Nummern fragen immer direkt die Datenbank. Jede Änderung leert den Speicher sofort.
+import { zeichnen } from './geraet.js';
 const roh = (sql, werte) => window.kontor.daten.abfrage(sql, werte);
 export const LISTEN = Object.freeze({
   rechnungen: 'select nr, status, art, doc, festgeschrieben_am from rechnung.rechnungen',
@@ -14,10 +15,13 @@ export const offeneAbfragen = () => offen;
 export function leeren() { stand++; HAT.clear(); LAEUFT.clear(); }
 const zaehlen = p => { offen++; const f = () => { offen--; window.dispatchEvent(new Event('kontor:geladen')); }; p.then(f, f); return p; };
 
+/* Schreiben mit Gerätesignatur (kern/geraet.js) */
+const istOffline = async () => { try { const s = await window.kontor.daten.status(); return !!(s && s.offline); } catch (e) { return false; } };
+const gezeichnet = async (sql, werte) => roh(sql, await zeichnen(sql, werte, { lesen: roh, offline: istOffline }));
 /* Normale Abfrage, immer direkt. Ändert sie etwas, gilt der Speicher vorher und nachher nicht mehr. */
 export function abfrage(sql, werte) {
-  if (!aendert(sql)) return zaehlen(roh(sql, werte));
-  leeren(); return zaehlen(roh(sql, werte).finally(() => { leeren(); window.dispatchEvent(new Event('kontor:geaendert')); }));
+  if (!aendert(sql)) return zaehlen(/rechnung\.protokollieren\(/i.test(sql) ? gezeichnet(sql, werte) : roh(sql, werte));
+  leeren(); return zaehlen(gezeichnet(sql, werte).finally(() => { leeren(); window.dispatchEvent(new Event('kontor:geaendert')); }));
 }
 function holen(name) {
   if (LAEUFT.has(name)) return LAEUFT.get(name);

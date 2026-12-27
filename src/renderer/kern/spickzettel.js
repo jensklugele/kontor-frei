@@ -66,7 +66,7 @@ async function neuZeichnen() {
   const tagRing = d => { const t = new Date(d); return `<span class="sp-tag" aria-hidden="true"><b>${t.getDate()}</b><i>${t.toLocaleDateString('de-DE', { month: 'short' })}</i></span>`; };
   const zeile = e => `<div class="sp-eintrag${e.erledigt_am ? ' erledigt' : ''}" role="listitem" data-id="${e.id}">
       ${tagRing(e.erstellt)}
-      <div class="sp-zeit">${esc(zeit(e.erstellt))}${e.rechnung_nr ? ` · <span class="sp-nr">${e.erledigt_am ? 'Rechnung' : 'Entwurf'} ${esc(e.rechnung_nr)}</span>` : ''}</div>
+      <div class="sp-zeit">${esc(zeit(e.erstellt))}${/ · /.test(e.quelle || '') ? ' · ' + esc(e.quelle.split(' · ').slice(1).join(' · ')) : /sprach/i.test(e.quelle || '') ? ' · unterwegs per Sprache' : ''}${e.rechnung_nr ? ` · <span class="sp-nr">${e.erledigt_am ? 'Rechnung' : 'Entwurf'} ${esc(e.rechnung_nr)}</span>` : ''}</div>
       ${e.kunde || e.objekt ? `<div class="sp-wer">${esc([e.kunde, e.objekt].filter(Boolean).join(' · '))}</div>` : ''}
       <div class="sp-text">${esc(e.text)}</div>
       ${e.material != null ? `<div class="sp-mat">Material ${esc(EUR.format(e.material))}</div>` : ''}

@@ -94,7 +94,8 @@ test('Server-Weg (wie Supabase): Nur-Lesen schützt, Migration wird nur simulier
   const schreiben = await oeffne({ art: 'server', adresse, nurLesen: false, max: 1 });
   const b = await migrieren(schreiben, { ordner: ORDNER, version: 'test' });
   assert.equal(b.fehler, null);
-  assert.equal(b.ausgefuehrt.length, ALLE.length);
+  const VON_HAND = ALLE.filter(f => /^-- kontor:von-hand\s*$/m.test(fs.readFileSync(path.join(ORDNER, f), "utf8")));   // läuft erst nach ausdrücklichem Ja
+  assert.equal(b.ausgefuehrt.length, ALLE.length - VON_HAND.length); assert.deepEqual(b.uebersprungen, VON_HAND);
   const zahl = (await schreiben.abfrage("select 12.5::numeric z, 7::bigint g, now() t"))[0];
   assert.equal(typeof zahl.z, 'number'); assert.equal(typeof zahl.g, 'number'); assert.equal(typeof zahl.t, 'string');
   await schreiben.schliessen();

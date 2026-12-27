@@ -1,4 +1,5 @@
 // Bereich „Kontakte“ – übernommen aus Kontor 2.2.1/2.2.4 (Liste, Suche, Anlegen/Bearbeiten, Rechnungen des Kunden, Sevdesk-CSV).
+import { zeilen as geraetZeilen } from '../../kern/geraet.js';
 import { esc, EUR, meldung, fehlertext, db } from '../../kern/oberflaeche.js';
 import { KFELDER, sortieren, filtern, neuerKunde, ausFormular, kundenCsv, csvAbgleich, kundenPdf } from './kern.js';
 import { parseCSV } from '../import/kern.js';
@@ -102,6 +103,7 @@ async function formular(el, d) {
   const f = (id, titel, wert, extra = '') => `<label class="feld"><span>${titel}</span><input id="${id}" value="${esc(wert || '')}" ${extra}></label>`;
   el.innerHTML = `<a href="#kunden" class="zurueck" id="k-zur">← zurück zu Kontakte</a>
     <h1>${neu ? 'Neuer Kunde' : esc(K.name)}</h1>
+    ${!neu && K.geraet ? `<dl class="werte geraet-zeile">${geraetZeilen(K)}</dl>` : ''}
     <form class="karte" id="k-form" novalidate>
       <div class="felder">
         ${f('k-kdnr', 'Kd-Nr.', K.kdnr, neu ? 'required' : 'readonly')}

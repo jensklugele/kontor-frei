@@ -135,6 +135,6 @@ export function stornoAus(orig, { nr, grund, iso = heute() }) {
 /* Kopie einer Rechnung als neuer Entwurf (ohne Festschreibungs-, Versand- und Zahlungsdaten) */
 export function kopieAlsEntwurf(orig, { nr, iso = heute(), firma }) {
   const c = JSON.parse(JSON.stringify(orig));
-  ['_id', '_orig', '_db', '_festAm', 'quelle', 'festgeschrieben', 'storniertDurch', 'storniertAm', 'versendetAm', 'versendetAn', 'versandArt', 'bezahltAm', 'mailId', 'importStatus', 'mahnungen', 'gedruckt', 'scans'].forEach(k => delete c[k]);
+  ['_id', '_orig', '_db', '_festAm', 'quelle', 'geraet', 'festgeschrieben', 'storniertDurch', 'storniertAm', 'versendetAm', 'versendetAn', 'versandArt', 'bezahltAm', 'mailId', 'importStatus', 'mahnungen', 'gedruckt', 'scans'].forEach(k => delete c[k]);
   return { ...c, _neu: true, nr, jahr: Number(iso.slice(0, 4)), datum: iso, status: 'entwurf', art: c.art === 'storno' ? 'einzelrechnung' : (c.art || 'einzelrechnung'), ustSatz: ustFuer(firma, c.bis || c.von || iso) };
 }

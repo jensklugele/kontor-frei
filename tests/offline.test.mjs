@@ -50,3 +50,37 @@ test('Spiegel bauen, offline Entwurf schreiben, Festschreiben gesperrt, Abgleich
   await server.schliessen();
   fs.rmSync(tmp, { recursive: true, force: true });
 });
+
+test('Lokale Kopie: nach dem Tausch liegt die vorige noch da, eine beschädigte wird ersetzt', async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kontor-spiegel-')), ordner = path.join(tmp, 'spiegel');
+  const server = await oeffneLokal({ ordner: path.join(tmp, 'server') }); await migrieren(server, { ordner: MIG, version: 'test' });
+  const bauen = () => OFF.spiegelBauen(server, { ordner, oeffneLokal, migrieren, migrationen: MIG, version: 'test' });
+  assert.equal(OFF.spiegelDa(ordner), false); await assert.rejects(OFF.spiegelOeffnen(ordner, oeffneLokal), /Keine lokale Kopie/);
+  await server.abfrage("select rechnung.speichern('kunden', '1', $1::jsonb)", [JSON.stringify({ kdnr: '1', name: 'Eins' })]); await bauen();
+  await server.abfrage("select rechnung.speichern('kunden', '2', $1::jsonb)", [JSON.stringify({ kdnr: '2', name: 'Zwei' })]); await bauen();
+  const n = async () => { const d = await OFF.spiegelOeffnen(ordner, oeffneLokal); const r = (await d.abfrage('select count(*)::int n from rechnung.kunden'))[0].n; await d.schliessen(); return r; };
+  assert.equal(await n(), 2); assert.ok(fs.existsSync(ordner + '-vorher'));
+  fs.writeFileSync(path.join(ordner, 'global', 'pg_control'), 'kaputt'); assert.equal(await n(), 1, 'beschädigt: die vorige Kopie gilt'); assert.ok(fs.existsSync(ordner + '-defekt'));
+  await bauen(); fs.rmSync(ordner, { recursive: true, force: true }); assert.equal(OFF.spiegelDa(ordner), true); assert.equal(await n(), 1, 'Absturz mitten im Tausch: die vorige Kopie gilt');
+  await server.schliessen(); fs.rmSync(tmp, { recursive: true, force: true });
+});
+
+test('Abgleich: Netz bricht mitten drin ab – nichts geht verloren; am anderen Rechner jünger – beide Fassungen bleiben', async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kontor-abgleich-')), liste = OFF.warteliste(path.join(tmp, 'w.json'));
+  const server = await oeffneLokal(); await migrieren(server, { ordner: MIG, version: 'test' });
+  const SP = "select rechnung.speichern('rechnungen', $1, $2::jsonb)", doc = (nr, b, g) => JSON.stringify({ nr, status: 'entwurf', betreff: b, ...(g ? { geraet: g } : {}) });
+  liste.hinzu(SP, ['E-1', doc('E-1', 'eins')]); liste.hinzu(SP, ['E-2', doc('E-2', 'zwei')]);
+  let n = 0; const wackelig = { abfrage: async (q, w) => { if (/speichern/.test(q) && ++n === 2) throw new Error('Connection terminated unexpectedly'); return server.abfrage(q, w); } };
+  await assert.rejects(OFF.abgleichen(wackelig, liste)); assert.equal(liste.anzahl(), 1, 'der zweite Eintrag wartet weiter');
+  assert.equal((await OFF.abgleichen(server, liste)).ok, 1); assert.equal(liste.anzahl(), 0);
+  liste.hinzu(SP, ['E-1', doc('E-1', 'offline')]);
+  await server.abfrage(SP, ['E-1', doc('E-1', 'am PC weiter', { zuletzt: { art: 'win', name: 'Windows-PC', zeit: new Date(Date.now() + 60000).toISOString() } })]);
+  assert.equal((await OFF.abgleichen(server, liste)).gerettet, 1);
+  const z = Object.fromEntries((await server.abfrage('select nr, doc from rechnung.rechnungen')).map(r => [r.nr, r.doc.betreff])); assert.equal(z['E-1'], 'am PC weiter'); assert.equal(z['E-1-offline'], 'offline');
+  await server.schliessen(); fs.rmSync(tmp, { recursive: true, force: true });
+});
+
+test('Hauptprogramm: nichts aus electron doppelt deklariert (verhindert sonst den Start)', () => {
+  const s = fs.readFileSync(path.join(MIG, '../../src/main/main.js'), 'utf8'), namen = [...s.matchAll(/const \{([^}]+)\} = require\('electron'\)/g)].flatMap(m => m[1].split(',').map(x => x.trim()));
+  assert.deepEqual(namen.filter((n, i) => namen.indexOf(n) !== i), []);
+});

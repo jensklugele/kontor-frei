@@ -297,3 +297,11 @@ html.sicht-netto .bt-kachel.netto { box-shadow: inset 0 0 0 2px var(--netto), 0 
 .kundenabfrage .ka-liste { display: grid; gap: .5rem; max-height: 42vh; overflow-y: auto; margin: .8rem 0; padding: 3px; }
 /* Fragen liegen immer über dem großen Notizzettel */
 body:has(> .rechner.sp-gross) > .ebene:not(.film-ebene) { z-index: 75; }
+
+/* Gerätesignatur (kern/geraet.js): an welchem Rechner etwas entstanden ist */
+.geraet-siegel { display: inline-flex; align-items: center; gap: .35em; padding: .1em .55em; border: 1px solid; border-radius: 999px; font-size: .82em; line-height: 1.5; white-space: nowrap; border-color: #8b6cf0; vertical-align: middle; }
+.geraet-siegel svg { color: #8b6cf0; }
+.geraet-siegel svg { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; flex: none; }
+.geraet-siegel i { font-style: normal; opacity: .85; }
+td .pille + .geraet-siegel { margin-left: .4rem; }
+.geraet-zeile { margin: 0 0 1rem; }
