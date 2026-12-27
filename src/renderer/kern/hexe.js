@@ -24,7 +24,7 @@ export function hexeAnbringen() {
   const k = KNOPF = document.createElement('button'); k.type = 'button'; k.className = 'hexen-knopf'; k.setAttribute('aria-haspopup', 'dialog');
   k.title = VERHEXT ? 'Kontor ist verhext. Klick: Zauber aufheben' : 'Kontorhexe: Kontor vorführen, ohne echte Daten zu zeigen'; k.setAttribute('aria-label', k.title);
   k.innerHTML = '<canvas aria-hidden="true"></canvas>'; k.onclick = () => (FENSTER ? zu() : hexeRufen()); leiste.append(k);
-  const lage = () => { const z = marke.querySelector('.k3d') || marke.querySelector('.logo'); if (!z) return; const r = z.getBoundingClientRect(), l = leiste.getBoundingClientRect(); if (!r.width) return; k.style.left = (r.left - l.left - 1) + 'px'; k.style.top = (r.top - l.top - 1) + 'px'; k.style.width = (r.width + 2) + 'px'; k.style.height = (r.height + 2) + 'px'; };
+  const lage = () => { const z = marke.querySelector('.k3d') || marke.querySelector('.logo'); if (!z) return; const r = z.getBoundingClientRect(), l = leiste.getBoundingClientRect(); const b = z.offsetWidth, h = z.offsetHeight; if (!b) return; /* Maße ohne Verkleinerung: verhext ist das K auf ein Fünftel geschrumpft, die Mitte bleibt */ k.style.left = (r.left + r.width / 2 - l.left - b / 2 - 1) + 'px'; k.style.top = (r.top + r.height / 2 - l.top - h / 2 - 1) + 'px'; k.style.width = (b + 2) + 'px'; k.style.height = (h + 2) + 'px'; };
   lage(); addEventListener('resize', lage); new ResizeObserver(lage).observe(marke); new MutationObserver(lage).observe(marke, { childList: true });
   if (VERHEXT) {
     kopfMalen();

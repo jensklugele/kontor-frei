@@ -40,3 +40,7 @@ test('Hexendaten: alles erfunden, immer gleich, Nummern einmalig', () => {
   for (const s of ['bezahlt', 'versendet', 'entwurf', 'archiv']) assert.ok(a.some(r => r.status === s), s);
   assert.ok(D.hexenKunden().every(x => x.email.endsWith('@beispiel.de'))); assert.equal(D.hexenHaeuser(t).length, 5);
 });
+test('Kontorhexe: der Knopf behält seine Größe, auch wenn das K darunter geschrumpft ist', () => {
+  const s = fs.readFileSync(new URL('../src/renderer/kern/hexe.js', import.meta.url), 'utf8'), lage = s.slice(s.indexOf('const lage'), s.indexOf('lage();'));
+  assert.match(lage, /offsetWidth/); assert.doesNotMatch(lage, /style\.width = \(r\.width/);
+});
