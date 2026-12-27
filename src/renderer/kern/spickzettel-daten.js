@@ -7,16 +7,35 @@
    Ohne Stichwort entscheidet der Knopf (standard). Liefert { spick, entwurf, rest }. */
 export function stichwort(text, standard = 'entwurf') {
   const t = String(text || '').trim();
-  const SP = '(?:arbeitsnotiz(?:en)?|notizen?|memos?|spick ?zettel|spick zettel)';
+  const SP = '(?:arbeitsnotiz(?:en)?|notizen?|merk ?zettel|memos?|spick ?zettel|spick zettel)';
   const EN = '(?:entwurf|rechnungsentwurf|rechnung)';
   const trenner = '[\\s:,.\\-–]*';
   let m = new RegExp(`^${SP}\\s+(?:und|plus|&)\\s+${EN}${trenner}`, 'i').exec(t) || new RegExp(`^${EN}\\s+(?:und|plus|&)\\s+${SP}${trenner}`, 'i').exec(t);
   if (m) return { spick: true, entwurf: true, rest: t.slice(m[0].length).trim() };
   m = new RegExp(`^${SP}${trenner}`, 'i').exec(t);
-  if (m) return { spick: true, entwurf: false, rest: t.slice(m[0].length).trim() };
+  if (m) return { spick: true, entwurf: false, ...(/^(?:merk|memo)/i.test(t) ? { merk: true } : {}), rest: t.slice(m[0].length).trim() };
   m = new RegExp(`^(?:entwurf|rechnungsentwurf)${trenner}`, 'i').exec(t);
   if (m) return { spick: false, entwurf: true, rest: t.slice(m[0].length).trim() };
   return { spick: standard === 'spick', entwurf: standard !== 'spick', rest: t };
+}
+
+/* Zwei Sorten Notizen: 'rechnung' = wird noch abgerechnet (gelb), 'merk' = nur zum Nachlesen (lila).
+   Von Hand gewählt steht es hinter der Quelle („hand · Merkzettel“), dafür braucht es keine neue Spalte. Ohne Wahl entscheidet der Text:
+   Memo, Entscheidung, „nur zum Nachlesen“ oder ein sehr langer Text ist ein Merkzettel. */
+export const ART_TEXT = { rechnung: 'Zum Abrechnen', merk: 'Merkzettel' };
+export function notizArt(e) {
+  const w = String((e && e.quelle) || '').split(' · ');
+  if (w.includes(ART_TEXT.merk)) return 'merk'; if (w.includes(ART_TEXT.rechnung)) return 'rechnung';
+  const t = String((e && e.text) || '').trim();
+  return /^(?:memo|merkzettel|entscheidung)\b/i.test(t) || /nur zum nachlesen|nicht als rechnung/i.test(t) || t.length > 900 ? 'merk' : 'rechnung';
+}
+export const quelleMitArt = (quelle, art) => [...String(quelle || '').split(' · ').filter(x => x && !Object.values(ART_TEXT).includes(x)), ART_TEXT[art] || ART_TEXT.rechnung].join(' · ');
+/* Farbe der Notiz: erledigt (grau) · merk (lila) · entwurf (rot, daraus ist schon ein Entwurf geworden) · rechnung (gelb).
+   Ein gelöschter Entwurf zählt nicht: dann wird die Notiz wieder gelb, damit nichts vergessen wird. */
+export function notizStand(e, offenerEntwurf = null) {
+  if (e.erledigt_am) return 'erledigt';
+  if ((e.rechnung_nr && e.re_status) || (offenerEntwurf != null && Number(e.id) === Number(offenerEntwurf))) return 'entwurf';
+  return notizArt(e);
 }
 
 /* Materialkosten aus dem Text: „Material 38 Euro“, „Materialkosten 12,50 €“ */
@@ -31,8 +50,9 @@ export const HINWEIS_FEHLT = 'Die Arbeitsnotizen brauchen die neue Datenbanktabe
 
 export async function laden() {
   try {
-    return await q(`select id, erstellt, text, kdnr, kunde, objekt, material::float8 as material, rechnung_nr, erledigt_am, quelle
-      from rechnung.spickzettel order by (erledigt_am is not null), erstellt desc limit 300`);
+    return await q(`select id, erstellt, text, kdnr, kunde, objekt, material::float8 as material, rechnung_nr, erledigt_am, quelle,
+        (select r.status from rechnung.rechnungen r where r.nr = s.rechnung_nr) as re_status
+      from rechnung.spickzettel s order by (erledigt_am is not null), erstellt desc limit 300`);
   } catch (e) { if (fehltTabelle(e)) throw new Error(HINWEIS_FEHLT); throw e; }
 }
 
@@ -48,6 +68,7 @@ export async function anlegen({ text, kdnr = null, kunde = '', objekt = '', mate
 export async function abhaken(id, an = true) {
   await q('update rechnung.spickzettel set erledigt_am = case when $2::boolean then now() else null end where id = $1', [id, !!an]); geaendert();
 }
+export async function artSetzen(id, quelle, art) { await q('update rechnung.spickzettel set quelle = $2 where id = $1', [id, quelleMitArt(quelle, art)]); geaendert(); }
 export async function loeschen(id) { await q('delete from rechnung.spickzettel where id = $1', [id]); geaendert(); }
 
 /* Entwurf gespeichert: Einträge merken sich die (vorläufige) Nummer */

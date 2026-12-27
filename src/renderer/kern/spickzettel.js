@@ -2,12 +2,15 @@
 // In der Oberfläche heißt das „Arbeitsnotizen“; Tabelle, Dateiname und Kennungen bleiben spickzettel.
 // Offene Einträge oben, neueste zuerst. Aus einem Eintrag wird mit einem Klick ein Rechnungsentwurf;
 // beim Festschreiben der Rechnung wird er durchgestrichen. Von Hand abhaken geht auch.
+// Farben: Gelb = zum Abrechnen, Rot = Entwurf ist schon geöffnet, Lila = Merkzettel zum Nachlesen, Grau = erledigt.
 import { esc, EUR, meldung, fehlertext, frage } from './oberflaeche.js';
 import { hinFliegen, zurueckFliegen, istOffen, offenMerken } from './fliegen.js';
-import { laden, anlegen, abhaken, loeschen, materialAus } from './spickzettel-daten.js';
+import { laden, anlegen, abhaken, loeschen, materialAus, artSetzen, notizArt, notizStand, quelleMitArt, ART_TEXT } from './spickzettel-daten.js';
 
 const KEY = 'kontor.spickzettel.offen';
 let el = null, setzenS = () => {}, zeigeErledigt = false, ZAHL = 0;
+let geklickt = null;   // { id, da }: aus dieser Notiz ist gerade ein Entwurf offen, aber noch nicht gespeichert
+const ganz = new Set();   // lange Merkzettel, die ausgeklappt sind
 
 const knopfEl = () => document.getElementById('st-notizen') || document.getElementById('st-spick');
 const zeit = d => { const t = new Date(d); return t.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' }) + ' · ' + t.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); };
@@ -18,7 +21,8 @@ export function spickzettelAnbringen() {
   el.innerHTML = `<button type="button" class="fenster-zu" data-s="schliessen" aria-label="Arbeitsnotizen schließen" title="Schließen">✕</button>
     <div class="re-kopf sp-kopf"><span class="md-punkt" aria-hidden="true"></span><b>Arbeitsnotizen</b><span class="sp-zahl" aria-live="polite"></span></div>
     <form class="sp-neu" autocomplete="off"><textarea class="sp-eingabe" rows="2" placeholder="Was hast du heute gemacht? z. B. „Lindenallee 12, Frau Muster, Armatur getauscht, Material 38 Euro“" aria-label="Neue Arbeitsnotiz"></textarea>
-      <button type="submit" class="knopf klein haupt">Notieren</button></form>
+      <div class="sp-wahl" role="radiogroup" aria-label="Art der Notiz"><label class="sp-art rechnung"><input type="radio" name="sp-art" value="rechnung" checked><span>Zum Abrechnen</span></label><label class="sp-art merk"><input type="radio" name="sp-art" value="merk"><span>Merkzettel</span></label>
+        <button type="submit" class="knopf klein haupt">Notieren</button></div></form>
     <div class="sp-liste" role="list"></div>
     <button type="button" class="link sp-erl-knopf" hidden></button>`;
   document.body.appendChild(el);
@@ -27,11 +31,14 @@ export function spickzettelAnbringen() {
   const ein = el.querySelector('.sp-eingabe');
   el.querySelector('.sp-neu').onsubmit = async ev => {
     ev.preventDefault(); const t = ein.value.trim(); if (!t) return;
-    try { await notieren(t, 'hand'); ein.value = ''; } catch (e) { meldung(fehlertext(e), true); }
+    try { await notieren(t, quelleMitArt('hand', (el.querySelector('[name="sp-art"]:checked') || {}).value)); ein.value = ''; } catch (e) { meldung(fehlertext(e), true); }
   };
   ein.addEventListener('keydown', ev => { if (ev.key === 'Enter' && (ev.metaKey || ev.ctrlKey)) { ev.preventDefault(); el.querySelector('.sp-neu').requestSubmit(); } });
   el.querySelector('.sp-erl-knopf').onclick = () => { zeigeErledigt = !zeigeErledigt; neuZeichnen(); };
   window.addEventListener('kontor:spickzettel', () => neuZeichnen());
+  /* Entwurf ohne Speichern verlassen: Die Notiz ist wieder gelb */
+  const nachsehen = () => setTimeout(() => { if (!geklickt) return; if (document.getElementById('e-pos')) geklickt.da = true; else if (geklickt.da) { geklickt = null; neuZeichnen(); } }, 450);
+  for (const w of ['kontor:krume', 'hashchange']) window.addEventListener(w, nachsehen);
   import('./schweben.js').then(({ verschiebbar }) => {
     setzenS = verschiebbar(el, el.querySelector('.sp-kopf'), 'kontor.spickzettel.platz', () => { const a = document.getElementById('ansicht'); const r = a ? a.getBoundingClientRect().right : window.innerWidth - 380; const b = Math.min(380, Math.max(300, window.innerWidth - r - 24)); return { b, x: Math.max(8, window.innerWidth - b - 22), y: 70 }; });
     const roh = setzenS; setzenS = () => { if (el.classList.contains('unten-dock')) return lage(); roh(); }; el._setzen = setzenS; setzenS(); lage();
@@ -58,20 +65,27 @@ async function neuZeichnen() {
   const liste = el.querySelector('.sp-liste'); const erlK = el.querySelector('.sp-erl-knopf');
   let z;
   try { z = await laden(); } catch (e) { liste.innerHTML = `<p class="hinweiszeile md-hinweis">${esc(fehlertext(e))}</p>`; return; }
-  const offen = z.filter(e => !e.erledigt_am), erl = z.filter(e => e.erledigt_am);
-  ZAHL = offen.length;
-  el.querySelector('.sp-zahl').textContent = offen.length ? `· ${offen.length} offen` : '';
+  const stand = e => notizStand(e, geklickt && geklickt.id), REIHE = { rechnung: 0, entwurf: 1, merk: 2 };
+  const offen = z.filter(e => !e.erledigt_am).sort((a, b) => REIHE[stand(a)] - REIHE[stand(b)]), erl = z.filter(e => e.erledigt_am);
+  const merk = offen.filter(e => stand(e) === 'merk').length; ZAHL = offen.length - merk;   // die Zahl am Knopf zählt nur, was noch Geld bringt
+  el.querySelector('.sp-zahl').textContent = [ZAHL ? `${ZAHL} zum Abrechnen` : '', merk ? `${merk} Merkzettel` : ''].filter(Boolean).map(t => '· ' + t).join(' ');
   spickzettelKnopf();
-  const k = knopfEl(); if (k) k.dataset.zahl = offen.length ? String(offen.length) : '';
+  const k = knopfEl(); if (k) k.dataset.zahl = ZAHL ? String(ZAHL) : '';
   const tagRing = d => { const t = new Date(d); return `<span class="sp-tag" aria-hidden="true"><b>${t.getDate()}</b><i>${t.toLocaleDateString('de-DE', { month: 'short' })}</i></span>`; };
-  const zeile = e => `<div class="sp-eintrag${e.erledigt_am ? ' erledigt' : ''}" role="listitem" data-id="${e.id}">
+  const SCHILD = { rechnung: 'Zum Abrechnen', entwurf: 'Entwurf geöffnet', merk: 'Merkzettel', erledigt: 'Erledigt' };
+  const quelle = e => String(e.quelle || '').split(' · ').slice(1).filter(x => !Object.values(ART_TEXT).includes(x)).join(' · ');
+  const knoepfe = (e, s) => (s === 'erledigt' ? '<button type="button" class="link" data-a="auf">Wieder öffnen</button>'
+    : s === 'merk' ? '<button type="button" class="knopf klein" data-a="art">Doch abrechnen</button><button type="button" class="knopf klein" data-a="ab" title="Als erledigt abhaken">✓ Erledigt</button>'
+    : `<button type="button" class="knopf klein" data-a="rechnung">${s === 'entwurf' && e.rechnung_nr ? 'Entwurf öffnen' : 'Rechnung schreiben'}</button>${s === 'rechnung' ? '<button type="button" class="knopf klein" data-a="art" title="Kommt nicht auf eine Rechnung, nur zum Nachlesen">Nur Merkzettel</button>' : ''}<button type="button" class="knopf klein" data-a="ab" title="Als erledigt abhaken">✓ Erledigt</button>`)
+    + '<button type="button" class="link sp-weg" data-a="weg" aria-label="Eintrag löschen" title="Löschen">Löschen</button>';
+  const zeile = e => { const s = stand(e), lang = e.text.length > 320; return `<div class="sp-eintrag ist-${s}${s === 'erledigt' ? ' erledigt' : ''}" role="listitem" data-id="${e.id}">
       ${tagRing(e.erstellt)}
-      <div class="sp-zeit">${esc(zeit(e.erstellt))}${/ · /.test(e.quelle || '') ? ' · ' + esc(e.quelle.split(' · ').slice(1).join(' · ')) : /sprach/i.test(e.quelle || '') ? ' · unterwegs per Sprache' : ''}${e.rechnung_nr ? ` · <span class="sp-nr">${e.erledigt_am ? 'Rechnung' : 'Entwurf'} ${esc(e.rechnung_nr)}</span>` : ''}</div>
+      <div class="sp-zeit"><span class="sp-schild">${SCHILD[s]}</span> ${esc(zeit(e.erstellt))}${quelle(e) ? ' · ' + esc(quelle(e)) : /sprach/i.test(e.quelle || '') ? ' · unterwegs per Sprache' : ''}${e.rechnung_nr && (e.erledigt_am || e.re_status) ? ` · <span class="sp-nr">${e.erledigt_am ? 'Rechnung' : 'Entwurf'} ${esc(e.rechnung_nr)}</span>` : ''}</div>
       ${e.kunde || e.objekt ? `<div class="sp-wer">${esc([e.kunde, e.objekt].filter(Boolean).join(' · '))}</div>` : ''}
-      <div class="sp-text">${esc(e.text)}</div>
+      <div class="sp-text${lang && !ganz.has(Number(e.id)) ? ' kurz' : ''}">${esc(e.text)}</div>${lang ? `<button type="button" class="link sp-mehr" data-a="mehr">${ganz.has(Number(e.id)) ? 'Weniger zeigen' : 'Ganz lesen'}</button>` : ''}
       ${e.material != null ? `<div class="sp-mat">Material ${esc(EUR.format(e.material))}</div>` : ''}
-      <div class="sp-knoepfe">${e.erledigt_am ? `<button type="button" class="link" data-a="auf">Wieder öffnen</button>` : `<button type="button" class="knopf klein" data-a="rechnung">Rechnung schreiben</button><button type="button" class="knopf klein" data-a="ab" title="Als erledigt abhaken">✓ Erledigt</button>`}<button type="button" class="link sp-weg" data-a="weg" aria-label="Eintrag löschen" title="Löschen">Löschen</button></div>
-    </div>`;
+      <div class="sp-knoepfe">${knoepfe(e, s)}</div>
+    </div>`; };
   liste.innerHTML = (offen.length ? offen.map(zeile).join('') : '<p class="blass md-hinweis">Nichts offen. Neues per Diktat mit „Notiz …“ oder oben eintippen.</p>')
     + (zeigeErledigt ? erl.map(zeile).join('') : '');
   erlK.hidden = !erl.length; erlK.textContent = zeigeErledigt ? 'Erledigte ausblenden' : `Erledigte zeigen (${erl.length})`;
@@ -85,7 +99,9 @@ async function aktion(a, id, z) {
     if (a === 'ab') { await abhaken(id, true); meldung('Abgehakt.'); }
     else if (a === 'auf') await abhaken(id, false);
     else if (a === 'weg') { if (await frage('Eintrag löschen?', `„${e.text.slice(0, 80)}“ wird gelöscht.`, { ja: 'Löschen', gefahr: true })) await loeschen(id); }
-    else if (a === 'rechnung') await rechnungAus(e);
+    else if (a === 'mehr') { const n = Number(id); if (ganz.has(n)) ganz.delete(n); else ganz.add(n); neuZeichnen(); }
+    else if (a === 'art') await artSetzen(id, e.quelle, notizArt(e) === 'merk' ? 'rechnung' : 'merk');
+    else if (a === 'rechnung') { if (e.rechnung_nr && e.re_status) { if (el && el.classList.contains('sp-gross')) await spickzettelSchliessen(); (await import('../bereiche/rechnungen/index.js')).rechnungOeffnen(e.rechnung_nr); } else await rechnungAus(e); }
   } catch (x) { meldung(fehlertext(x), true); }
 }
 
@@ -95,6 +111,7 @@ async function rechnungAus(e) {
   const E = await entwurfMitKunde(e.text, await kontextLaden(), { festKdnr: e.kdnr || null, festName: e.kunde || '', festObjekt: e.objekt || '' });
   if (!E) return;
   E._spick = [Number(e.id)];
+  geklickt = { id: Number(e.id), da: false }; neuZeichnen();   // sofort rot: hier ist der Entwurf schon offen
   if (el && el.classList.contains('sp-gross')) await spickzettelSchliessen();
   r.entwurfOeffnen(E);
 }

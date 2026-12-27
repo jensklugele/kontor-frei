@@ -243,3 +243,19 @@ html.d-ruhig .medien.spielt .md-punkt { animation: none; }
 .rechner.spick.sp-gross .sp-eintrag .sp-text,
 .rechner.spick.sp-gross .sp-eintrag .sp-knoepfe { margin-left: 3.9rem; }
 .rechner.spick.sp-gross .sp-zeit { font-size: .9rem; color: #c4b5fd; }
+
+/* Farbe je Notiz: Gelb = zum Abrechnen, Rot = Entwurf schon geöffnet, Lila = Merkzettel, Grau = erledigt. Das Wort steht immer dabei. */
+.sp-eintrag { --nf: var(--lila); --nt: var(--lila-tief); --nh: var(--lila-hauch); border-color: color-mix(in srgb, var(--nf) 38%, var(--feld-rand)); border-left: 4px solid var(--nf); background: color-mix(in srgb, var(--nh) 62%, var(--feld-grund)); }
+.sp-eintrag.ist-rechnung { --nf: #f5b301; --nt: var(--st-offen); --nh: var(--st-offen-hauch); }
+.sp-eintrag.ist-entwurf { --nf: #e11d48; --nt: var(--rot); --nh: var(--rot-hauch); }
+.sp-eintrag.ist-erledigt { --nf: var(--feld-rand); --nt: var(--text-leise); --nh: var(--segment-grund); }
+.sp-schild { display: inline-block; margin-right: .3rem; padding: .05rem .5rem; border-radius: 999px; background: var(--nh); border: 1px solid color-mix(in srgb, var(--nf) 55%, transparent); color: var(--nt); font-weight: 700; }
+.sp-eintrag .sp-nr { color: var(--nt); }
+.sp-eintrag .sp-wer, .sp-eintrag .sp-mat, .sp-eintrag .sp-mehr { margin-left: 3.4rem; } .rechner.spick.sp-gross .sp-eintrag :is(.sp-wer, .sp-mat, .sp-mehr) { margin-left: 3.9rem; }
+.rechner.spick.sp-gross .sp-eintrag .sp-zeit { color: var(--text-leise); }
+.sp-text.kurz { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; } .sp-mehr { font-size: .82rem; padding: .15rem 0; }
+.sp-wahl { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; } .sp-wahl .knopf { margin-left: auto; }
+.sp-art { position: relative; cursor: pointer; } .sp-art input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.sp-art span { display: inline-block; padding: .22rem .7rem; border-radius: 999px; border: 1px solid var(--feld-rand); font-size: .82rem; font-weight: 600; color: var(--text-leise); }
+.sp-art.rechnung input:checked + span { background: var(--st-offen-hauch); border-color: #f5b301; color: var(--st-offen); } .sp-art.merk input:checked + span { background: var(--lila-hauch); border-color: var(--lila); color: var(--lila-tief); }
+.sp-art input:focus-visible + span { outline: 2px solid var(--lila); outline-offset: 2px; }

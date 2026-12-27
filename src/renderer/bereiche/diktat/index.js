@@ -33,7 +33,7 @@ async function zeigen(el) {
     try {
       const k = await kontextLaden(); const erg = auswerten(w.rest, { kunden: [...k.kunden.values()], produkte: k.produkte, firma: k.firma });
       let spickId = null;
-      if (w.spick) { const sz = await import('../../kern/spickzettel.js'); spickId = await sz.notieren(w.rest, 'diktat', { kunde: erg.kunde, objekt: erg.E.objekt }); }
+      if (w.spick) { const sz = await import('../../kern/spickzettel.js'); spickId = await sz.notieren(w.rest, w.merk ? 'diktat · Merkzettel' : 'diktat', { kunde: erg.kunde, objekt: erg.E.objekt }); }
       if (!w.entwurf) { TEXT = ''; ERG = null; zeigen(el); return; }
       if (spickId) erg.E._spick = [Number(spickId)];
       ERG = { ...erg, firma: k.firma, text: w.rest }; ergebnis(el);

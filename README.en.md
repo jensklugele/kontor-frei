@@ -159,7 +159,7 @@ OK
 
 Also new in 3.2.55: Kontor picks up the bank statement from your downloads folder and leaves out bookings that were already in an earlier statement.
 
-Since 3.2.63 it carries on by itself: Kontor books every payment that clearly belongs to an invoice, including part payments, monthly instalments and one transfer covering several invoices. If only the amount matches, it asks. Everything is logged and can be undone. Bars now show on which days money is due: the taller the bar, the more is due. Since 3.2.64 colour tells you where an invoice stands: green is paid, yellow is open, red is overdue, purple is still a draft.
+Since 3.2.63 it carries on by itself: Kontor books every payment that clearly belongs to an invoice, including part payments, monthly instalments and one transfer covering several invoices. If only the amount matches, it asks. Everything is logged and can be undone. Bars now show on which days money is due: the taller the bar, the more is due. Since 3.2.64 colour tells you where an invoice stands: green is paid, yellow is open, red is overdue, purple is still a draft. Since 3.2.65 work notes have colours too: yellow still has to go on an invoice, red already has a draft, purple is just a memo.
 
 <img src="bilder/zahlungseingaenge.jpg" alt="Card with expected payments, invented amounts: a large total, below it 14 days as bars, each with its amount above and the weekday and date below. The interface is in German">
 
