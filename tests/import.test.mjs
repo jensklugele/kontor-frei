@@ -20,4 +20,6 @@ test('Kontakte', () => {
   const B = bauen('kunden', R.slice(1), zuordnungRaten('kunden', R[0]));
   assert.deepEqual(B[0], { kdnr: '1001', name: 'Erika Mustermann', adresse: ['Erika Mustermann', 'Am Auensee 5', '04159 Leipzig'], email: 'erika@example.org' });
   assert.equal(deNum('1,234.50'), 1234.5); assert.equal(deDate('1.2.25'), '2025-02-01');
+  assert.equal(deNum('1.500'), 1500); assert.equal(deNum('1.500 €'), 1500); assert.equal(deNum('-1.234.567'), -1234567);
+  assert.equal(deNum('12.50'), 12.5); assert.equal(deNum('0.125'), 0.125);
 });
