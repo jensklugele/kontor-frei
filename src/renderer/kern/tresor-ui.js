@@ -1,6 +1,7 @@
 // Kontor – „Anmeldung von überall“: auf jedem Rechner mit Kontor-Kennung + Kontor-Kennwort anmelden.
 // Einmal auf einem verbundenen Rechner einrichten – danach verbindet sich jeder neue Rechner selbst mit Datenbank, Kontor-Server und Mail.
 import { esc, fehlertext } from './oberflaeche.js';
+import { eigenerName, standardName } from './geraet.js';
 import '../styles/tresor.css';
 
 const T = () => window.kontor && window.kontor.tresor;
@@ -24,7 +25,8 @@ export function anmeldeFormular(box, { fertig, zurueck } = {}) {
     const kennung = box.querySelector('#tz-kennung').value, kw = box.querySelector('#tz-kw').value;
     f('Kontor sucht deinen Tresor und verbindet sich … (kann bis zu einer halben Minute dauern)', false);
     try {
-      const r = await T().anmelden(kennung, kw);
+      let r = await T().anmelden(kennung, kw, eigenerName() || standardName());
+      if (r.wartet) { r = await aufFreigabeWarten(box, r.code); if (!r) { if (box.isConnected) anmeldeFormular(box, { fertig, zurueck }); return; } }
       if (!r.ok) throw new Error((r.status && r.status.meldung) || 'Die Datenbank ist nicht erreichbar.');
       /* Zugang auf diesem Rechner gleich mit anlegen, damit nicht noch ein zweites Passwort nötig ist */
       try { const z = await window.kontor.zugang.status(); if (!z.registriert) await window.kontor.zugang.registrieren(r.kennung, kw); } catch (x) { /* schon eingerichtet */ }
@@ -33,6 +35,27 @@ export function anmeldeFormular(box, { fertig, zurueck } = {}) {
     } catch (x) { f(fehlertext(x)); los.disabled = false; }
   };
   setTimeout(() => box.querySelector('#tz-kennung').focus(), 60);
+}
+
+/* Der neue Rechner klopft an: Code zeigen und warten, bis er an einem bekannten Rechner freigegeben ist. Liefert das Ergebnis oder null (abgebrochen, abgelehnt). */
+async function aufFreigabeWarten(box, code) {
+  const vorher = [...box.childNodes]; let ab = false;
+  box.replaceChildren(); box.innerHTML = `<h1 id="tz-titel">Gleich geschafft</h1>
+    <p>Geh jetzt an einen Rechner, auf dem dein Kontor schon läuft. Dort erscheint eine Anfrage mit diesem Code:</p>
+    <p class="geraet-code" aria-label="Code ${esc(code.split('').join(' '))}">${esc(code.slice(0, 3))} ${esc(code.slice(3))}</p>
+    <p>Stimmen beide Codes überein, klick dort auf „Freigeben“. Hier geht es dann von selbst weiter.</p><p id="tz-warte" class="blass" role="status">Warte auf die Freigabe …</p>
+    <div class="knoepfe"><button type="button" class="knopf" id="tz-ab">Abbrechen</button></div>`;
+  box.querySelector('#tz-ab').onclick = () => { ab = true; };
+  try {
+    for (let i = 0; i < 3600 && !ab && box.isConnected; i++) {   // höchstens eine Stunde
+      await new Promise(r => setTimeout(r, 1000)); if (i % 3) continue;
+      const s = await T().warten();
+      if (s.status === 'frei') return s;
+      if (s.status !== 'wartet') { await import('./oberflaeche.js').then(m => m.meldung(s.status === 'abgelehnt' ? 'Die Anfrage wurde abgelehnt.' : 'Die Anmeldung ist nicht vollständig eingerichtet. Bitte am bekannten Rechner unter „Anmeldung von überall“ das Kennwort neu setzen.', true)); return null; }
+    }
+    return null;
+  } catch (x) { box.replaceChildren(...vorher); throw x; }
+  finally { if (T().abbrechen) T().abbrechen().catch(() => {}); }
 }
 
 /* Eigenständiger Dialog (z. B. aus dem Erststart oder dem Zugang heraus) */

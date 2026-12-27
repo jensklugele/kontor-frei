@@ -169,7 +169,7 @@ async function abgleichen(server, liste, { protokoll = () => {}, konflikt = () =
       else ok++;
       if (umleitung) liste.umleiten(w.art, werte[0], umleitung);
     } catch (x) {
-      if (NETZFEHLER.test(String(x && x.message)) || (x && /^(08|57P|53|40)/.test(x.code || ''))) throw x;   // Netz weg oder Server gerade nicht bereit: Eintrag bleibt stehen
+      if (NETZFEHLER.test(String(x && x.message)) || (x && /^(08|57P|53|40|28|42501)/.test(x.code || ''))) throw x;   // Netz weg oder Server gerade nicht bereit: Eintrag bleibt stehen
       /* Passt dauerhaft nicht: Inhalt aufheben und zeigen, nie still verwerfen */
       konflikt({ op: e.id, art: 'abgelehnt', id: String((werte || [])[0] || ''), name: String((werte || [])[0] || ''), grund: x.message, inhalt: { sql, werte } });
       protokoll('Offline-Änderung nicht übernommen: ' + x.message);

@@ -102,6 +102,7 @@ function zeichnen(el, f, jahre, nurLesen) {
       <label class="feld"><span>Ruhebild (nur Uhr und Arbeitszeit) nach</span><select id="s-ps"><option value="30">30 Sekunden</option><option value="60">1 Minute</option><option value="300">5 Minuten</option><option value="aus">nie</option></select></label></div>
       <p class="blass">Ohne Maus und Tastatur verschwimmen Geldbeträge, später schläft das ganze Bild. Eine Bewegung, und alles ist sofort wieder da. Läuft ein Video, bleibt das Bild wach.</p></div>
     <div class="karte" id="s-zugang"></div>
+    <div class="karte" id="s-geraete" hidden></div>
     <div class="karte" id="s-tresor"></div>
     <div class="karte" id="s-sperre"></div>
     <div class="karte" id="s-stimme"></div>
@@ -134,6 +135,7 @@ function zeichnen(el, f, jahre, nurLesen) {
   if (window.kontor.darstellung) { window.kontor.darstellung().then(darMarkieren).catch(() => {}); el.querySelectorAll('#s-dar [data-d]').forEach(b => { b.onclick = async () => darMarkieren(await window.kontor.darstellung(b.dataset.d)); }); }
   [['#s-pb', 'kontor-privat-betraege', '5'], ['#s-ps', 'kontor-privat-schlaf', '60']].forEach(([sel, k, d]) => { const x = $(sel); try { x.value = localStorage.getItem(k) || d; } catch (e) { x.value = d; } x.onchange = () => { try { localStorage.setItem(k, x.value); } catch (e) { /* egal */ } }; });
   import('../../kern/zugang.js').then(m => m.zugangKarte($('#s-zugang'), meldung)).catch(() => {});
+  import('./geraete.js').then(m => m.geraeteKarte($('#s-geraete'), meldung)).catch(() => {});
   import('../../kern/tresor-ui.js').then(m => m.tresorKarte($('#s-tresor'), meldung)).catch(() => {});
   import('../../kern/sperre-ui.js').then(m => m.sperreKarte($('#s-sperre'), meldung)).catch(() => {});
   $('#s-hexe-los').onclick = () => import('../../kern/hexe.js').then(m => m.hexeRufen());

@@ -190,6 +190,7 @@ async function start() {
   import('./uebernahme.js').then(m => m.uebernahmeNachfragen()).catch(() => {});
   import('./updatesuche.js').then(m => setTimeout(m.updateSuchen, 5000)).catch(() => {});
   import('../bereiche/start/cockpit.js').then(m => m.arbeitszeitAutomatisch()).catch(() => {});
+  if (!VERHEXT) import('../bereiche/einstellungen/geraete.js').then(m => m.geraeteWache()).catch(() => {});
   if (!VERHEXT) import('../bereiche/sicherung/index.js').then(m => setTimeout(m.autoSicherung, 4000)).catch(() => {});
   const mahnZahl = () => import('../bereiche/mahnungen/index.js').then(async m => m.abzeichen(await m.anzahlUeberfaellig())).catch(() => {});
   mahnZahl();

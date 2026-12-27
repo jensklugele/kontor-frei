@@ -60,10 +60,11 @@ function verbindungSpeichern(e) {
   zielWechsel({ art: e.art === 'server' ? 'server' : 'lokal', adresse: e.adresse, projekt: e.projekt });
   const neu = { art: e.art === 'server' ? 'server' : 'lokal' };
   if (neu.art === 'server') {
-    if (e.adresse) neu.adresse = String(e.adresse).trim(); else { neu.projekt = String(e.projekt || '').trim(); neu.region = String(e.region || 'eu-central-1').trim(); }
+    if (e.adresse) { neu.adresse = String(e.adresse).trim(); if (e.benutzer && e.benutzer !== 'postgres') { const u = new URL(neu.adresse); u.username = ''; u.password = ''; neu.adresse = u.toString(); } } else { neu.projekt = String(e.projekt || '').trim(); neu.region = String(e.region || 'eu-central-1').trim(); }
     const alt = einstellungLesen();
+    if (e.benutzer && e.benutzer !== 'postgres') neu.benutzer = String(e.benutzer);   // eigener Zugang dieses Rechners
     if (e.passwort) neu.pw = safeStorage.isEncryptionAvailable() ? safeStorage.encryptString(String(e.passwort)).toString('base64') : null;
-    else if (alt.pw && (alt.projekt === neu.projekt || alt.adresse === neu.adresse)) neu.pw = alt.pw;
+    else if (alt.pw && (alt.projekt === neu.projekt || alt.adresse === neu.adresse)) { neu.pw = alt.pw; if (alt.benutzer) neu.benutzer = alt.benutzer; }
     if (e.passwort && !neu.pw) throw new Error('Das Passwort kann auf diesem Rechner nicht verschlüsselt gespeichert werden.');
   }
   fs.writeFileSync(VERBINDUNG(), JSON.stringify(neu, null, 1));
@@ -108,9 +109,22 @@ function lokalStatus(patch = {}) {
 function serverOeffnen(e) {
   if (e.pw && passwort(e) === undefined) return Promise.reject(new Error(SCHLUESSELBUND));
   if (OFFLINE.spiegelDa(SPIEGEL()) && !net.isOnline() && !LOKALER_SERVER(e)) return Promise.reject(new Error('Kein Netz (ENETUNREACH)'));
-  return DATEN.oeffne({ wartezeit: OFFLINE.spiegelDa(SPIEGEL()) ? 5000 : 12000, art: 'server', projekt: e.projekt, region: e.region, adresse: e.adresse, passwort: passwort(e),
-    nurLesen: ENTWICKLUNG ? true : !!e.nurLesen, programm: 'Kontor ' + app.getVersion() });
+  return DATEN.oeffne({ wartezeit: OFFLINE.spiegelDa(SPIEGEL()) ? 5000 : 12000, art: 'server', projekt: e.projekt, region: e.region, adresse: e.adresse, passwort: passwort(e), benutzer: e.benutzer || 'postgres',
+    nurLesen: ENTWICKLUNG ? true : !!e.nurLesen, programm: 'Kontor ' + app.getVersion() }).then(async db => {
+    if (!e.benutzer) return db;
+    db.nurRechner = true;
+    /* Freigegeben? Ein gesperrter Rechner bekommt weder die Datenbank noch die lokale Kopie zu sehen */
+    try { const m = await GERAETE.melden(db, app.getVersion()); if (m.status === 'frei') { gesperrtMerken(false); return db; } }
+    catch (x) { Promise.resolve(db.schliessen()).catch(() => {}); throw x; }
+    Promise.resolve(db.schliessen()).catch(() => {}); gesperrtMerken(true); throw new Error(GESPERRT);
+  });
 }
+const GERAETE = require('./geraete.js');
+const GESPERRT = 'Dieser Rechner ist für Kontor gesperrt. Freigeben kannst du ihn an einem anderen Rechner unter Einstellungen, „Meine Geräte“.';
+/* Merker auf der Platte: Auch ohne Internet bleibt ein gesperrter Rechner zu, bis die Datenbank ihn wieder freigibt */
+const SPERRMERKER = () => path.join(app.getPath('userData'), 'geraet-gesperrt.json');
+function gesperrtMerken(an) { try { if (an) fs.writeFileSync(SPERRMERKER(), JSON.stringify({ seit: new Date().toISOString() })); else fs.rmSync(SPERRMERKER(), { force: true }); } catch (e) { /* dann entscheidet die Datenbank */ } }
+const istGesperrt = () => fs.existsSync(SPERRMERKER());
 const LOKALER_SERVER = e => /@?(localhost|127\.0\.0\.1|\[::1\])[:/]/.test(String((e && e.adresse) || ''));   // eigener Server auf demselben Rechner braucht kein Netz
 const KONFLIKTE = () => OFFLINE.konfliktListe(path.join(app.getPath('userData'), 'offline-streitfaelle.json'));
 let FRISCH_UHR = null, ABGLEICH = null;
@@ -222,6 +236,18 @@ function netzWechsel(anlass) {
   return WECHSEL;
 }
 
+/* Mitten in der Arbeit gesperrt: sofort zu, und beim nächsten Start auch ohne Internet */
+async function sperreGreift(db) {
+  let m; try { m = await GERAETE.melden(db, app.getVersion()); } catch (x) { return false; }
+  if (m.status === 'frei') return false;
+  gesperrtMerken(true); clearInterval(SPIEGEL_UHR); if (DB === db) DB = null;
+  DATENSTATUS = { bereit: false, art: 'server', gesperrt: true, meldung: GESPERRT };
+  Promise.resolve(db.schliessen()).catch(() => {}); netzBeobachten(einstellungLesen(), true);
+  if (FENSTER && !FENSTER.isDestroyed()) FENSTER.webContents.reload();
+  return true;
+}
+setInterval(() => { const db = DB; if (db && db.nurRechner && !db.offline) sperreGreift(db).catch(() => {}); }, 60e3).unref();
+
 async function datenStarten() {
   const e = einstellungLesen();
   clearInterval(SPIEGEL_UHR); clearInterval(NETZ_UHR);
@@ -230,6 +256,7 @@ async function datenStarten() {
       /* Die Entwicklungsfassung liest echte Server-Daten nur, sie schreibt nie. */
       try { DB = await serverOeffnen(e); }
       catch (x) {
+        if (istGesperrt()) { netzBeobachten(e, true); throw new Error(GESPERRT); }
         /* Kein Netz: mit dem lokalen Spiegel weiterarbeiten, wenn es einen gibt */
         if (!OFFLINE.spiegelDa(SPIEGEL())) { netzBeobachten(e, true); throw new Error(x.message + '. Auf diesem Rechner liegt noch keine lokale Kopie. Kontor holt sie sich von selbst, sobald es einmal mit Internet gestartet wurde.'); }
         const spiegel = await OFFLINE.spiegelOeffnen(SPIEGEL(), oeffneLokal);
@@ -255,7 +282,7 @@ async function datenStarten() {
       SPIEGEL_UHR = setInterval(() => { if (DB && !DB.offline) nachVerbindung().catch(() => {}); }, 15 * 60e3);
     }
   } catch (x) {
-    DATENSTATUS = { bereit: false, art: e.art || 'lokal', meldung: 'Datenbank nicht erreichbar: ' + x.message };
+    DATENSTATUS = { bereit: false, art: e.art || 'lokal', gesperrt: x.message === GESPERRT, meldung: x.message === GESPERRT ? GESPERRT : 'Datenbank nicht erreichbar: ' + x.message };
   }
 }
 
@@ -399,6 +426,7 @@ app.whenReady().then(async () => {
     const w = werte || [], db = DB, lesen = istLesen(sql);
     try { const r = await mitNetzwacht(db, db.abfrage(sql, w), lesen); if (db.art === 'server' && !db.offline && OFFLINE.SCHREIBEND.test(sql)) kopieBald(); return r; }
     catch (x) {
+      if (db.nurRechner && !db.offline && GERAETE.verweigert(x) && await sperreGreift(db)) throw new Error(GESPERRT);
       if (db.offline || db.art !== 'server' || !istNetzfehler(x)) throw x;
       /* Lesen wird still wiederholt. Schreiben nie: Es könnte den Server noch erreicht haben */
       if (await LEITUNG.erneuern(db)) {
@@ -457,6 +485,7 @@ app.whenReady().then(async () => {
   const UMZUG = require('./umzug.js');
   const srvToken = s => { try { return s.token ? safeStorage.decryptString(Buffer.from(s.token, 'base64')) : ''; } catch (x) { return ''; } };
   ipcMain.handle('kontor:umzug-export', async (_e, kennwort) => {
+    if (einstellungLesen().benutzer) throw new Error('Dieser Rechner hat einen eigenen Zugang, der sich nicht kopieren lässt. Melde den neuen Rechner über „Anmeldung von überall“ an.');
     const v = einstellungLesen(); const s = JSON.parse((() => { try { return fs.readFileSync(path.join(app.getPath('userData'), 'kontorserver.json'), 'utf8'); } catch (x) { return '{}'; } })());
     if (v.art !== 'server' && !s.adresse) throw new Error('Kontor arbeitet hier nur lokal – es gibt keine Zugangsdaten zum Mitnehmen. Nutze für die Daten „Alles sichern“.');
     const text = UMZUG.verpacken(UMZUG.inhaltBauen({ verbindung: v, dbPasswort: passwort(v), server: s, serverToken: srvToken(s) }), kennwort);
@@ -587,7 +616,7 @@ app.whenReady().then(async () => {
   ipcMain.handle('kontor:verbindung-testen', async (_e, c) => {
     const alt = einstellungLesen();
     const pw = c.passwort || (alt.pw && (alt.projekt === c.projekt || (c.adresse && alt.adresse === c.adresse)) ? passwort(alt) : undefined);
-    const t = await DATEN.oeffne({ art: 'server', projekt: c.projekt, region: c.region, adresse: c.adresse, passwort: pw, nurLesen: true, max: 1, programm: 'Kontor ' + app.getVersion() + ' (Test)' });
+    const t = await DATEN.oeffne({ art: 'server', projekt: c.projekt, region: c.region, adresse: c.adresse, passwort: pw, benutzer: !c.passwort && alt.benutzer || 'postgres', nurLesen: true, max: 1, programm: 'Kontor ' + app.getVersion() + ' (Test)' });
     try {
       const r = (await t.abfrage("select to_regclass('rechnung.rechnungen') is not null as schema, (select version from rechnung.programm_version where id = 1) as version, (select count(*)::int from rechnung.kunden) as kunden, (select count(*)::int from rechnung.rechnungen) as rechnungen"))[0];
       const sim = await DATEN.migrieren(t, { ordner: path.join(__dirname, '../../db/migrations'), version: app.getVersion() });
@@ -606,7 +635,7 @@ app.whenReady().then(async () => {
     fs.writeFileSync(TRESOR_DATEI(), JSON.stringify({ kennung, schluessel: safeStorage.encryptString(schluessel.toString('hex')).toString('base64'), stand: new Date().toISOString() }), { mode: 0o600 });
   };
   const smtpPw = () => { const s = smtpLesen(); try { return s.pw ? safeStorage.decryptString(Buffer.from(s.pw, 'base64')) : ''; } catch (x) { return ''; } };
-  const tresorInhalt = () => { const v = einstellungLesen(); const s = srvLesen(); return TRESOR.inhaltBauen({ projekt: v.projekt, region: v.region, dbPasswort: passwort(v), server: s, serverToken: srvToken(s), smtpPasswort: smtpPw() }); };
+  const tresorInhalt = (eigeneZugaenge = false) => { const v = einstellungLesen(); const s = srvLesen(); return TRESOR.inhaltBauen({ eigeneZugaenge, projekt: v.projekt, region: v.region, dbPasswort: passwort(v), server: s, serverToken: srvToken(s), smtpPasswort: smtpPw() }); };
   const tresorBereit = async () => {
     if (ENTWICKLUNG) throw new Error('Die Entwicklungsfassung richtet keine Anmeldung auf dem Server ein.');
     await schreibbar(); const v = einstellungLesen();
@@ -619,7 +648,8 @@ app.whenReady().then(async () => {
       const t = tresorLokal(); if (!t || ENTWICKLUNG) return;
       const v = einstellungLesen(); if (v.art !== 'server' || v.projekt !== t.kennung || !DB || DB.nurLesen) return;
       const k = tresorSchluessel(t); if (!k) return;
-      await DB.abfrage(TRESOR.ablegenSql, [TRESOR.verpacken(tresorInhalt(), k)]);
+      if (await GERAETE.vorhanden(DB)) await DB.abfrage('select rechnung.anmeldung_ablegen($1)', [TRESOR.verpacken(tresorInhalt(true), k)]);
+      else await DB.abfrage(TRESOR.ablegenSql, [TRESOR.verpacken(tresorInhalt(), k)]);
     } catch (x) { /* nächster Versuch bei der nächsten Änderung */ }
   }
   ipcMain.handle('kontor:tresor-status', () => {
@@ -629,16 +659,16 @@ app.whenReady().then(async () => {
   ipcMain.handle('kontor:tresor-einrichten', async (_e, kennwort) => {
     TRESOR.kennwortPruefen(kennwort); const v = await tresorBereit();
     const k = await TRESOR.ableiten(v.projekt, kennwort);
-    const paket = TRESOR.verpacken(tresorInhalt(), k.schluessel);
-    await DB.transaktion(async t => { await t.ausfuehren(TRESOR.einrichtenSql(TRESOR.scram(k.login))); await t.abfrage(TRESOR.ablegenSql, [paket]); });
+    const neu = await GERAETE.vorhanden(DB), paket = TRESOR.verpacken(tresorInhalt(neu), k.schluessel);
+    if (neu) await DB.abfrage('select rechnung.anmeldung_einrichten($1, $2)', [TRESOR.scram(k.login), paket]);
+    else await DB.transaktion(async t => { await t.ausfuehren(TRESOR.einrichtenSql(TRESOR.scram(k.login))); await t.abfrage(TRESOR.ablegenSql, [paket]); });
     tresorMerken(v.projekt, k.schluessel);
     return { kennung: v.projekt };
   });
   ipcMain.handle('kontor:tresor-entfernen', async () => {
-    await tresorBereit(); await DB.ausfuehren(TRESOR.entfernenSql); fs.rmSync(TRESOR_DATEI(), { force: true }); return true;
+    await tresorBereit(); if (await GERAETE.vorhanden(DB)) await DB.abfrage('select rechnung.anmeldung_aus()'); else await DB.ausfuehren(TRESOR.entfernenSql); fs.rmSync(TRESOR_DATEI(), { force: true }); return true;
   });
-  ipcMain.handle('kontor:tresor-anmelden', async (_e, kennung, kennwort) => {
-    const { inhalt, projekt, schluessel } = await TRESOR.holen(String(kennung || ''), String(kennwort || ''));
+  const zugaengeUebernehmen = async (inhalt, projekt, schluessel) => {
     if (inhalt.server && inhalt.server.adresse) {
       if (!/^https:\/\//.test(inhalt.server.adresse)) throw new Error('Server-Adresse im Tresor ist ungültig.');
       if (!safeStorage.isEncryptionAvailable()) throw new Error('Die Zugänge können auf diesem Rechner nicht verschlüsselt gespeichert werden.');
@@ -648,6 +678,55 @@ app.whenReady().then(async () => {
     verbindungSpeichern(inhalt.verbindung);
     tresorMerken(projekt, schluessel);
     const st = await neuVerbinden(); return { ok: st.bereit, status: st, kennung: projekt };
+  };
+  let ANFRAGE = null;   // { c, id, s, projekt, region, schluessel } – wartet auf die Freigabe an einem bekannten Rechner
+  const anfrageBeenden = () => { const a = ANFRAGE; ANFRAGE = null; if (a) Promise.resolve(a.c.end()).catch(() => {}); };
+  ipcMain.handle('kontor:tresor-anmelden', async (_e, kennung, kennwort, name) => {
+    anfrageBeenden();
+    const t = await TRESOR.sitzung(String(kennung || ''), String(kennwort || ''));
+    if (!await TRESOR.kannAnfragen(t.c).catch(() => false)) {   // Datenbank noch ohne „Meine Geräte“
+      await t.c.end().catch(() => {});
+      const { inhalt, projekt, schluessel } = await TRESOR.holen(String(kennung || ''), String(kennwort || ''), { regionen: [t.region] });
+      return zugaengeUebernehmen(inhalt, projekt, schluessel);
+    }
+    if (!safeStorage.isEncryptionAvailable()) { t.c.end().catch(() => {}); throw new Error('Die Zugänge können auf diesem Rechner nicht verschlüsselt gespeichert werden.'); }
+    const s = GERAETE.neuerSchluessel();
+    try { ANFRAGE = { ...t, s, id: await TRESOR.anfragen(t.c, { name: String(name || '').trim() || require('os').hostname(), art: GERAETE.art(), version: app.getVersion(), pruefwert: s.pruefwert }) }; }
+    catch (x) { t.c.end().catch(() => {}); throw x; }
+    return { wartet: true, code: GERAETE.code(s.pruefwert) };
+  });
+  ipcMain.handle('kontor:tresor-warten', async () => {
+    const a = ANFRAGE; if (!a) return { status: 'keine' };
+    let st; try { st = await TRESOR.stand(a.c, a.id); }
+    catch (x) {   // Leitung weg: still neu verbinden geht hier nicht ohne Kennwort, also ehrlich melden
+      anfrageBeenden(); throw new Error('Die Verbindung ist abgebrochen. Bitte noch einmal anmelden.');
+    }
+    if (st.status === 'wartet') return { status: 'wartet' };
+    if (ANFRAGE !== a) return { status: 'keine' };
+    anfrageBeenden();
+    if (st.status !== 'frei' || !st.paket) return { status: st.status === 'frei' ? 'unvollstaendig' : 'abgelehnt' };
+    const inhalt = TRESOR.auspacken(st.paket, a.schluessel);
+    inhalt.verbindung = { ...inhalt.verbindung, projekt: a.projekt, region: a.region, benutzer: st.rolle, passwort: a.s.pw };
+    return { status: 'frei', ...(await zugaengeUebernehmen(inhalt, a.projekt, a.schluessel)) };
+  });
+  ipcMain.handle('kontor:tresor-abbrechen', () => { anfrageBeenden(); return true; });
+  /* Meine Geräte: Liste, Freigeben und Sperren laufen als normale Abfragen (bereiche/einstellungen/geraete.js). Hier nur, was den Schlüssel dieses Rechners betrifft */
+  ipcMain.handle('kontor:geraet-status', async () => {
+    const v = einstellungLesen(); if (START) await START;
+    if (v.art !== 'server' || !DB || DB.offline || !DATENSTATUS.bereit) return { server: v.art === 'server', erreichbar: false, eigen: !!v.benutzer };
+    return { server: true, erreichbar: true, eigen: !!v.benutzer, eingerichtet: await GERAETE.vorhanden(DB) };
+  });
+  ipcMain.handle('kontor:geraet-eintragen', async (_e, name) => {
+    await schreibbar(); const v = einstellungLesen();
+    if (ENTWICKLUNG) throw new Error('Die Entwicklungsfassung stellt nichts um.');
+    if (v.art !== 'server' || v.benutzer || DB.offline) throw new Error('Dieser Rechner ist schon eingetragen oder gerade nicht verbunden.');
+    if (!safeStorage.isEncryptionAvailable()) throw new Error('Der Schlüssel kann auf diesem Rechner nicht sicher gespeichert werden.');
+    if (WARTELISTE().anzahl()) throw new Error('Es warten noch Änderungen von unterwegs. Bitte erst abgleichen lassen.');
+    const n = await GERAETE.eintragen(DB, { name: String(name || '').trim() || require('os').hostname(), version: app.getVersion(),
+      oeffnen: z => DATEN.oeffne({ art: 'server', projekt: v.projekt, region: v.region, adresse: v.adresse, ...z, nurLesen: false, programm: 'Kontor ' + app.getVersion() }) });
+    Promise.resolve(n.db.schliessen()).catch(() => {});
+    verbindungSpeichern({ art: 'server', projekt: v.projekt, region: v.region, adresse: v.adresse, benutzer: n.benutzer, passwort: n.passwort });   // das Hauptpasswort ist damit von diesem Rechner weg
+    const st = await neuVerbinden(); tresorNachziehen(); return { ok: st.bereit, status: st };
   });
   /* Bildschirmsperre: PIN / Touch ID; sperrt bei Bildschirmsperre, Ruhezustand und nach Untätigkeit */
   const { systemPreferences } = require('electron');

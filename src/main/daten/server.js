@@ -6,10 +6,12 @@ const { PARSER } = require('./typen');
 const getTypeParser = (oid, format) => (PARSER[oid] && format !== 'binary') ? PARSER[oid] : types.getTypeParser(oid, format);
 
 /* Verbindungswege: eigene Adresse oder Supabase-Projekt (Pooler, Sitzungsmodus, Port 5432). */
-function kandidaten({ adresse, projekt, region = 'eu-central-1', passwort }) {
+function kandidaten({ adresse, projekt, region = 'eu-central-1', passwort, benutzer = 'postgres' }) {
+  if (!/^[a-z_][a-z0-9_]{0,62}$/.test(benutzer)) throw new Error('Ungültiger Datenbank-Benutzer.');
+  if (adresse && benutzer !== 'postgres') { const u = new URL(adresse); u.username = benutzer; u.password = passwort || ''; return [{ connectionString: u.toString() }]; }   // eigener Zugang dieses Rechners
   if (adresse) return [{ connectionString: passwort ? adresse.replace('[YOUR-PASSWORD]', encodeURIComponent(passwort)) : adresse }];
   if (!/^[a-z0-9]{15,30}$/.test(projekt || '')) throw new Error('Bitte die Projekt-ID der Supabase-Datenbank angeben (20 Zeichen).');
-  return ['aws-1-', 'aws-0-'].map(p => ({ host: p + region + '.pooler.supabase.com', port: 5432, user: 'postgres.' + projekt, password: passwort, database: 'postgres' }));
+  return ['aws-1-', 'aws-0-'].map(p => ({ host: p + region + '.pooler.supabase.com', port: 5432, user: benutzer + '.' + projekt, password: passwort, database: 'postgres' }));
 }
 
 /* nurLesen: jede Sitzung wird schreibgeschützt geöffnet. Die Entwicklungsfassung nutzt das, damit sie echte Daten nie verändern kann. */

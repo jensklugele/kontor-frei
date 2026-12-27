@@ -34,6 +34,7 @@ contextBridge.exposeInMainWorld('kontor', Object.freeze({
     sicherungUebernehmen: () => rufe('kontor:sicherung-uebernehmen'),
     installwahl: () => rufe('kontor:installwahl')
   }),
+  geraete: Object.freeze({ status: () => rufe('kontor:geraet-status'), eintragen: name => rufe('kontor:geraet-eintragen', String(name || '')) }),
   umzug: Object.freeze({
     exportieren: kennwort => rufe('kontor:umzug-export', String(kennwort || '')),
     suchen: () => rufe('kontor:umzug-suchen'),
@@ -78,7 +79,9 @@ contextBridge.exposeInMainWorld('kontor', Object.freeze({
     status: () => rufe('kontor:tresor-status'),
     einrichten: kennwort => rufe('kontor:tresor-einrichten', String(kennwort || '')),
     entfernen: () => rufe('kontor:tresor-entfernen'),
-    anmelden: (kennung, kennwort) => rufe('kontor:tresor-anmelden', String(kennung || ''), String(kennwort || ''))
+    anmelden: (kennung, kennwort, name) => rufe('kontor:tresor-anmelden', String(kennung || ''), String(kennwort || ''), String(name || '')),
+    warten: () => rufe('kontor:tresor-warten'),
+    abbrechen: () => rufe('kontor:tresor-abbrechen')
   }),
   sperre: Object.freeze({
     status: () => rufe('kontor:sperre-status'),

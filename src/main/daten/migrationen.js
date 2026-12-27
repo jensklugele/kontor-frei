@@ -27,7 +27,7 @@ create table if not exists rechnung.schema_migrationen (
 async function migrieren(db, { ordner, version = '?', simulieren = false } = {}) {
   const liste = lies(ordner);
   const bericht = { ausgefuehrt: [], vorhanden: [], uebersprungen: [], offen: [], fehler: null };
-  if (db.nurLesen) simulieren = true;
+  if (db.nurLesen || db.nurRechner) simulieren = true;   // ein einzelner Rechner darf die Datenbank nicht umbauen, er meldet nur, was fehlt
   const hatSteuer = (await db.abfrage("select to_regclass('rechnung.schema_migrationen') is not null as da"))[0].da;
   const erledigt = new Map(hatSteuer ? (await db.abfrage('select nr, sha256 from rechnung.schema_migrationen')).map(r => [r.nr, r.sha256]) : []);
   if (!simulieren && !hatSteuer) await db.ausfuehren(STEUER);

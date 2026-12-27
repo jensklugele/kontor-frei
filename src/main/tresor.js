@@ -62,11 +62,11 @@ function auspacken(text, schluessel) {
 }
 
 /* Nur was ein anderer Rechner braucht */
-function inhaltBauen({ projekt, region, dbPasswort, server, serverToken, smtpPasswort }) {
-  if (!projekt || !dbPasswort) throw new Error('Kontor ist nicht mit einem Supabase-Projekt verbunden – erst unter „Sicherung → Datenquelle“ verbinden.');
+function inhaltBauen({ projekt, region, dbPasswort, server, serverToken, smtpPasswort, eigeneZugaenge = false }) {
+  if (!projekt || (!dbPasswort && !eigeneZugaenge)) throw new Error('Kontor ist nicht mit einem Supabase-Projekt verbunden – erst unter „Sicherung → Datenquelle“ verbinden.');
   return {
     v: 1,
-    verbindung: { art: 'server', projekt, region: region || 'eu-central-1', passwort: dbPasswort },
+    verbindung: { art: 'server', projekt, region: region || 'eu-central-1', ...(eigeneZugaenge ? {} : { passwort: dbPasswort }) },
     server: server && server.adresse ? { adresse: server.adresse, token: serverToken || '' } : null,
     smtp: smtpPasswort ? { pw: smtpPasswort } : null,
     stand: new Date().toISOString()
@@ -136,4 +136,26 @@ async function holen(kennung, kennwort, { Client = require('pg').Client, regione
   throw new Error('Keine Verbindung zum Kontor-Server: ' + (letzter ? letzter.message : 'unbekannt'));
 }
 
-module.exports = { FORMAT, ROLLE, SCHEMA, MIN_KENNWORT, REGIONEN, kennungNorm, kennwortPruefen, ableiten, scram, verpacken, auspacken, inhaltBauen, einrichtenSql, ablegenSql, entfernenSql, holen };
+/* Neuer Weg (ab Migration 0013): Der Rechner klopft mit seinem eigenen Prüfwert an und wartet, bis ihn ein bekannter Rechner freigibt.
+   sitzung() liefert eine offene Verbindung zur Anmeldung; danach anfragen() und stand(). */
+async function sitzung(kennung, kennwort, { Client = require('pg').Client, regionen = REGIONEN, zeit = 9000 } = {}) {
+  const projekt = kennungNorm(kennung); kennwortPruefen(kennwort);
+  const k = await ableiten(projekt, kennwort); let letzter = null;
+  for (const region of regionen) for (const p of ['aws-1-', 'aws-0-']) for (const streng of [true, false]) {
+    const c = new Client({ host: p + region + '.pooler.supabase.com', port: 5432, database: 'postgres', user: ROLLE + '.' + projekt, password: k.login, ssl: { rejectUnauthorized: streng }, connectionTimeoutMillis: zeit, application_name: 'Kontor Anmeldung' });
+    c.on('error', () => {});
+    try { await c.connect(); return { c, projekt, region, schluessel: k.schluessel }; }
+    catch (e) {
+      letzter = e; try { await c.end(); } catch (x) {}
+      if (/password authentication failed|SASL|authentication|not permitted to log in/i.test(String(e.message))) throw new Error('Kennung oder Kennwort stimmen nicht, oder die Anmeldung von überall ist ausgeschaltet.');
+      if (!/self.signed|certificate|SSL|TLS/i.test(String(e.message))) break;
+    }
+  }
+  if (letzter && /Tenant or user not found/i.test(String(letzter.message))) throw new Error('Kennung oder Kennwort stimmen nicht (oder die Anmeldung von überall ist für dieses Kontor noch nicht eingerichtet).');
+  throw new Error('Keine Verbindung zum Kontor-Server: ' + (letzter ? letzter.message : 'unbekannt'));
+}
+const kannAnfragen = async c => !!(await c.query("select to_regprocedure('kontor_anmeldung.anfragen(text,text,text,text)') is not null as da")).rows[0].da;
+const anfragen = async (c, { name, art, version, pruefwert }) => (await c.query('select kontor_anmeldung.anfragen($1,$2,$3,$4) as id', [name, art, version, pruefwert])).rows[0].id;
+const stand = async (c, id) => (await c.query('select kontor_anmeldung.stand($1) as s', [id])).rows[0].s;
+
+module.exports = { sitzung, kannAnfragen, anfragen, stand, FORMAT, ROLLE, SCHEMA, MIN_KENNWORT, REGIONEN, kennungNorm, kennwortPruefen, ableiten, scram, verpacken, auspacken, inhaltBauen, einrichtenSql, ablegenSql, entfernenSql, holen };

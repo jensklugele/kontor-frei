@@ -27,7 +27,7 @@ export function hexenbruecke(echt, weltOeffnen) {
     tresor: { status: async () => ({ kennung: '', eingerichtet: false, verbunden: false, projekt: '' }) },
     ablage: { ordner: async () => ({ ordner: '' }), lokalOrdner: async () => ({ ordner: '', eigen: false, lokal: null }) },
     uebernahme: { status: async () => ({ schritte: [], ausVersion: null, bilderOffen: false }) },
-    umzug: { suchen: async () => [] }, einrichtung: { installwahl: async () => null }
+    umzug: { suchen: async () => [] }, geraete: { status: async () => ({ server: false, erreichbar: false, eigen: false }) }, einrichtung: { installwahl: async () => null }
   };
   const teil = (name, quelle) => Object.freeze(Object.fromEntries(Object.keys(quelle).filter(k => typeof quelle[k] === 'function').map(k => [k,
     (eigen[name] || {})[k] || ((ERLAUBT[name] || []).includes(k) ? quelle[k] : /^bei[A-Z]/.test(k) ? () => {} : nein)])));

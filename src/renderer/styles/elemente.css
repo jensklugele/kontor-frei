@@ -374,3 +374,13 @@ svg.vb[data-st="aus"] .weg { stroke-dasharray: 2 12; }
 .vb-fakten { display: grid; gap: .3rem; margin: 0 0 .8rem; } .vb-fakten div { display: grid; grid-template-columns: 9.5rem 1fr; gap: .8rem; } .vb-fakten dt { opacity: .75; } .vb-fakten dd { margin: 0; overflow-wrap: anywhere; }
 .vb-test { min-height: 1.5em; margin: 0 0 .6rem; overflow-wrap: anywhere; } .vb-test[data-gut="true"]::before { content: '✓ '; color: #35b56f; font-weight: 700; } .vb-test[data-gut="false"]::before { content: '✕ '; color: #e5484d; font-weight: 700; } .ebene.verbindung [hidden] { display: none !important; } .ebene.verbindung a.knopf { text-decoration: none; }
 @media (max-width: 560px) { .vb-fakten div { grid-template-columns: 1fr; gap: 0; } }
+
+/* Meine Geräte */
+.geraete-liste { list-style: none; margin: .8rem 0; padding: 0; display: grid; gap: .6rem; }
+.geraete-liste li { display: grid; grid-template-columns: minmax(150px, 1.1fr) 2fr auto; gap: .4rem 1rem; align-items: center; padding: .75rem .9rem; border: 1px solid var(--linie); border-radius: var(--radius); }
+.geraete-liste li[data-st="wartet"] { border-color: var(--st-offen); background: var(--st-offen-hauch); }
+.geraete-liste li[data-st="gesperrt"] { border-color: var(--rot); }
+.geraete-liste .gz-wer em { display: block; font-style: normal; font-size: .82rem; color: var(--text-leise); margin-top: .2rem; }
+.geraete-liste .gz-st { display: grid; gap: .15rem; } .geraete-liste .knoepfe { margin: 0; }
+.geraet-code { font: 600 2.2rem/1.2 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; letter-spacing: .1em; text-align: center; margin: .6rem 0; font-variant-numeric: tabular-nums; } .geraet-code.klein { font-size: 1.15rem; margin: 0; text-align: left; }
+@media (max-width: 760px) { .geraete-liste li { grid-template-columns: 1fr; } }
