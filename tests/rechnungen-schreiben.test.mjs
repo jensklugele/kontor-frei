@@ -66,3 +66,17 @@ test('Nummer erst beim Festschreiben: nach der höchsten festgeschriebenen, Entw
   assert.equal(nummerBauen('RE-{JJ}{MONAT}-{NR5}', 2027, 32, '2027-03-05'), 'RE-2703-00032');
   assert.equal(istEntwurfsId('2027-1032'), false);
 });
+
+test('Alter Entwurf mit echter Nummer füllt seine Lücke, neue Entwürfe nicht', async () => {
+  const { eigeneLuecke, naechsteFeste } = await import('../src/renderer/bereiche/rechnungen/schreiben.js');
+  const F = { nummernFormat: '{JAHR}-{NR}' }; const z = [...Array(9)].map((_, i) => ({ nr: '2026-' + (11420 + i), status: i === 1 ? 'entwurf' : 'versendet' }));
+  assert.equal(eigeneLuecke(F, z, '2026-11421', 2026), '2026-11421');
+  assert.equal(naechsteFeste(F, z, 2026), '2026-11429');                                       // alle anderen zählen normal weiter
+  const e = 'E-20261227-120000-ABC';
+  assert.equal(eigeneLuecke(F, [...z, { nr: e, status: 'entwurf' }], e, 2026), null);           // neuer Entwurf
+  assert.equal(eigeneLuecke(F, [...z, { nr: '2026-11435', status: 'entwurf' }], '2026-11435', 2026), null);   // zu hoch: sonst entstünde eine neue Lücke
+  assert.equal(eigeneLuecke(F, z, '2026-11424', 2026), null);                                   // schon festgeschrieben
+  assert.equal(eigeneLuecke(F, z, '2026-11421', 2027), null);                                   // Datum in anderes Jahr verschoben
+  assert.equal(eigeneLuecke(F, z, '2026-11410', 2026), null);                                   // nicht gespeichert, nur eingetippt
+  assert.equal(eigeneLuecke(F, [{ nr: '2026-1001', status: 'entwurf' }], '2026-1001', 2026), null);   // erste Rechnung des Jahres: normale Regel
+});

@@ -42,6 +42,14 @@ export function naechsteFeste(firma, zeilen, jahr, datum) {
   let nr; do { nr = nummerBauen(fmt, jahr, n, datum); n++; } while (fest.has(nr));
   return nr;
 }
+/* Alte Entwürfe (z. B. vom Sprachzugang) tragen schon eine echte Nummer. Sind spätere Rechnungen bereits draußen, würde sie sonst als Lücke
+   leer bleiben – deshalb behält so ein gespeicherter Entwurf seine Nummer. Liegt sie über der nächsten, gilt die normale Regel. */
+export function eigeneLuecke(firma, zeilen, eigen, jahr, datum) {
+  const z = zeilen.find(x => String(x.nr) === String(eigen)); if (!z || z.status !== 'entwurf') return null;
+  const re = nummerMuster((firma || {}).nummernFormat, jahr); const m = re.exec(String(eigen)); if (!m) return null;
+  const naechste = re.exec(naechsteFeste(firma, zeilen.filter(x => x !== z), jahr, datum));
+  return naechste && Number(m[1]) < Number(naechste[1]) && zeilen.some(x => x.status !== 'entwurf' && re.test(String(x.nr))) ? String(eigen) : null;
+}
 /* Zähler nach dem Speichern einer neuen Rechnung fortschreiben (nur nach oben) */
 export function zaehlerNach(firma, nr, jahr, feld = 'naechsteNr') {
   const fmt = feld === 'naechsteStorno' ? ((firma || {}).stornoFormat || 'ST-{JAHR}-{NR}') : ((firma || {}).nummernFormat || '{JAHR}-{NR}');

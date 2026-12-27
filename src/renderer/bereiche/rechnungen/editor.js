@@ -2,7 +2,7 @@
 import { zeilen as geraetZeilen } from '../../kern/geraet.js';
 import { esc, EUR, meldung, fehlertext, db, frage } from '../../kern/oberflaeche.js';
 import { rechnungsdatei, vorschauZeichnen } from '../../kern/pdf.js';
-import { EINHEITEN, heute, nrFuer, stornoNr, zaehlerNach, entwurfsId, istEntwurfsId, naechsteFeste, ustFuer, kat, positionAusProdukt, pruefen, zeitraumOrdnen, nummerGueltig, alsEntwurf, stornoAus, kopieAlsEntwurf } from './schreiben.js';
+import { EINHEITEN, heute, nrFuer, stornoNr, zaehlerNach, entwurfsId, istEntwurfsId, naechsteFeste, eigeneLuecke, ustFuer, kat, positionAusProdukt, pruefen, zeitraumOrdnen, nummerGueltig, alsEntwurf, stornoAus, kopieAlsEntwurf } from './schreiben.js';
 import { betragsTafel, dateiname } from './kern.js';
 import { sicht, beiSicht, steuerMerken } from '../../kern/sicht.js';
 import { nachrechnen } from './saetze.js';
@@ -166,7 +166,7 @@ export async function voraussichtlicheNr(E, k) {
   const jahr = Number(String(E.datum || heute()).slice(0, 4)) || Number(E.jahr) || Number(heute().slice(0, 4));
   const zeilen = await db.abfrage('select nr, status from rechnung.rechnungen where jahr = $1', [jahr]);
   const eigen = E._orig || E.nr;
-  return { jahr, zeilen, nr: naechsteFeste(k.firma, zeilen.filter(z => z.nr !== eigen), jahr, E.datum) };
+  return { jahr, zeilen, nr: eigeneLuecke(k.firma, zeilen, eigen, jahr, E.datum) || naechsteFeste(k.firma, zeilen.filter(z => z.nr !== eigen), jahr, E.datum) };
 }
 export { kopieAlsEntwurf };
 
