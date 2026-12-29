@@ -52,6 +52,15 @@ From a spoken sentence to the finished invoice, recorded in the running program 
 | **For the tax adviser** | Monthly and yearly packages, DATEV export, year-end closing with a lock on the cut-off date. |
 | **Jensi helps** | The purple orb at the bottom right explains every step and gives guided tours (F1). |
 
+## New: account protection
+
+Fraudsters like to swap just one line on an invoice: the account number. Since 3.2.69 Kontor pushes back. Every new invoice tells the customer that the bank details never simply change by email.
+Kontor itself raises the alarm if a different number suddenly appears in the company data. And for reminders it records how the letter was sent, in case someone says "never got it".
+
+<p align="center"><img src="bilder/kontoschutz-waechter.jpg" alt="Prompt in Kontor: the invoice shows a different account number than before" width="520"></p>
+
+The idea was sparked by André. **[The full story](docs/KONTOSCHUTZ.md)** (in German)
+
 ## New: customer accounts
 
 Every building now has its own account: customer, property manager, contract, services, income and all invoices in one place.

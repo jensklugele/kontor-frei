@@ -56,6 +56,15 @@ Vom gesprochenen Satz bis zur fertigen Rechnung, aufgenommen im laufenden Progra
 | **Für den Steuerberater** | Monats- und Jahrespakete, DATEV-Buchungsstapel, Jahresabschluss mit Sperre zum Stichtag. |
 | **Jensi hilft** | Die lila Kugel unten rechts erklärt jeden Schritt und zeigt Rundgänge (Taste F1). |
 
+## Neu: der Kontoschutz
+
+Betrüger tauschen auf Rechnungen gern nur eine Zeile aus: die Kontonummer. Seit 3.2.69 hält Kontor dagegen. Der Kunde liest auf jeder neuen Rechnung, dass sich die Bankverbindung nie einfach per Mail ändert.
+Kontor selbst schlägt Alarm, wenn in den Firmendaten plötzlich eine andere Nummer steht. Und bei Mahnungen hält es fest, wie der Brief hinausging, falls jemand „nie bekommen“ sagt.
+
+<p align="center"><img src="bilder/kontoschutz-waechter.jpg" alt="Rückfrage in Kontor: Auf der Rechnung steht eine andere Kontonummer als bisher" width="520"></p>
+
+Den Anstoß gab André. **[Die ganze Geschichte, mit allem, was der Schutz kann und was nicht](docs/KONTOSCHUTZ.md)**
+
 ## Neu: das Kundenkonto
 
 Jedes Haus hat jetzt ein eigenes Konto: Kunde, Verwaltung, Vertrag, Leistungen, Einnahmen und alle Rechnungen an einer Stelle.
